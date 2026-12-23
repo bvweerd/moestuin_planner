@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Moestuin planner</title>
+  <meta name="description" content="Plan a kitchen garden or homestead in the Netherlands or Sweden: floor plan, crops that suit the place, sowing calendar, greenhouse, diary and winter store.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://api.open-meteo.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta name="theme-color" content="#2f6b3a">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="top">
+    <img src="icons/icon.svg" alt="" width="32" height="32">
+    <input id="name" maxlength="120" data-t-title title="Name of the garden">
+    <button id="gardens" class="btn icon" data-t-title title="My gardens">▾</button>
+    <div class="years" role="group"><button id="prev" class="btn icon" data-t-title title="Previous year">‹</button><b id="year"></b><button id="next" class="btn icon" data-t-title title="Next year">›</button></div>
+    <button id="undo" class="btn icon" data-t-title title="Undo (Ctrl+Z)">↶</button><button id="redo" class="btn icon" data-t-title title="Redo (Ctrl+Y)">↷</button>
+    <div class="actions">
+      <button id="openBtn" class="btn" data-t>Open</button><button id="save" class="btn" data-t>Save</button><button id="share" class="btn" data-t>Share</button><button id="printBtn" class="btn" data-t>Print</button>
+      <button id="settings" class="btn" data-t>Place</button><button id="help" class="btn icon" data-t-title title="Help">?</button>
+      <div id="lang" class="seg" role="group" aria-label="Taal · Language · Språk"></div>
+    </div>
+    <input type="file" id="fileOpen" accept=".json,application/json" hidden><input type="file" id="filePicture" accept="image/png,image/jpeg,image/webp" hidden>
+  </header>
+  <nav id="nav" aria-label="Menu"></nav>
+  <main id="view"></main>
+  <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
+  <div id="toast" role="status"></div>
+  <div id="print" aria-hidden="true"></div>
+  <script type="module" src="js/ui/main.js"></script>
+</body>
+</html>

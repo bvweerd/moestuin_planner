@@ -1,0 +1,62 @@
+// Small helpers for the screens: escaping, form fields, dialog, message.
+import { t, L } from './i18n.js';
+import { CROPS, KINDS } from '../data/crops.js';
+import { FAMILIES } from '../data/families.js';
+
+export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+export const $ = (s, root = document) => root.querySelector(s);
+
+export const KIND_NAMES = { 'fruit-veg': 'Fruiting vegetables', legume: 'Peas and beans', cabbage: 'Cabbages and radish', onion: 'Onions and leek', root: 'Roots and potatoes', leaf: 'Leaves', herb: 'Herbs', flower: 'Flowers', berry: 'Berries and perennials', tree: 'Fruit trees', grain: 'Grain', oil: 'Oil and fibre', green: 'Green manure' };
+export const cropColor = (crop) => FAMILIES[crop.fam].color;
+export const dot = (crop) => `<i class="dot" style="background:${cropColor(crop)}"></i>`;
+
+/** <option>s from [[value, text]], the chosen one selected. */
+export const options = (list, value) => list.map(([v, text]) => `<option value="${esc(v)}"${String(v) === String(value ?? '') ? ' selected' : ''}>${esc(text)}</option>`).join('');
+export function cropOptions(value, allowed = () => true, empty = null) {
+  const groups = KINDS.map((k) => {
+    const list = CROPS.filter((c) => c.kind === k && allowed(c)).map((c) => [c.id, L(c.name)]).sort((a, b) => a[1].localeCompare(b[1]));
+    return list.length ? `<optgroup label="${esc(t(KIND_NAMES[k]))}">${options(list, value)}</optgroup>` : '';
+  });
+  return (empty ? `<option value="">${esc(t(empty))}</option>` : '') + groups.join('');
+}
+let fields = 0;
+/** A labelled control. name goes to data-set and arrives in the change handler of the screen. */
+export function field(label, control) {
+  const id = `f${++fields}`;
+  return `<div class="field"><label for="${id}">${esc(t(label))}</label>${control.replace(/^<(input|select|textarea)/, `<$1 id="${id}"`)}</div>`;
+}
+export const resetFields = () => { fields = 0; };
+const attrs = (o) => Object.entries(o).filter(([, v]) => v != null && v !== false).map(([k, v]) => ` ${k}="${esc(v === true ? '' : v)}"`).join('');
+export const input = (set, value, o = {}) => `<input data-set="${set}" value="${esc(value ?? '')}"${attrs(o)}>`;
+export const number = (set, value, o = {}) => input(set, value, { type: 'number', inputmode: 'decimal', step: 'any', ...o });
+export const check = (set, on, o = {}) => `<input type="checkbox" data-set="${set}"${on ? ' checked' : ''}${attrs(o)}>`;
+export const select = (set, list, value, o = {}) => `<select data-set="${set}"${attrs(o)}>${options(list, value)}</select>`;
+export const button = (act, text, o = {}) => { const { cls = '', ...rest } = o; return `<button type="button" class="btn ${cls}" data-act="${act}"${attrs(rest)}>${esc(t(text))}</button>`; };
+
+let timer;
+export function toast(text) {
+  const el = $('#toast');
+  el.textContent = text; el.classList.add('on');
+  clearTimeout(timer); timer = setTimeout(() => el.classList.remove('on'), 3500);
+}
+
+/** Show a dialog; the promise gives { action, data } when a button with a value is pressed, null when dismissed. */
+export function dialog(html, { onReady, cls = '' } = {}) {
+  const d = $('#dlg'), f = $('#dlgForm');
+  if (d.open) d.close();
+  f.innerHTML = html; d.className = cls; d.returnValue = '';
+  d.showModal();
+  onReady?.(f);
+  return new Promise((done) => {
+    d.addEventListener('close', () => done(d.returnValue ? { action: d.returnValue, data: Object.fromEntries(new FormData(f)) } : null), { once: true });
+  });
+}
+export async function confirmBox(text, yes) {
+  const r = await dialog(`<h2>${esc(text)}</h2><div class="buttons"><button class="btn" value="">${esc(t('Cancel'))}</button><button class="btn primary" value="yes">${esc(yes)}</button></div>`);
+  return r?.action === 'yes';
+}
+export function download(name, text, type = 'application/json') {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+}

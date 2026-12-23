@@ -1,0 +1,167 @@
+// Start of the app: language, stored garden or share link, the screens, and one place for all events.
+//
+// A screen has render(ctx) → HTML and handlers by name:
+//   click[data-act]   change[data-set]   live[data-live] (while typing or sliding)   submit[data-form]
+import { Store, encodeShare, decodeShare } from './store.js';
+import { chooseLanguage, setLanguage, language, translateDom, t, LANGUAGES, missing } from './i18n.js';
+import { $, esc, toast, download, resetFields } from './dom.js';
+import { newGarden, settings, gardenList, help, print } from './dialogs.js';
+import { nextYear, suggest } from '../plan/suggest.js';
+import { doyOf, today } from '../core/dates.js';
+import { NotAProject } from '../core/sanitize.js';
+import { newId } from '../core/model.js';
+import { forecast } from './weather.js';
+import garden, { loadPicture } from './garden.js';
+import crops from './crops.js';
+import calendar from './calendar.js';
+import tasks from './tasks.js';
+import diary from './diary.js';
+import pantry from './pantry.js';
+import shop from './shop.js';
+import self from './self.js';
+
+const VIEWS = [garden, crops, calendar, tasks, diary, pantry, shop, self];
+const NAV_ICON = { garden: '🗺️', crops: '🥕', calendar: '📅', tasks: '✅', diary: '📓', pantry: '🫙', shop: '🛒', self: '🌾' };
+const store = new Store(), root = $('#view');
+const ctx = {
+  store, root, view: garden, weather: null, weatherError: false,
+  ui: { tool: 'select', tab: 'sel', wholeYear: true, doy: doyOf(today()), sun: false, grid: true, calSort: 'start', setTool() {} },
+  get project() { return store.project; }, get a() { return store.a; },
+  render, goto, loadWeather,
+};
+
+function goto(id) {
+  ctx.view = VIEWS.find((v) => v.id === id) ?? garden;
+  if (location.hash.slice(1) !== ctx.view.id) history.pushState(null, '', `#${ctx.view.id}`);
+  render(); root.scrollTop = 0;
+}
+function render() {
+  if (!store.project) return;
+  const active = document.activeElement, keep = active && root.contains(active) ? marker(active) : null, scroll = root.scrollTop, side = $('#sideBody')?.scrollTop, open = new Set([...root.querySelectorAll('details[open] > summary')].map((s) => s.textContent.replace(/\d+/g, '')));
+  const caret = active?.type === 'search' ? active.selectionStart : null;
+  resetFields();
+  root.className = `view-${ctx.view.id}`;
+  root.innerHTML = ctx.view.render(ctx);
+  for (const s of root.querySelectorAll('details > summary')) if (open.has(s.textContent.replace(/\d+/g, ''))) s.parentElement.open = true;
+  ctx.view.after?.(root, ctx);
+  root.scrollTop = scroll; if (side && $('#sideBody')) $('#sideBody').scrollTop = side;
+  if (keep) { const el = root.querySelector(keep); el?.focus({ preventScroll: true }); if (caret != null) el?.setSelectionRange(caret, caret); }
+  chrome();
+}
+/** A selector that finds the same control again after drawing the screen anew. */
+function marker(el) {
+  if (el.id && !/^f\d+$/.test(el.id)) return `#${CSS.escape(el.id)}`;
+  const d = ['act', 'set', 'live', 'key', 'id', 'crop', 'tab', 'tool', 'type', 'method'].filter((k) => el.dataset[k] != null).map((k) => `[data-${k}="${CSS.escape(el.dataset[k])}"]`).join('');
+  return d || (el.name ? `[name="${CSS.escape(el.name)}"]` : null);
+}
+function chrome() {
+  const p = store.project;
+  document.title = `${p.name || t('Kitchen garden')} – ${t(ctx.view.title)}`;
+  if (document.activeElement !== $('#name')) $('#name').value = p.name;
+  $('#year').textContent = p.year;
+  $('#undo').disabled = !store.undoStack.length; $('#redo').disabled = !store.redoStack.length;
+  const late = store.a.tasks.filter((x) => x.done == null && x.day < today() + 8 && x.day > today() - 60).length;
+  $('#nav').innerHTML = VIEWS.map((v) => `<a href="#${v.id}" data-to="${v.id}"${v === ctx.view ? ' aria-current="page"' : ''}><span aria-hidden="true">${NAV_ICON[v.id]}</span> ${esc(t(v.title))}${v === tasks && late ? ` <b class="badge">${late}</b>` : ''}</a>`).join('');
+  const here = $('#nav [aria-current]'), nav = $('#nav');
+  nav.scrollLeft = here.offsetLeft - nav.offsetLeft - (nav.clientWidth - here.offsetWidth) / 2;
+}
+store.on((what) => {
+  if (what === 'select') { if (ctx.view === garden && $('#canvas')) garden.select(root, ctx); chrome(); return; }
+  if (what === 'save-failed') { toast(t('The browser storage is full: save a file, or remove the picture.')); return; }
+  if (what === 'load') { ctx.weather = null; ctx.ui.missing = null; loadWeather(); }
+  render();
+});
+
+async function loadWeather(fresh = false) {
+  if (!store.project?.settings.weather) return;
+  ctx.weatherError = false;
+  try { ctx.weather = await forecast(store.a.climate.station, fresh); } catch { ctx.weather = null; ctx.weatherError = true; }
+  if (ctx.view === tasks) render();
+}
+
+// --- events ----------------------------------------------------------------------------------------------------------
+const common = { settings: () => settings(ctx), goto: (el) => goto(el.dataset.to) };
+root.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (!el) return; (ctx.view.click?.[el.dataset.act] ?? crops.click[el.dataset.act] ?? common[el.dataset.act])?.(el, ctx, e); });
+root.addEventListener('change', (e) => {
+  const k = e.target.dataset.set, h = ctx.view.change;
+  if (!k || !h) return;
+  if (h[k]) h[k](e.target, ctx); else if (k.startsWith('o.')) h['o.']?.(e.target, ctx, k.slice(2));
+});
+root.addEventListener('input', (e) => { const k = e.target.dataset.live; if (k) ctx.view.live?.[k]?.(e.target, ctx); });
+root.addEventListener('submit', (e) => { e.preventDefault(); const h = ctx.view.submit?.[e.target.dataset.form]; if (h) h(Object.fromEntries(new FormData(e.target)), ctx); });
+document.addEventListener('keydown', (e) => {
+  if ($('#dlg').open) return;
+  const typing = e.target.closest('input, textarea, select'), mod = e.ctrlKey || e.metaKey, k = e.key.toLowerCase();
+  if (mod && !typing && k === 'z') { e.preventDefault(); if (e.shiftKey) store.redo(); else store.undo(); return; }
+  if (mod && !typing && k === 'y') { e.preventDefault(); store.redo(); return; }
+  if (mod && k === 's') { e.preventDefault(); saveFile(); return; }
+  if (!typing && !mod && k === 'v' && ctx.view === garden) ctx.ui.setTool('select');
+  ctx.view.keys?.(e, ctx);
+  // arrow keys between tabs
+  const tab = e.target.closest?.('[role=tab]');
+  if (tab && (k === 'arrowright' || k === 'arrowleft')) { const all = [...tab.parentElement.children], n = all[(all.indexOf(tab) + (k === 'arrowright' ? 1 : all.length - 1)) % all.length]; n.focus(); n.click(); }
+});
+window.addEventListener('popstate', () => { const id = location.hash.slice(1); if (id.startsWith('p=')) boot(); else if (VIEWS.some((v) => v.id === id)) { ctx.view = VIEWS.find((v) => v.id === id); render(); } });
+window.addEventListener('pagehide', () => store.flush());
+document.addEventListener('visibilitychange', () => { if (document.hidden) store.flush(); });
+
+$('#nav').addEventListener('click', (e) => { const a = e.target.closest('a'); if (a) { e.preventDefault(); goto(a.dataset.to); } });
+$('#name').addEventListener('change', (e) => store.commit((p) => { p.name = e.target.value.trim(); }));
+const saveFile = () => { download(`${(store.project.name || 'moestuin').replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}-${store.project.year}.json`, JSON.stringify(store.project, null, 1)); toast(t('Saved as a file in your downloads.')); };
+const on = (id, fn) => $(id).addEventListener('click', fn);
+on('#undo', () => store.undo()); on('#redo', () => store.redo());
+on('#gardens', () => gardenList(ctx)); on('#settings', () => settings(ctx)); on('#help', () => help()); on('#printBtn', () => print(ctx)); on('#save', saveFile);
+on('#openBtn', () => $('#fileOpen').click());
+on('#share', async () => {
+  const url = `${location.origin}${location.pathname}#p=${await encodeShare(store.project)}`;
+  try { await navigator.clipboard.writeText(url); toast(t('Link copied. It holds the plan, without diary, store, notes and picture.')); } catch { window.prompt(t('Copy this link'), url); }
+});
+on('#prev', () => { store.selected = null; store.commit((p) => { p.year -= 1; }); });
+on('#next', () => {
+  store.selected = null;
+  const p = store.project, has = p.plantings.some((x) => x.year === p.year + 1);
+  if (has || !p.plantings.length) { store.commit((q) => { q.year += 1; }); return; }
+  // the first time: carry on with the same wishes in a new rotation
+  store.commit((q) => { nextYear(q); suggest(q, store.a.climate, { sunOf: store.a.sunOf }); });
+  toast(t('{year}: same wishes, new places after the rotation. Change what you like.', { year: store.project.year }));
+});
+$('#fileOpen').addEventListener('change', async (e) => {
+  const f = e.target.files[0]; e.target.value = '';
+  if (!f) return;
+  try { const p = JSON.parse(await f.text()); if (store.gardens().some((g) => g.id === p.id) && p.id !== store.project?.id) p.id = newId('g'); store.open(p); goto('garden'); toast(t('Garden opened.')); } catch (err) { toast(t(err instanceof NotAProject || err instanceof SyntaxError ? 'This file is not a garden plan.' : 'The file cannot be opened.')); }
+});
+$('#filePicture').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) loadPicture(ctx, f); });
+
+// --- language --------------------------------------------------------------------------------------------------------
+async function useLanguage(code) {
+  let dict = {};
+  if (code !== 'en') try { dict = await (await fetch(`i18n/${code}.json`)).json(); } catch { code = 'en'; }
+  setLanguage(code, dict);
+  document.documentElement.lang = code;
+  try { localStorage.setItem('mp.lang', code); } catch { /* private window */ }
+  $('#lang').innerHTML = Object.entries(LANGUAGES).map(([k, [short, long]]) => `<button type="button" data-lang="${k}" lang="${k}" aria-label="${long}" title="${long}" aria-pressed="${k === code}">${short}</button>`).join('');
+  translateDom(); render();
+}
+$('#lang').addEventListener('click', (e) => { const l = e.target.closest('[data-lang]')?.dataset.lang; if (l) useLanguage(l); });
+
+async function boot() {
+  const hash = location.hash.slice(1), link = hash.startsWith('p=') ? hash.slice(2) : null;
+  ctx.view = VIEWS.find((v) => v.id === hash) ?? garden;
+  if (link) {
+    history.replaceState(null, '', `${location.pathname}${location.search}#garden`);
+    try { store.open(await decodeShare(link)); toast(t('Garden from the link opened as a copy of your own.')); return; } catch { toast(t('This link is damaged or incomplete.')); }
+  }
+  const saved = Store.restore();
+  try { if (saved) { store.open(saved); return; } } catch { /* damaged: start anew */ }
+  for (;;) if (await newGarden(ctx, true)) return; // the welcome dialog is the only way in
+}
+let saved = null;
+try { saved = localStorage.getItem('mp.lang'); } catch { /* private window */ }
+await useLanguage(chooseLanguage(new URLSearchParams(location.search).get('lang'), saved, navigator.languages));
+window.__app = { store, ctx, missing, language };
+await boot();
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  const had = Boolean(navigator.serviceWorker.controller);
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast(t('A new version is ready; it opens the next time.')); });
+}

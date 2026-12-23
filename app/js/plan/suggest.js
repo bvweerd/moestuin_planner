@@ -1,0 +1,131 @@
+// Fill the beds from the wish list. The user's own plantings (pinned) and everything already sown stay where they are.
+import { CROP } from '../data/crops.js';
+import { beds, envOf, newId, COVERED, area } from '../core/model.js';
+import { dayOf, toIso } from '../core/dates.js';
+import { round, overlaps } from '../core/geom.js';
+import { FAMILIES } from '../data/families.js';
+import { schedule } from './schedule.js';
+import { suitability, methodsOf } from './timing.js';
+import { conflict } from './rotation.js';
+
+const MIN = 0.3; // m, the shortest strip worth planting
+const FIELD = new Set(['grain', 'oil', 'green', 'tree']);
+
+/** Which plantings a new run may replace. */
+export const replaceable = (project, p) => !p.pinned && p.year === project.year && !CROP.get(p.crop).perennial && !Object.keys(project.done).some((k) => k.startsWith(`${p.id}.`));
+
+/** Free stretches along the long side of the bed during [from, to]. */
+function gaps(bed, taken, from, to, free) {
+  const L = Math.max(bed.w, bed.h), horizontal = bed.w >= bed.h;
+  const busy = taken.filter((t) => t.s.from <= to && t.s.to >= from && t.p.id !== free).map(({ p }) => (horizontal ? [p.x, p.x + p.w] : [p.y, p.y + p.h])).sort((a, b) => a[0] - b[0]);
+  const out = [];
+  let at = 0;
+  for (const [a, b] of busy) { if (a - at >= MIN) out.push([at, a]); at = Math.max(at, b); }
+  if (L - at >= MIN) out.push([at, L]);
+  return out;
+}
+
+/** Quick crops: up to three sowings instead of one, outside the weeks in which they run to seed. */
+function batches(w) {
+  const { crop, fit, left } = w, win = fit.window;
+  if (!crop.repeat || !win?.last || left < 0.6) return [w];
+  const ok = (d) => d <= win.last - 5 && !(crop.bolt && win.bolt && d >= win.bolt[0] && d <= win.bolt[1]);
+  const days = [0, 1, 2].map((i) => win.best + i * crop.repeat).filter(ok);
+  if (days.length < 3 && win.last - 14 > (days.at(-1) ?? 0) + crop.repeat && ok(win.last - 14)) days.push(win.last - 14);
+  return days.length < 2 ? [w] : days.map((d) => ({ ...w, left: left / days.length, day: d }));
+}
+
+export function suggest(project, climate, { sunOf = () => null } = {}) {
+  const year = project.year;
+  project.plantings = project.plantings.filter((p) => !replaceable(project, p));
+  const list = beds(project), covered = project.objects.some((o) => o.type === 'greenhouse' || o.type === 'tunnel');
+  const taken = new Map(list.map((b) => [b.id, project.plantings.filter((p) => p.bed === b.id).map((p) => ({ p, s: schedule(project, climate, p, year) }))]));
+  const have = (id) => project.plantings.filter((p) => p.crop === id && (p.year === year || CROP.get(id).perennial)).reduce((s, p) => s + p.w * p.h, 0);
+  const missing = [];
+  const prepared = project.wishes.map((w) => ({ crop: CROP.get(w.crop), left: w.area - have(w.crop) })).filter((w) => w.left > 0.05)
+    .map((w) => ({ ...w, fit: suitability(w.crop, climate) })).flatMap((w) => batches(w));
+  // hardest to place first: perennials, greenhouse crops, then the big areas
+  const rank = (w) => (w.crop.perennial ? 0 : w.crop.gh === 3 ? 1 : 2);
+  prepared.sort((a, b) => rank(a) - rank(b) || b.left - a.left);
+
+  for (const w of prepared) {
+    const { crop, fit } = w;
+    if (fit.level === 'no') { missing.push({ crop: crop.id, area: w.left, why: 'climate' }); continue; }
+    let reason = 'space';
+    for (let turn = 0; turn < 60 && w.left > 0.05; turn++) {
+      let best = null;
+      for (const bed of list) {
+        const env = envOf(project, bed), inside = COVERED.has(env);
+        const allowed = inside || env === 'frame' ? crop.gh > 0 : fit.level !== 'greenhouse' && fit.level !== 'heated';
+        if (!allowed) { if (!inside && !covered) reason = 'greenhouse'; continue; }
+        const big = bed.type === 'field';
+        if (crop.kind === 'tree' && !big) continue;
+        const horizontal = bed.w >= bed.h, cross = Math.min(bed.w, bed.h);
+        if (env === 'frame' && (crop.space[0] > 35 || crop.kind === 'fruit-veg')) continue;
+        const cover = fit.level === 'cover' && env !== 'fleece' && !inside ? 'fleece' : undefined;
+        for (const method of methodsOf(crop).filter((m) => m !== 'bought' || !crop.indoor)) {
+          const probe = { id: newId('p'), crop: crop.id, bed: bed.id, year, x: 0, y: 0, w: bed.w, h: bed.h, method, ...(cover ? { cover } : {}), ...(w.day ? { start: toIso(dayOf(year, w.day)) } : {}) };
+          const s0 = schedule(project, climate, probe, year);
+          if (!s0.ripens || s0.window.last == null) continue;
+          // the usual day, or right after something else leaves the bed
+          const base = dayOf(year, 1) - 1, lastDay = base + s0.window.last - 5;
+          const starts = [null, ...(crop.perennial || crop.autumn ? [] : taken.get(bed.id).map((t) => t.s.to + 1).filter((d) => d > s0.from && d <= lastDay))];
+          for (const start of starts) {
+            const p = { ...probe, ...(start ? { start: toIso(start) } : {}) };
+            const s = start ? schedule(project, climate, p, year) : s0;
+            if (!s.ripens) continue;
+            for (const [a, b] of gaps(bed, taken.get(bed.id), s.from, s.to)) {
+              const step = Math.min(crop.space[0], crop.space[1]) / 100;
+              const wanted = Math.max(w.left / cross, step, MIN);
+              // do not leave a useless crumb
+              let len = Math.min(b - a, wanted);
+              if (b - a - len < MIN) len = b - a;
+              len = round(len);
+              const rect = horizontal ? { x: a, y: 0, w: len, h: cross } : { x: 0, y: a, w: cross, h: len };
+              // the same family again too soon, or twice in one year on the same spot; a greenhouse has little choice
+              const again = project.settings.rest && conflict(project, { ...p, ...rect });
+              if (again && !inside) { reason = 'rotation'; continue; }
+              if (FAMILIES[crop.fam].rest > 2 && taken.get(bed.id).some((t) => t.p.year === year && CROP.get(t.p.crop).fam === crop.fam && overlaps(t.p, rect))) { reason = 'rotation'; continue; }
+              const near = taken.get(bed.id).map((t) => t.p.crop);
+              let score = 10 + Math.min(1, len / wanted) * 6 - (start ? 1.5 : 0) - (again ? 6 : 0);
+              score += FIELD.has(crop.kind) || w.left > 40 ? (big ? 5 : -12) : big ? -3 : 2;
+              if (crop.gh === 3 && inside) score += 4;
+              if (crop.gh === 2 && inside) score += crop.frost === 'tender' ? 2.5 : -2;
+              if (crop.gh === 1 && inside) score -= 5;
+              if (method === (fit.method ?? method)) score += 0.5;
+              const sun = sunOf(bed);
+              if (sun != null) score -= Math.max(0, crop.sun * 2 - sun) * 1.2;
+              for (const n of near) {
+                if (crop.bad.includes(n) || CROP.get(n).bad.includes(crop.id)) score -= 4;
+                if (crop.good.includes(n) || CROP.get(n).good.includes(crop.id)) score += 1;
+                if (!crop.perennial && CROP.get(n).fam === crop.fam && n !== crop.id) score += 0.5; // families together make rotation easy
+                if (Boolean(CROP.get(n).perennial) !== Boolean(crop.perennial)) score -= 3;
+              }
+              if (bed.ph && (bed.ph < crop.ph[0] - 0.3 || bed.ph > crop.ph[1] + 0.3)) score -= 3;
+              if (!best || score > best.score + 1e-6) best = { score, bed, p: { ...p, ...Object.fromEntries(Object.entries(rect).map(([k, v]) => [k, round(v)])) } };
+            }
+          }
+        }
+      }
+      if (!best || best.score < -8) break;
+      project.plantings.push(best.p);
+      taken.get(best.bed.id).push({ p: best.p, s: schedule(project, climate, best.p, year) });
+      w.left -= area(best.p);
+    }
+    if (w.left > Math.max(0.3, 0.1 * (have(crop.id) + w.left))) {
+      const m = missing.find((x) => x.crop === crop.id);
+      if (m) m.area = round(m.area + w.left, 1); else missing.push({ crop: crop.id, area: round(w.left, 1), why: reason });
+    }
+  }
+  return { missing };
+}
+
+/** Next year: the wishes move on; perennials stay. Without a wish list the crops of this year become the wishes. */
+export function nextYear(project) {
+  if (!project.wishes.length) {
+    const sum = new Map();
+    for (const p of project.plantings) if (p.year === project.year && !CROP.get(p.crop).perennial) sum.set(p.crop, (sum.get(p.crop) ?? 0) + p.w * p.h);
+    project.wishes = [...sum].map(([crop, a]) => ({ crop, area: round(a, 1) }));
+  }
+  project.year += 1;
+}

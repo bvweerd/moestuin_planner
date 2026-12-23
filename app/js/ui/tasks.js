@@ -1,0 +1,78 @@
+// The to-do screen: what to do now, what is late and what comes; watering and, when wanted, the weather forecast.
+import { grouped } from '../analysis/tasks.js';
+import { watering } from '../analysis/water.js';
+import { METHODS } from '../data/preserve.js';
+import { OBJECTS } from '../core/model.js';
+import { today, toIso, weekOf, yearOf, dayOf, monthOf } from '../core/dates.js';
+import { calendar } from '../output/ics.js';
+import { t, L, num, weekday, dayText, monthName } from './i18n.js';
+import { esc, dot, download, button, toast } from './dom.js';
+
+const ICON = { sow: '🌱', prick: '🪴', harden: '🌤️', plant: '🌿', direct: '🌾', thin: '✂️', feed: '💩', care: '🔧', protect: '🧣', chit: '🥔', harvest: '🧺', clear: '🍂', chore: '🧹', renew: '♻️' };
+export const bedName = (project, id) => { const o = project.objects.find((x) => x.id === id); return o ? o.name || `${t(OBJECTS[o.type].label)} ${1 + project.objects.filter((q) => q.type === o.type).indexOf(o)}` : ''; };
+export const taskTitle = (x) => (x.chore ? L(x.chore.title) : `${t(x.text)}: ${L(x.crop.name)}${x.p.variety ? ` (${x.p.variety})` : ''}`);
+export function taskNote(x) {
+  if (x.chore) return L(x.chore.text);
+  const c = x.crop;
+  if (x.kind === 'sow' || x.kind === 'direct') return t('{depth} cm deep; comes up in about {days} days.', { depth: num(c.depth), days: c.germ });
+  if (x.kind === 'plant') return c.rate ? t('{g} g of seed per m², rows {cm} cm apart.', { g: num(c.rate), cm: c.space[1] }) : t('{a} × {b} cm apart.', { a: c.space[0], b: c.space[1] });
+  if (x.kind === 'harden') return t('Put them outside by day for a week, in the shade at first; inside again on cold nights.');
+  if (x.kind === 'prick') return t('Hold them by the leaf, never by the stem, and plant them up to the first leaves.');
+  if (x.kind === 'harvest') return c.keep.length ? `${t('Keep it')}: ${c.keep.slice(0, 3).map((k) => L(METHODS[k].name)).join(', ')}` : t('Eat it fresh: it does not keep.');
+  if (x.kind === 'feed') return t('Compost, organic pellets or diluted nettle water; water it in.');
+  if (x.kind === 'protect') return t('Keep fleece at hand: a late night frost is still possible.');
+  if (x.kind === 'chit') return t('In egg boxes, light and cool (10–12 °C), with the eyes up.');
+  if (x.kind === 'clear') return t('Leave the roots of peas and beans in the soil; sow a green manure or cover with leaves.');
+  if (x.kind === 'thin') return t('To {n} cm in the row; on a cloudy evening and water afterwards.', { n: c.space[0] });
+  if (x.kind === 'renew') return t('Plant runners in another bed; the old plants give less and less.');
+  return '';
+}
+const item = (ctx, x) => `<li class="task${x.done != null ? ' done' : ''}"><label class="tick"><input type="checkbox" data-set="done" data-key="${esc(x.key)}"${x.done != null ? ' checked' : ''}><span class="sr">${esc(taskTitle(x))}</span></label>
+  <span class="ticon" aria-hidden="true">${ICON[x.kind]}</span><div class="tbody"><b>${esc(taskTitle(x))}</b><small>${esc(taskNote(x))}</small></div>
+  <span class="tmeta">${x.done != null ? `<input type="date" data-set="doneDate" data-key="${esc(x.key)}" value="${toIso(x.done)}" aria-label="${esc(t('Done on'))}">` : esc(weekday(x.day))}${x.p ? `<button type="button" class="link" data-act="show" data-id="${esc(x.p.id)}">${esc(bedName(ctx.project, x.p.bed))}</button>` : ''}</span></li>`;
+
+export default {
+  id: 'tasks', title: 'To do',
+  render(ctx) {
+    const { a, project: p, ui } = ctx, now = today(), same = yearOf(now) === p.year, at = same || now > dayOf(p.year, 1) ? now : Math.max(now, dayOf(p.year - 1, 335));
+    const g = grouped(a.tasks, at), w = ctx.weather, water = watering(p, a.climate, a.plan, now, w?.rain ?? null);
+    const list = (title, items, cls = '', max = 1e9) => (items.length ? `<section class="${cls}"><h2>${esc(t(title))} <span class="muted">${items.length}</span></h2><ul class="tasks">${items.slice(0, max).map((x) => item(ctx, x)).join('')}</ul></section>` : '');
+    const months = new Map();
+    for (const x of g.later) { const k = `${yearOf(x.day)}-${monthOf(x.day)}`; months.set(k, [...(months.get(k) ?? []), x]); }
+    return `<div class="page"><header class="pagehead"><h1>${esc(t('To do'))} <span class="muted">${esc(t('week {n}', { n: weekOf(now) }))} · ${esc(dayText(now))}</span></h1>
+      <div class="row">${button('ics', 'To my calendar (.ics)')}${p.settings.weather ? button('refreshWeather', 'Refresh the weather') : button('weatherOn', 'Show frost and rain forecast')}</div></header>
+      ${weatherHtml(ctx)}
+      ${water.beds.length ? `<details class="card water"><summary><b>💧 ${esc(t('Water this week: about {n} litres', { n: num(water.total, 0) }))}</b> <span class="muted">${esc(w ? t('with {n} mm of rain in the last 7 days', { n: num(w.rain, 0) }) : t('with the usual rain; less when it rained more'))}</span></summary><table><tbody>${water.beds.sort((x, y) => y.litres - x.litres).map((b) => `<tr><td>${esc(bedName(p, b.bed.id))}${b.covered ? ` <span class="muted">${esc(t('under cover'))}</span>` : ''}</td><td class="num">${num(b.litres, 0)} l</td><td class="num muted">${num(b.mm, 0)} l/m²</td></tr>`).join('')}</tbody></table><p class="hint">${esc(t('Rather once or twice a week a lot than a little every day; in the morning and at the foot of the plants.'))}</p></details>` : ''}
+      ${list('Late', g.late, 'late')}${g.now.length ? list('Now', g.now) : `<section><h2>${esc(t('Now'))}</h2><p class="muted">${esc(t('Nothing this week. Time for a cup of coffee in the garden.'))}</p></section>`}${list('The coming month', g.soon)}
+      ${[...months].map(([, items]) => `<details><summary>${esc(monthName(monthOf(items[0].day), 'long'))} ${yearOf(items[0].day)} <span class="muted">${items.length}</span></summary><ul class="tasks">${items.map((x) => item(ctx, x)).join('')}</ul></details>`).join('')}
+      ${g.done.length ? `<details${ui.showDone ? ' open' : ''}><summary>${esc(t('Done'))} <span class="muted">${g.done.length}</span></summary><ul class="tasks">${g.done.sort((x, y) => y.done - x.done).map((x) => item(ctx, x)).join('')}</ul></details>` : ''}</div>`;
+  },
+  change: {
+    done: (el, ctx) => {
+      const x = ctx.a.tasks.find((q) => q.key === el.dataset.key);
+      ctx.store.commit((p) => { if (el.checked) p.done[x.key] = toIso(today()); else delete p.done[x.key]; });
+      if (el.checked && x.kind === 'harvest') toast(t('Enjoy! Weigh the harvest in the diary, then you see what your garden really yields.'));
+      else if (el.checked && ['sow', 'plant', 'direct'].includes(x.kind)) toast(t('Noted. The harvest date moves along.'));
+    },
+    doneDate: (el, ctx) => { if (el.value) ctx.store.commit((p) => { p.done[el.dataset.key] = el.value; }); },
+  },
+  click: {
+    show: (el, ctx) => { ctx.ui.tab = 'sel'; ctx.store.selected = el.dataset.id; ctx.goto('garden'); },
+    ics: (el, ctx) => {
+      const items = ctx.a.tasks.filter((x) => x.done == null && x.day >= today() - 7).map((x) => ({ key: x.key, day: x.day, title: taskTitle(x), text: taskNote(x) }));
+      download('moestuin.ics', calendar(items, ctx.project.name || t('Kitchen garden')), 'text/calendar');
+      toast(t('{n} jobs saved. Open the file to put them in your calendar.', { n: items.length }));
+    },
+    weatherOn: async (el, ctx) => { ctx.store.commit((p) => { p.settings.weather = true; }); await ctx.loadWeather(true); },
+    refreshWeather: (el, ctx) => ctx.loadWeather(true),
+  },
+};
+function weatherHtml(ctx) {
+  const { project: p, weather: w, a } = ctx;
+  if (!p.settings.weather) return '';
+  if (!w) return `<div class="card muted">${esc(ctx.weatherError ? t('The forecast cannot be reached now.') : t('Loading the forecast…'))}</div>`;
+  const cold = w.days.filter((d) => d.min <= 2), tender = [...new Set(a.plan.filter(({ s }) => s.crop.frost === 'tender' && ['open', 'raised'].includes(s.env) && s.from <= today() + 7 && s.to >= today()).map(({ s }) => L(s.crop.name)))];
+  return `<div class="card weather">${cold.length && tender.length ? `<p class="msg error"><b aria-hidden="true">!</b> ${esc(t('Frost risk on {day} ({min} °C). Cover: {crops}.', { day: weekday(cold[0].day), min: num(cold[0].min), crops: tender.join(', ') }))}</p>` : ''}
+    <div class="days">${w.days.map((d) => `<div class="${d.min <= 0 ? 'frost' : ''}"><small>${esc(weekday(d.day))}</small><b>${num(d.max, 0)}°</b> <span>${num(d.min, 0)}°</span><small>${num(d.rain, 0)} mm</small></div>`).join('')}</div>
+    <p class="hint">${esc(t('Forecast for {place}', { place: a.climate.station.name }))} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0) <button type="button" class="link" data-act="settings">${esc(t('Turn off'))}</button></p></div>`;
+}

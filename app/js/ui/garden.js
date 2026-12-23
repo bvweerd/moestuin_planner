@@ -1,0 +1,275 @@
+// The garden screen: tools, plan, time slider and the panel with what is selected, the wish list and the checks.
+import { OBJECTS, SOILS, envOf, beds, area, newId, clone, COVERED } from '../core/model.js';
+import { CROP } from '../data/crops.js';
+import { FAMILIES } from '../data/families.js';
+import { ENVS } from '../plan/climate.js';
+import { windowOf, methodsOf, suitability, defaultMethod } from '../plan/timing.js';
+import { schedule, plantCount, seedNeed, expectedKg } from '../plan/schedule.js';
+import { history } from '../plan/rotation.js';
+import { suggest, replaceable } from '../plan/suggest.js';
+import { NOT_CHECKED } from '../analysis/checks.js';
+import { dayOf, toIso, fromIso } from '../core/dates.js';
+import { round, clamp } from '../core/geom.js';
+import { t, L, num, dayText, areaText, kgText } from './i18n.js';
+import { esc, field, input, number, check, select, button, cropOptions, dot, toast, $ } from './dom.js';
+import { Canvas } from './canvas.js';
+import { cropDialog } from './crops.js';
+
+const ICONS = {
+  select: '<path d="M5 3l14 8-6 2-3 6z"/>', bed: '<rect x="3" y="7" width="18" height="10" rx="1"/><path d="M7 10v4M12 10v4M17 10v4"/>', field: '<path d="M3 4h18v16H3zM3 9h18M3 14h18"/>',
+  frame: '<path d="M4 8h16v10H4zM12 8v10M4 8l3-4h10l3 4"/>', greenhouse: '<path d="M4 20V10l8-6 8 6v10zM12 4v16M4 12h16"/>', tunnel: '<path d="M3 20v-6a9 9 0 0118 0v6zM9 20V6M15 20V6"/>',
+  path: '<path d="M8 21c0-6 6-6 6-10s-4-4-4-8M14 21c0-5 5-6 5-10s-4-4-4-8"/>', lawn: '<path d="M4 20c0-6-1-8-2-10M8 20c0-7 0-9-1-13M13 20c0-8 1-10 3-14M18 20c0-5 1-7 3-9"/>', building: '<path d="M3 11l9-7 9 7v9H3zM10 20v-6h4v6"/>',
+  tree: '<circle cx="12" cy="9" r="6"/><path d="M12 9v12"/>', hedge: '<path d="M3 19V9l2-3 2 3v10M10 19V9l2-3 2 3v10M17 19V9l2-3 2 3v10M3 13h18"/>', compost: '<path d="M4 8h16v12H4zM4 12h16M4 16h16M9 8l3-4 3 4"/>', water: '<path d="M12 3c4 5 6 8 6 11a6 6 0 01-12 0c0-3 2-6 6-11z"/>', coop: '<path d="M4 20v-9l8-6 8 6v9zM9 20v-5a3 3 0 016 0v5"/>',
+};
+const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
+export const METHOD = { indoor: 'Raise indoors', direct: 'Sow in place', bought: 'Buy plants' };
+let canvas = null;
+
+const TABS = [['sel', 'Selected'], ['wish', 'Wish list'], ['checks', 'Checks']];
+
+export default {
+  id: 'garden', title: 'Garden',
+  render(ctx) {
+    const { ui, project: p, a } = ctx, bad = a.checks.filter((c) => c.level !== 'info').length;
+    return `<div class="gardenview">
+      <div class="tools" role="toolbar" aria-label="${esc(t('Tools'))}">${['select', ...Object.keys(OBJECTS)].map((k) => `<button type="button" class="tool${ui.tool === k ? ' on' : ''}" data-act="tool" data-tool="${k}" aria-pressed="${ui.tool === k}">${icon(k)}<span>${esc(t(k === 'select' ? 'Select' : OBJECTS[k].label))}</span></button>`).join('')}</div>
+      <section class="stage">
+        <svg id="canvas" tabindex="0" role="application" aria-label="${esc(t('Garden plan'))}" xmlns="http://www.w3.org/2000/svg"></svg>
+        ${p.objects.length ? '' : `<p class="empty">${esc(t('Choose “Bed” and drag on the plan to draw your first bed.'))}</p>`}
+        <div class="zoom">${button('zoomIn', '+', { cls: 'icon', 'aria-label': t('Zoom in') })}${button('zoomOut', '−', { cls: 'icon', 'aria-label': t('Zoom out') })}${button('zoomFit', '⤢', { cls: 'icon', 'aria-label': t('Fit to window') })}</div>
+        <div class="layers"><label>${check('sun', ui.sun)} ${esc(t('Sun hours'))}</label><label>${check('grid', ui.grid)} ${esc(t('Grid'))}</label></div>
+        <div class="time"><label><input type="checkbox" data-set="wholeYear"${ui.wholeYear ? ' checked' : ''}> ${esc(t('Whole year'))}</label>
+          <input type="range" min="1" max="365" step="1" value="${ui.doy}" data-live="doy" aria-label="${esc(t('Day of the year'))}"${ui.wholeYear ? ' disabled' : ''}><output id="doyText">${esc(ui.wholeYear ? String(p.year) : dayText(dayOf(p.year, ui.doy)))}</output></div>
+      </section>
+      <aside class="side" aria-label="${esc(t('Details'))}">
+        <div class="tabs" role="tablist">${TABS.map(([k, text]) => `<button type="button" role="tab" id="tab-${k}" aria-selected="${ui.tab === k}" aria-controls="sideBody" data-act="tab" data-tab="${k}">${esc(t(text))}${k === 'checks' && bad ? ` <b class="badge">${bad}</b>` : ''}</button>`).join('')}</div>
+        <div class="sidebody" id="sideBody" role="tabpanel" aria-labelledby="tab-${ui.tab}">${side(ctx)}</div>
+      </aside></div>`;
+  },
+  after(root, ctx) {
+    const view = canvas?.store === ctx.store && canvas.pid === ctx.project.id && canvas.fitted ? canvas.view : null;
+    canvas?.destroy();
+    canvas = new Canvas($('#canvas', root), ctx.store, Object.assign(ctx.ui, { setTool: (k) => { ctx.ui.tool = k; tools(root, k); canvas.draw(); } }));
+    canvas.pid = ctx.project.id; window.__canvas = canvas;
+    if (view) { canvas.view = view; canvas.fitted = true; canvas.draw(); }
+  },
+  /** A change of selection only needs the panel and the drawing. */
+  select(root, ctx) { ctx.ui.tab = ctx.store.selected || ctx.ui.tab === 'sel' ? 'sel' : ctx.ui.tab; this.panel(root, ctx); canvas.draw(); },
+  panel(root, ctx) {
+    $('#sideBody', root).innerHTML = side(ctx);
+    for (const b of root.querySelectorAll('[role=tab]')) b.setAttribute('aria-selected', b.dataset.tab === ctx.ui.tab);
+    $('#sideBody', root).setAttribute('aria-labelledby', `tab-${ctx.ui.tab}`);
+  },
+  live: {
+    doy(el, ctx) { ctx.ui.doy = +el.value; $('#doyText').textContent = dayText(dayOf(ctx.project.year, ctx.ui.doy)); canvas.draw(); },
+  },
+  click: {
+    tool: (el, ctx) => ctx.ui.setTool(el.dataset.tool),
+    tab: (el, ctx) => { ctx.ui.tab = el.dataset.tab; ctx.view.panel(ctx.root, ctx); },
+    zoomIn: () => canvas.zoom(1.3), zoomOut: () => canvas.zoom(1 / 1.3), zoomFit: () => canvas.fit(),
+    pick: (el, ctx) => { ctx.ui.tab = 'sel'; ctx.store.select(el.dataset.id); },
+    remove: (el, ctx) => removeSelected(ctx),
+    duplicate: (el, ctx) => duplicate(ctx),
+    unpin: (el, ctx) => ctx.store.commit(() => { const p = sel(ctx); delete p.pinned; delete p.start; }),
+    cropInfo: (el, ctx) => cropDialog(ctx, el.dataset.crop),
+    addWish: (el, ctx) => {
+      const id = $('#wishCrop').value, m2 = Number($('#wishArea').value);
+      if (!id || !(m2 > 0)) return;
+      ctx.store.commit((p) => { const w = p.wishes.find((x) => x.crop === id); if (w) w.area = round(w.area + m2, 1); else p.wishes.push({ crop: id, area: m2 }); });
+    },
+    removeWish: (el, ctx) => ctx.store.commit((p) => { p.wishes = p.wishes.filter((w) => w.crop !== el.dataset.crop); }),
+    suggest: (el, ctx) => {
+      if (!beds(ctx.project).length) { toast(t('Draw a bed first.')); return; }
+      if (!ctx.project.wishes.length) { toast(t('Put crops on the wish list first.')); return; }
+      const r = ctx.store.commit((p) => suggest(p, ctx.a.climate, { sunOf: ctx.a.sunOf }));
+      ctx.ui.missing = r.missing; ctx.ui.wholeYear = true; ctx.ui.tab = 'wish'; ctx.render();
+      toast(r.missing.length ? t('Beds filled; not everything fitted, see the wish list.') : t('Beds filled. Move or change anything: your own changes stay.'));
+    },
+    clearPlan: (el, ctx) => ctx.store.commit((p) => { p.plantings = p.plantings.filter((x) => !replaceable(p, x)); }),
+    picture: () => $('#filePicture').click(),
+    removePicture: (el, ctx) => ctx.store.commit((p) => { p.background = null; }),
+  },
+  change: {
+    sun: (el, ctx) => { ctx.ui.sun = el.checked; canvas.draw(); },
+    grid: (el, ctx) => { ctx.ui.grid = el.checked; canvas.draw(); },
+    wholeYear: (el, ctx) => { ctx.ui.wholeYear = el.checked; ctx.render(); },
+    addCrop: (el, ctx) => { if (el.value) addCrop(ctx, sel(ctx), el.value); },
+    wishArea: (el, ctx) => ctx.store.commit((p) => { const w = p.wishes.find((x) => x.crop === el.dataset.crop); if (Number(el.value) >= 0) w.area = Number(el.value); }),
+    gardenW: (el, ctx) => plot(ctx, 'w', el), gardenH: (el, ctx) => plot(ctx, 'h', el),
+    north: (el, ctx) => ctx.store.commit((p) => { p.garden.north = clamp(Number(el.value) || 0, -360, 360); }),
+    bgW: (el, ctx) => ctx.store.commit((p) => { const b = p.background, v = Number(el.value); if (v > 0) { b.h = round((b.h * v) / b.w); b.w = v; } }),
+    bgX: (el, ctx) => ctx.store.commit((p) => { p.background.x = Number(el.value) || 0; }), bgY: (el, ctx) => ctx.store.commit((p) => { p.background.y = Number(el.value) || 0; }),
+    bgO: (el, ctx) => ctx.store.commit((p) => { p.background.opacity = clamp(Number(el.value) / 100, 0.05, 1); }),
+    // fields of the selected object or planting: data-set="o.<field>"
+    'o.': (el, ctx, key) => setField(ctx, key, el),
+  },
+  keys(e, ctx) {
+    if (e.target.closest('input, select, textarea, dialog')) return;
+    const mod = e.ctrlKey || e.metaKey;
+    if ((e.key === 'Delete' || e.key === 'Backspace') && ctx.store.selected) { e.preventDefault(); removeSelected(ctx); }
+    if (mod && e.key.toLowerCase() === 'd' && ctx.store.selected) { e.preventDefault(); duplicate(ctx); }
+  },
+};
+
+const sel = (ctx) => ctx.store.selected && ctx.store.find(ctx.store.selected);
+function tools(root, k) { for (const b of root.querySelectorAll('.tool')) { b.classList.toggle('on', b.dataset.tool === k); b.setAttribute('aria-pressed', b.dataset.tool === k); } }
+const plot = (ctx, k, el) => { const v = Number(el.value); if (v >= 1 && v <= 2000) { ctx.store.commit((p) => { p.garden[k] = v; }); canvas.fit(); } };
+
+function removeSelected(ctx) {
+  const o = sel(ctx);
+  if (!o) return;
+  const parent = o.type ? null : o.bed;
+  ctx.store.selected = null;
+  ctx.store.commit((p) => {
+    if (o.type) { p.objects = p.objects.filter((x) => x.id !== o.id); p.plantings = p.plantings.filter((x) => x.bed !== o.id); } else p.plantings = p.plantings.filter((x) => x.id !== o.id);
+  });
+  if (parent) ctx.store.select(parent);
+  toast(t('Removed. Undo with Ctrl+Z or ↶.'));
+}
+function duplicate(ctx) {
+  const o = sel(ctx);
+  if (!o) return;
+  const copy = { ...clone(o), id: newId(o.type ? 'o' : 'p') };
+  if (o.type) { copy.x = round(o.x + (o.w <= o.h ? o.w + 0.5 : 0)); copy.y = round(o.y + (o.w <= o.h ? 0 : o.h + 0.5)); } else { copy.pinned = true; const bed = ctx.store.find(o.bed); if (bed.w >= bed.h) copy.x = round(clamp(o.x + o.w, 0, bed.w - o.w)); else copy.y = round(clamp(o.y + o.h, 0, bed.h - o.h)); }
+  ctx.store.commit((p) => (o.type ? p.objects : p.plantings).push(copy));
+  ctx.store.select(copy.id);
+}
+
+/** Put a crop in the first free stretch of the bed; where nothing is free it goes on top and the check says so. */
+export function addCrop(ctx, bed, id) {
+  const crop = CROP.get(id), p = ctx.project, across = Math.min(bed.w, bed.h), long = Math.max(bed.w, bed.h), horizontal = bed.w >= bed.h;
+  const q = { id: newId('p'), crop: id, bed: bed.id, year: p.year, x: 0, y: 0, w: bed.w, h: bed.h, method: defaultMethod(crop), pinned: true };
+  const w = windowOf(crop, ctx.a.climate, envOf(p, bed), q.method);
+  if (w.last == null && suitability(crop, ctx.a.climate).level === 'cover' && !COVERED.has(envOf(p, bed))) q.cover = 'fleece';
+  const s = schedule(p, ctx.a.climate, q);
+  const busy = ctx.a.plan.filter((x) => x.p.bed === bed.id && x.s.from <= s.to && x.s.to >= s.from).map(({ p: o }) => (horizontal ? [o.x, o.x + o.w] : [o.y, o.y + o.h])).sort((a, b) => a[0] - b[0]);
+  let at = 0, best = [0, 0];
+  for (const [a, b] of [...busy, [long, long]]) { if (a - at > best[1] - best[0]) best = [at, a]; at = Math.max(at, b); }
+  const usual = bed.type === 'field' ? long / 2 : crop.kind === 'tree' ? crop.space[0] / 100 : Math.max(1, (crop.space[1] / 100) * 2);
+  const [from, len] = best[1] - best[0] >= 0.1 ? [best[0], Math.min(best[1] - best[0], usual)] : [0, Math.min(long, usual)];
+  Object.assign(q, horizontal ? { x: round(from), y: 0, w: round(len), h: across } : { x: 0, y: round(from), w: across, h: round(len) });
+  ctx.ui.wholeYear = true;
+  ctx.store.commit((x) => x.plantings.push(q));
+  ctx.store.select(q.id);
+}
+
+function setField(ctx, key, el) {
+  const o = sel(ctx), v = el.type === 'checkbox' ? el.checked : el.value, n = Number(v);
+  ctx.store.commit((p) => {
+    if (key === 'left') o.x = round(n + o.w / 2); else if (key === 'top') o.y = round(n + o.h / 2);
+    else if (key === 'w' || key === 'h') {
+      if (!(n >= 0.05 && n <= 2000)) return;
+      if (o.type) { o[key] = n; canvas.shrink(o); } else { const bed = ctx.store.find(o.bed); o[key] = Math.min(n, bed[key]); const c = key === 'w' ? 'x' : 'y'; o[c] = round(clamp(o[c], 0, bed[key] - o[key])); }
+    } else if (['height', 'ph', 'rot'].includes(key)) { if (v === '') delete o[key]; else if (Number.isFinite(n)) o[key] = key === 'height' ? clamp(n, 0, 60) : key === 'ph' ? clamp(n, 3, 10) : clamp(n, -360, 360); }
+    else if (key === 'crop') { o.crop = v; o.method = defaultMethod(CROP.get(v)); delete o.start; delete o.variety; }
+    else if (key === 'start') { const d = fromIso(v); if (d) o.start = v; else delete o.start; }
+    else if (key === 'fleece') { if (v) o.cover = 'fleece'; else delete o.cover; }
+    else if (v === '' || v === false) delete o[key]; else o[key] = v;
+    if (!o.type) o.pinned = true;
+    void p;
+  });
+}
+
+// --- the panel --------------------------------------------------------------------------------------------------------
+function side(ctx) {
+  if (ctx.ui.tab === 'wish') return wishPanel(ctx);
+  if (ctx.ui.tab === 'checks') return checkPanel(ctx);
+  const o = sel(ctx);
+  return !o ? plotPanel(ctx) : o.type ? objectPanel(ctx, o) : plantingPanel(ctx, o);
+}
+function plotPanel(ctx) {
+  const { project: p, a } = ctx, c = a.climate, list = beds(p), m2 = list.reduce((s, b) => s + area(b), 0), y = p.year;
+  const kg = a.harvest.reduce((s, r) => s + r.expected, 0), bg = p.background;
+  return `<h2>${esc(t('This garden'))}</h2>
+    <p class="muted">${esc(c.station.name)} · ${esc(t('growing zone {zone}', { zone: c.zone }))} <button type="button" class="link" data-act="settings">${esc(t('Change'))}</button></p>
+    <dl class="facts"><div><dt>${esc(t('Last spring frost'))}</dt><dd>${esc(dayText(dayOf(y, c.last[0][c.careful ? 1 : 0])))}</dd></div><div><dt>${esc(t('First autumn frost'))}</dt><dd>${esc(dayText(dayOf(y, c.first[0][0])))}</dd></div>
+      <div><dt>${esc(t('To plant'))}</dt><dd>${esc(areaText(m2))}</dd></div><div><dt>${esc(t('Expected harvest'))}</dt><dd>${esc(kgText(kg))}</dd></div></dl>
+    <h3>${esc(t('Plot'))}</h3>
+    ${field('Width (m)', number('gardenW', p.garden.w, { min: 1, max: 2000 }))}${field('Length (m)', number('gardenH', p.garden.h, { min: 1, max: 2000 }))}
+    ${field('North points to (°)', number('north', p.garden.north, { min: -360, max: 360, step: 5 }))}
+    <p class="hint">${esc(t('0° is up. The sun hours follow from this and from the height of buildings, trees and hedges.'))}</p>
+    <h3>${esc(t('Picture underneath'))}</h3>
+    ${bg ? `${field('Width of the picture (m)', number('bgW', bg.w, { min: 0.5 }))}${field('From the left (m)', number('bgX', bg.x))}${field('From the top (m)', number('bgY', bg.y))}${field('Visibility (%)', number('bgO', Math.round((bg.opacity ?? 0.5) * 100), { min: 5, max: 100, step: 5 }))}<div class="row">${button('removePicture', 'Remove picture')}</div>`
+    : `<p class="hint">${esc(t('Use a map, sketch or aerial photo as a base and draw over it. The picture stays in this browser.'))}</p><div class="row">${button('picture', 'Choose picture…')}</div>`}
+    <h3>${esc(t('Beds'))} <span class="muted">${list.length}</span></h3>
+    ${list.map((b) => { const in_ = a.plan.filter((x) => x.p.bed === b.id); return `<button type="button" class="listrow" data-act="pick" data-id="${esc(b.id)}"><b>${esc(b.name || t(OBJECTS[b.type].label))}</b> <span class="muted">${esc(areaText(area(b)))}</span><small>${in_.length ? in_.map((x) => esc(L(x.s.crop.name))).filter((v, i, l) => l.indexOf(v) === i).slice(0, 6).join(', ') : esc(t('empty'))}</small></button>`; }).join('') || `<p class="muted">${esc(t('No beds yet.'))}</p>`}`;
+}
+function objectPanel(ctx, o) {
+  const def = OBJECTS[o.type], { a, project: p } = ctx, env = def.plant ? envOf(p, o) : null;
+  const plants = a.plan.filter((x) => x.p.bed === o.id).sort((x, y) => x.s.from - y.s.from), hist = def.plant ? history(p, o.id, p.year) : [];
+  return `<button type="button" class="link back" data-act="pick" data-id="">← ${esc(t('This garden'))}</button>
+    <h2>${esc(o.name || t(def.label))} <span class="muted">${esc(areaText(area(o)))}</span></h2>
+    ${def.plant ? `<label class="add"><span>${esc(t('Add a crop'))}</span><select data-set="addCrop">${cropOptions('', (c) => (o.type === 'field' || c.kind !== 'tree') && !(COVERED.has(env) && c.gh === 0), 'Choose…')}</select></label>
+      <div class="plantlist">${plants.map((x) => row(x)).join('') || `<p class="muted">${esc(t('Nothing planned in {year} yet.', { year: p.year }))}</p>`}</div>
+      <p class="hint">${esc(t(ENVS[env].label))} · ${esc(t('about {n} hours of sun a day', { n: num(a.sunOf(o), 0) }))}${hist.length ? `<br>${esc(t('Before'))}: ${hist.slice(0, 4).map((h) => `${h.year} ${h.fams.map((f) => esc(L(FAMILIES[f].name))).join(', ')}`).join(' · ')}` : ''}</p>` : ''}
+    ${def.container ? `<p class="hint">${esc(t('Draw beds inside it: they move along and get its climate.'))}</p>` : ''}
+    ${field('Name', input('o.name', o.name, { maxlength: 80 }))}
+    <div class="pair">${field('Width (m)', number('o.w', o.w, { min: 0.05, max: 2000 }))}${field('Length (m)', number('o.h', o.h, { min: 0.05, max: 2000 }))}</div>
+    <div class="pair">${field('From the left (m)', number('o.left', round(o.x - o.w / 2)))}${field('From the top (m)', number('o.top', round(o.y - o.h / 2)))}</div>
+    ${field('Turn (°)', number('o.rot', o.rot || 0, { step: 5 }))}
+    ${def.height ? field('Height (m)', number('o.height', o.height ?? def.height, { min: 0, max: 60 })) : ''}
+    ${def.container ? field('Kept frost-free (heated)', check('o.heated', o.heated)) : ''}
+    ${def.plant ? `${o.type === 'bed' ? field('Raised bed', check('o.raised', o.raised)) : ''}${field('Soil', select('o.soil', [['', '–'], ...Object.entries(SOILS).map(([k, v]) => [k, t(v)])], o.soil))}${field('Soil pH', number('o.ph', o.ph, { min: 3, max: 10, step: 0.1 }))}` : ''}
+    ${field('Note', `<textarea data-set="o.note" rows="2" maxlength="2000">${esc(o.note)}</textarea>`)}
+    <div class="row">${button('duplicate', 'Duplicate')}${button('remove', 'Delete', { cls: 'danger' })}</div>`;
+}
+const row = ({ p, s }) => `<button type="button" class="listrow" data-act="pick" data-id="${esc(p.id)}">${dot(s.crop)}<b>${esc(L(s.crop.name))}</b>${p.variety ? ` <span class="muted">${esc(p.variety)}</span>` : ''}<small>${esc(dayText(s.from))} – ${s.crop.perennial ? esc(t('perennial')) : esc(dayText(s.to))}${s.harvest != null ? ` · ${esc(t('harvest from {date}', { date: dayText(s.harvest) }))}` : ''}</small></button>`;
+
+function plantingPanel(ctx, p) {
+  const { a, project } = ctx, s = a.plan.find((x) => x.p.id === p.id)?.s ?? schedule(project, a.climate, p), c = s.crop, n = plantCount(p, c), need = seedNeed(p, c, s.method);
+  const w = s.window, own = a.checks.filter((m) => m.ref === p.id), others = a.plan.filter((x) => x.p.bed === p.bed && x.p.id !== p.id).map((x) => x.s.crop);
+  const good = [...new Set(others.filter((o) => c.good.includes(o.id) || o.good.includes(c.id)))];
+  const line = (label, day) => (day == null ? '' : `<div><dt>${esc(t(label))}</dt><dd>${esc(dayText(day))}</dd></div>`);
+  return `<button type="button" class="link back" data-act="pick" data-id="${esc(p.bed)}">← ${esc(ctx.store.find(p.bed).name || t('Bed'))}</button>
+    <h2>${dot(c)}${esc(L(c.name))} <button type="button" class="link" data-act="cropInfo" data-crop="${c.id}">${esc(t('About this crop'))}</button></h2>
+    ${own.map(message).join('')}
+    <dl class="facts">${line('Sow indoors', s.sow)}${line(s.method === 'direct' && !c.sets ? 'Sow outside' : 'Plant out', s.from)}${line('First harvest', s.harvest)}${line('Bed free', c.perennial ? null : s.to)}
+      <div><dt>${esc(t('Plants'))}</dt><dd>${n == null ? `${num(need.grams, 0)} g ${esc(t('seed'))}` : num(n, 0)}</dd></div><div><dt>${esc(t('Expected'))}</dt><dd>${c.yield ? esc(kgText(c.perennial && s.harvest == null ? 0 : expectedKg(p, s, project.year))) : '–'}</dd></div></dl>
+    ${field('Crop', `<select data-set="o.crop">${cropOptions(c.id)}</select>`)}
+    ${field('Variety', input('o.variety', p.variety, { maxlength: 80 }))}
+    ${field('How', select('o.method', methodsOf(c).map((m) => [m, t(c.sets && m !== 'indoor' ? 'Plant sets or tubers' : METHOD[m])]), s.method))}
+    ${field(s.method === 'direct' && !c.sets ? 'Sow outside on' : 'Plant out on', input('o.start', p.start ?? toIso(s.from), { type: 'date' }))}
+    ${w.start != null && w.last != null && !c.perennial ? `<p class="hint">${esc(t('Possible here from {a} to {b}.', { a: dayText(dayOf(p.year, w.start)), b: dayText(dayOf(p.year, w.last)) }))}</p>` : ''}
+    ${COVERED.has(s.env) || s.env === 'frame' ? '' : field('Under fleece at first', check('o.fleece', p.cover === 'fleece'))}
+    <div class="pair">${field('Width (m)', number('o.w', p.w, { min: 0.05 }))}${field('Length (m)', number('o.h', p.h, { min: 0.05 }))}</div>
+    ${field('Note', `<textarea data-set="o.note" rows="2" maxlength="2000">${esc(p.note)}</textarea>`)}
+    <p class="tip">${esc(L(c.tip))}</p>
+    ${good.length ? `<p class="hint">${esc(t('Good company here'))}: ${good.map((g) => esc(L(g.name))).join(', ')}</p>` : ''}
+    <div class="row">${button('duplicate', 'Duplicate')}${p.pinned ? button('unpin', 'Let the app plan it', { title: t('A new suggestion may then move or replace it') }) : ''}${button('remove', 'Delete', { cls: 'danger' })}</div>`;
+}
+
+const WHY = { climate: 'does not ripen here', greenhouse: 'needs a greenhouse', rotation: 'no bed free after the rotation', space: 'no room' };
+function wishPanel(ctx) {
+  const { project: p, a, ui } = ctx, planted = (id) => a.plan.filter((x) => x.p.crop === id && (x.p.year === p.year || x.s.crop.perennial)).reduce((s, x) => s + x.p.w * x.p.h, 0);
+  const total = p.wishes.reduce((s, w) => s + w.area, 0), room = beds(p).reduce((s, b) => s + area(b), 0);
+  return `<h2>${esc(t('What do you want to grow?'))}</h2>
+    <p class="hint">${esc(t('Say how many square metres you want of each crop. The app then looks for the best bed and time, with rotation, neighbours, sun and your climate.'))}</p>
+    <div class="row">${button('suggest', 'Fill the beds', { cls: 'primary' })}${button('clearPlan', 'Clear suggestions')}</div>
+    <table class="wishes"><thead><tr><th>${esc(t('Crop'))}</th><th class="num">m²</th><th class="num">${esc(t('In plan'))}</th><th></th></tr></thead><tbody>
+    ${p.wishes.map((w) => { const c = CROP.get(w.crop), lack = ui.missing?.find((m) => m.crop === w.crop), got = planted(w.crop); return `<tr><td>${dot(c)}<button type="button" class="link" data-act="cropInfo" data-crop="${c.id}">${esc(L(c.name))}</button>${lack && got < w.area * 0.9 ? `<small class="warn">${esc(t(WHY[lack.why]))}</small>` : ''}</td><td class="num"><input type="number" min="0" step="0.5" data-set="wishArea" data-crop="${c.id}" value="${w.area}" aria-label="${esc(L(c.name))} m²"></td><td class="num">${num(got, got < 10 ? 1 : 0)}</td><td><button type="button" class="x" data-act="removeWish" data-crop="${c.id}" aria-label="${esc(t('Remove {crop}', { crop: L(c.name) }))}">×</button></td></tr>`; }).join('')}
+    </tbody><tfoot><tr><th>${esc(t('Total'))}</th><th class="num">${num(total, 0)}</th><th class="num">${esc(t('of {n} m² bed', { n: num(room, 0) }))}</th><th></th></tr></tfoot></table>
+    <div class="addwish"><label for="wishCrop" class="sr">${esc(t('Crop'))}</label><select id="wishCrop">${cropOptions('', (c) => suitability(c, a.climate).level !== 'no', 'Choose…')}</select><label for="wishArea" class="sr">m²</label><input id="wishArea" type="number" min="0.5" step="0.5" value="2">${button('addWish', 'Add')}</div>
+    <p class="hint">${esc(t('Only crops that can succeed at your place are in this list.'))} <button type="button" class="link" data-act="goto" data-to="self">${esc(t('Work out areas for self-sufficiency'))}</button></p>`;
+}
+export function message(m) {
+  const v = { ...m.params };
+  for (const k of ['crop', 'other']) if (v[k]) v[k] = L(CROP.get(v[k]).name);
+  if (v.fam) v.family = L(FAMILIES[v.fam].name);
+  if (v.day != null) v.date = dayText(v.day);
+  const text = esc(t(m.text, v)), mark = { error: '✕', warn: '!', info: 'i' }[m.level];
+  return m.ref ? `<button type="button" class="msg ${m.level}" data-act="pick" data-id="${esc(m.ref)}"><b aria-hidden="true">${mark}</b> ${text}</button>` : `<div class="msg ${m.level}"><b aria-hidden="true">${mark}</b> ${text}</div>`;
+}
+function checkPanel({ a }) {
+  return `<h2>${esc(t('Checks'))}</h2>${a.checks.map(message).join('') || `<div class="msg ok">✓ ${esc(t('Nothing to report: rotation, season, space and neighbours are fine.'))}</div>`}<p class="hint">${esc(t(NOT_CHECKED))}</p>`;
+}
+/** Load a picture, made smaller so that it fits in the browser's storage. */
+export async function loadPicture(ctx, file) {
+  try {
+    const img = await createImageBitmap(file), f = Math.min(1, 1600 / Math.max(img.width, img.height)), c = document.createElement('canvas');
+    c.width = Math.round(img.width * f); c.height = Math.round(img.height * f);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    ctx.store.commit((p) => { p.background = { src: c.toDataURL('image/jpeg', 0.75), x: 0, y: 0, w: p.garden.w, h: round((p.garden.w * c.height) / c.width), opacity: 0.5 }; });
+    toast(t('Now set the real width of the picture in the panel.'));
+  } catch { toast(t('This picture cannot be read. Use a JPG or PNG.')); }
+}
+

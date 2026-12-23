@@ -1,0 +1,66 @@
+// The to-do list: every planting brings its jobs, the garden its chores. A task is { key, day, kind, crop, p, text }.
+// key is stable, so that a tick (project.done[key] = date) stays with its task when the plan moves.
+import { T } from '../core/text.js';
+import { CHORES } from '../data/chores.js';
+import { METHODS } from '../data/preserve.js';
+import { CROP } from '../data/crops.js';
+import { dayOf, fromIso, yearOf } from '../core/dates.js';
+import { lastFrost } from '../plan/climate.js';
+
+export const KINDS = {
+  sow: T('Sow indoors'), prick: T('Prick out into bigger pots'), harden: T('Harden off'), plant: T('Plant out'), direct: T('Sow outside'),
+  thin: T('Thin out'), feed: T('Feed'), care: T('Look after'), protect: T('Protect from frost'), chit: T('Chit the seed potatoes'),
+  harvest: T('Start harvesting'), clear: T('Clear the bed'), chore: T('Garden job'), renew: T('Renew the plants'),
+};
+
+export function tasksOf(project, climate, plan, year = project.year) {
+  const out = [];
+  const add = (p, kind, day, key, text) => out.push({ key: `${p.id}.${key}`, day, kind, crop: CROP.get(p.crop), p, text: text ?? KINDS[kind] });
+  for (const { p, s } of plan) {
+    const c = s.crop, new_ = p.year === year;
+    if (c.perennial) {
+      if (new_) add(p, 'plant', s.from, 'plant');
+      else add(p, 'feed', dayOf(year, Math.max(75, lastFrost(climate, -3) - 15)), `feed-${year}`);
+      if (s.harvest != null) add(p, 'harvest', s.harvest, `harvest-${year}`);
+      if (c.perennial.years && year >= p.year + c.perennial.years) add(p, 'renew', dayOf(year, 220), 'renew');
+      continue;
+    }
+    if (s.sow != null) {
+      add(p, 'sow', s.sow, 'sow');
+      if (c.indoor >= 6) add(p, 'prick', s.sow + c.germ + 14, 'prick');
+      add(p, 'harden', s.from - 8, 'harden');
+    }
+    if (c.chit) add(p, 'chit', s.from - 35, 'chit');
+    add(p, s.method === 'direct' && !c.sets ? 'direct' : 'plant', s.from, 'plant');
+    if (c.thin && s.method === 'direct') add(p, 'thin', s.from + c.germ + 18, 'thin');
+    if (c.feed >= 3 && !c.rate) for (const [i, d] of [35, 65].entries()) if (s.harvest == null || d < s.end - s.from - 20) add(p, 'feed', s.from + d, `feed${i}`);
+    c.care.forEach(([d, text], i) => { if (d < s.to - s.from) add(p, 'care', s.from + d, `care${i}`, text); });
+    // tender plants set out before the frost risk is really over
+    if (c.frost === 'tender' && s.env === 'open' && s.from - s.base < climate.last[0][1] + 5 && s.from - s.base > 60) add(p, 'protect', s.from, 'protect');
+    if (s.harvest != null && c.yield > 0) add(p, 'harvest', s.harvest, 'harvest');
+    if (s.to < dayOf(2290, 1)) add(p, 'clear', s.to, 'clear');
+  }
+  const has = {
+    greenhouse: project.objects.some((o) => o.type === 'greenhouse' || o.type === 'tunnel'),
+    pome: plan.some(({ p }) => p.crop === 'apple' || p.crop === 'pear'), stone: plan.some(({ p }) => p.crop === 'plum' || p.crop === 'cherry'),
+    berry: plan.some(({ s }) => s.crop.kind === 'berry' && s.crop.space[0] >= 120),
+    cellar: project.pantry.some((x) => ['cellar', 'clamp', 'dry_store'].includes(x.method)) || plan.some(({ s }) => ['cellar', 'dry_store'].includes(s.crop.keep[0])),
+  };
+  for (const c of CHORES) {
+    if (c.if && !has[c.if]) continue;
+    // in spring there is only something to check when something was put in store
+    const months = c.monthly?.filter((m) => m > 6 || project.pantry.length);
+    const days = months ? months.map((m) => [dayOf(year, 1) + Math.round((m - 1) * 30.4) + 14, `-${m}`]) : [[dayOf(year, Math.round(c.when(climate))), '']];
+    for (const [day, tail] of days) out.push({ key: `${c.id}.${year}${tail}`, day, kind: 'chore', chore: c, text: KINDS.chore });
+  }
+  for (const t of out) t.done = fromIso(project.done[t.key]);
+  return out.filter((t) => yearOf(t.day) === year || yearOf(t.day) === year - 1 && t.p?.year === year || t.done != null).sort((a, b) => a.day - b.day || a.key.localeCompare(b.key));
+}
+
+/** late: should have been done · now: this week and next · later · done. */
+export function grouped(tasks, today) {
+  const g = { late: [], now: [], soon: [], later: [], done: [] };
+  for (const t of tasks) (t.done != null ? g.done : t.day < today - 7 ? g.late : t.day <= today + 7 ? g.now : t.day <= today + 35 ? g.soon : g.later).push(t);
+  return g;
+}
+export const keepHint = (crop) => crop.keep.map((k) => METHODS[k]);
