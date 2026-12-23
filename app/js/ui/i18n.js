@@ -24,7 +24,8 @@ export const L = (texts) => texts?.[INDEX[lang]] ?? texts?.[0] ?? '';
 export function t(text, vars) {
   let s = String(text ?? '');
   if (lang !== 'en' && /\p{L}{2}/u.test(s)) { if (book[s]) s = book[s]; else absent.add(s); }
-  return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s;
+  // “okt.” at the end of a sentence: one full stop is enough
+  return vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)).replace(/([^.])\.\.(?!\.)/g, '$1.') : s;
 }
 const fmt = (key, make) => { if (!formats.has(key)) formats.set(key, make()); return formats.get(key); };
 export function num(v, digits = 1) { return fmt(`n${digits}`, () => new Intl.NumberFormat(LOCALE[lang], { maximumFractionDigits: digits })).format(v); }

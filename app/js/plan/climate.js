@@ -7,14 +7,14 @@ import { T } from '../core/text.js';
 export { STATIONS };
 
 // mean: degrees warmer over the day · night: degrees warmer on a cold night (moves the frost dates)
-// Rules of practice: an unheated greenhouse gains 4–6 °C over the day and 2–4 °C on a clear night.
+// Rules of practice: an unheated greenhouse gains 4–6 °C over the day and 1–3 °C on a clear night.
 export const ENVS = {
   open: { label: T('Open ground'), mean: 0, night: 0 },
   raised: { label: T('Raised bed'), mean: 0.7, night: 0 },
   fleece: { label: T('Under fleece'), mean: 1.5, night: 1.5 },
-  frame: { label: T('Cold frame'), mean: 3.5, night: 2 },
-  tunnel: { label: T('Polytunnel'), mean: 4, night: 2 },
-  greenhouse: { label: T('Greenhouse'), mean: 5, night: 3 },
+  frame: { label: T('Cold frame'), mean: 3.5, night: 1.5 },
+  tunnel: { label: T('Polytunnel'), mean: 4, night: 1.5 },
+  greenhouse: { label: T('Greenhouse'), mean: 5, night: 2 },
   heated: { label: T('Heated greenhouse (frost-free)'), mean: 6, night: 40, floor: 7 },
 };
 

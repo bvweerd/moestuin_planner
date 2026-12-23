@@ -21,7 +21,7 @@ export async function collect() {
   for (const m of html.matchAll(/data-t-title title="([^"]+)"/g)) add(m[1]);
   const read = (f, name) => { const m = fs.readFileSync(path.join(ROOT, 'app/js/ui', f), 'utf8').match(new RegExp(`const ${name} = ([\\[{][\\s\\S]*?[\\]}]);\\n`)); return Function(`return ${m[1]}`)(); };
   const LABELS = [read('dom.js', 'KIND_NAMES'), read('crops.js', 'LEVEL'), read('garden.js', 'METHOD'), read('garden.js', 'WHY'), read('garden.js', 'TABS').map((x) => x[1]), Object.values(read('diary.js', 'LOG')).map((x) => x[1]), read('shop.js', 'STATE'), read('dialogs.js', 'COUNTRY'),
-    ['Crop', 'Variety', 'Sow indoors', 'In the bed', 'First harvest', 'Last harvest', 'Bed free', 'None', 'Light', 'Medium', 'Heavy', 'Little', 'A lot', 'Bears shade', 'Half a day', 'Full sun', 'Select', 'Choose…', 'pcs', 'New garden', 'This file is not a garden plan.', 'The file cannot be opened.', 'Sow outside', 'Plant out', 'Sow outside on', 'Plant out on', 'Plant sets or tubers', 'Sow or plant outside', 'Welcome to your kitchen garden']];
+    ['Crop', 'Variety', 'Sow indoors', 'In the bed', 'First harvest', 'Last harvest', 'Bed free', 'None', 'Light', 'Medium', 'Heavy', 'Little', 'A lot', 'Bears shade', 'Half a day', 'Full sun', 'Select', 'Choose…', 'pcs', 'kg', 'New garden', 'This file is not a garden plan.', 'The file cannot be opened.', 'Sow outside', 'Plant out', 'Sow outside on', 'Plant out on', 'Plant sets or tubers', 'Sow or plant outside', 'Welcome to your kitchen garden']];
   for (const l of LABELS) for (const s of Object.values(l)) add(s);
   return [...keys].sort((a, b) => a.localeCompare(b, 'en'));
 }

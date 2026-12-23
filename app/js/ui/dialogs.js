@@ -5,7 +5,7 @@ import { TEMPLATES } from '../data/templates.js';
 import { sunCache } from '../analysis/index.js';
 import { PERIOD } from '../data/climate.js';
 import { beds } from '../core/model.js';
-import { dayOf, toIso, fromIso, doyOf } from '../core/dates.js';
+import { dayOf, toIso, fromIso, doyOf, today } from '../core/dates.js';
 import { planMarkup, northArrow } from '../output/plan.js';
 import { OBJECTS } from '../core/model.js';
 import { grouped } from '../analysis/tasks.js';
@@ -40,7 +40,7 @@ export async function newGarden(ctx, first = false) {
     <div class="buttons">${first ? '' : `<button class="btn" value="" formnovalidate>${esc(t('Cancel'))}</button>`}<button class="btn primary" value="ok">${esc(t('Start'))}</button></div>`, { cls: 'wide', onReady: wireNear });
   if (!r) return false;
   const { station, name, adults, children, template } = r.data;
-  const { project } = fromTemplate(template, { name: name.trim() || t(TEMPLATES[template].label), location: { station }, settings: { adults: Number(adults) || 0, children: Number(children) || 0 } }, sunCache);
+  const { project } = fromTemplate(template, { name: name.trim() || t(TEMPLATES[template].label), location: { station }, settings: { adults: Number(adults) || 0, children: Number(children) || 0 } }, sunCache, today());
   ctx.ui.wholeYear = true; ctx.ui.missing = null;
   ctx.store.open(project); ctx.goto('garden');
   return true;

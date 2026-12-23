@@ -2,14 +2,12 @@
 import { grouped } from '../analysis/tasks.js';
 import { watering } from '../analysis/water.js';
 import { METHODS } from '../data/preserve.js';
-import { OBJECTS } from '../core/model.js';
 import { today, toIso, weekOf, yearOf, dayOf, monthOf } from '../core/dates.js';
 import { calendar } from '../output/ics.js';
 import { t, L, num, weekday, dayText, monthName } from './i18n.js';
-import { esc, dot, download, button, toast } from './dom.js';
+import { esc, dot, download, button, toast, bedName } from './dom.js';
 
 const ICON = { sow: '🌱', prick: '🪴', harden: '🌤️', plant: '🌿', direct: '🌾', thin: '✂️', feed: '💩', care: '🔧', protect: '🧣', chit: '🥔', harvest: '🧺', clear: '🍂', chore: '🧹', renew: '♻️' };
-export const bedName = (project, id) => { const o = project.objects.find((x) => x.id === id); return o ? o.name || `${t(OBJECTS[o.type].label)} ${1 + project.objects.filter((q) => q.type === o.type).indexOf(o)}` : ''; };
 export const taskTitle = (x) => (x.chore ? L(x.chore.title) : `${t(x.text)}: ${L(x.crop.name)}${x.p.variety ? ` (${x.p.variety})` : ''}`);
 export function taskNote(x) {
   if (x.chore) return L(x.chore.text);
@@ -43,7 +41,7 @@ export default {
       <div class="row">${button('ics', 'To my calendar (.ics)')}${p.settings.weather ? button('refreshWeather', 'Refresh the weather') : button('weatherOn', 'Show frost and rain forecast')}</div></header>
       ${weatherHtml(ctx)}
       ${water.beds.length ? `<details class="card water"><summary><b>💧 ${esc(t('Water this week: about {n} litres', { n: num(water.total, 0) }))}</b> <span class="muted">${esc(w ? t('with {n} mm of rain in the last 7 days', { n: num(w.rain, 0) }) : t('with the usual rain; less when it rained more'))}</span></summary><table><tbody>${water.beds.sort((x, y) => y.litres - x.litres).map((b) => `<tr><td>${esc(bedName(p, b.bed.id))}${b.covered ? ` <span class="muted">${esc(t('under cover'))}</span>` : ''}</td><td class="num">${num(b.litres, 0)} l</td><td class="num muted">${num(b.mm, 0)} l/m²</td></tr>`).join('')}</tbody></table><p class="hint">${esc(t('Rather once or twice a week a lot than a little every day; in the morning and at the foot of the plants.'))}</p></details>` : ''}
-      ${list('Late', g.late, 'late')}${g.now.length ? list('Now', g.now) : `<section><h2>${esc(t('Now'))}</h2><p class="muted">${esc(t('Nothing this week. Time for a cup of coffee in the garden.'))}</p></section>`}${list('The coming month', g.soon)}
+      ${g.late.length > 3 ? `<div class="row">${button('allLate', 'Tick off all late jobs')}</div>` : ''}${list('Late', g.late, 'late')}${g.now.length ? list('Now', g.now) : `<section><h2>${esc(t('Now'))}</h2><p class="muted">${esc(t('Nothing this week. Time for a cup of coffee in the garden.'))}</p></section>`}${list('The coming month', g.soon)}
       ${[...months].map(([, items]) => `<details><summary>${esc(monthName(monthOf(items[0].day), 'long'))} ${yearOf(items[0].day)} <span class="muted">${items.length}</span></summary><ul class="tasks">${items.map((x) => item(ctx, x)).join('')}</ul></details>`).join('')}
       ${g.done.length ? `<details${ui.showDone ? ' open' : ''}><summary>${esc(t('Done'))} <span class="muted">${g.done.length}</span></summary><ul class="tasks">${g.done.sort((x, y) => y.done - x.done).map((x) => item(ctx, x)).join('')}</ul></details>` : ''}</div>`;
   },
@@ -63,6 +61,8 @@ export default {
       download('moestuin.ics', calendar(items, ctx.project.name || t('Kitchen garden')), 'text/calendar');
       toast(t('{n} jobs saved. Open the file to put them in your calendar.', { n: items.length }));
     },
+    // on the planned day, so that the dates after it stay as they are
+    allLate: (el, ctx) => { const { late } = grouped(ctx.a.tasks, today()); ctx.store.commit((p) => { for (const x of late) p.done[x.key] = toIso(x.day); }); },
     weatherOn: async (el, ctx) => { ctx.store.commit((p) => { p.settings.weather = true; }); await ctx.loadWeather(true); },
     refreshWeather: (el, ctx) => ctx.loadWeather(true),
   },

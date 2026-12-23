@@ -19,7 +19,8 @@ export const TEMPLATES = {
     garden: { w: 50, h: 60 },
     objects: [['building', 2, 2, 12, 8, { height: 6 }], ['greenhouse', 17, 3, 4, 6], ['bed', 17.3, 3.3, 1.4, 5.4], ['bed', 19.3, 3.3, 1.4, 5.4], ['tunnel', 23, 2, 6, 10], ['bed', 23.4, 2.4, 1.2, 9.2], ['bed', 25.4, 2.4, 1.2, 9.2], ['bed', 27.4, 2.4, 1.2, 9.2],
       ...[0, 1, 2, 3, 4, 5].map((i) => ['bed', 2 + i * 1.9, 13, 1.2, 9]), ...[0, 1, 2, 3, 4, 5].map((i) => ['bed', 14 + i * 1.9, 13, 1.2, 9]), ['field', 32, 2, 17, 20], ['field', 1, 25, 23, 16], ['field', 26, 25, 23, 16], ['field', 1, 43, 23, 16], ['field', 26, 43, 23, 16], ['coop', 26, 14, 3, 4], ['compost', 26, 19, 3, 1.5], ['water', 30, 14, 1.2, 1.2]],
-    wishes: 'self', share: 60,
+    wishes: 'self', share: 90,
+    extra: [['tomato', 6], ['cucumber', 4], ['pepper', 6], ['basil', 1], ['lettuce', 3], ['garlic', 4], ['parsley', 1], ['dill', 1], ['lambs-lettuce', 4], ['winter-purslane', 3], ['phacelia', 60]],
   },
   empty: { label: T('Empty plot'), text: T('Draw everything yourself'), garden: { w: 12, h: 10 }, objects: [], wishes: [] },
 };

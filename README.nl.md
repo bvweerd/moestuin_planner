@@ -1,0 +1,28 @@
+# Moestuin planner
+
+Plan een moestuin, een kas of een zelfvoorzienend erf in **Nederland of Zweden**: van plattegrond tot wintervoorraad. De
+app werkt in de browser, zonder account, in het Nederlands, Engels en Zweeds.
+
+## In tien minuten een plan
+
+1. **Kies de plaats** die het dichtst bij je tuin ligt. Alle gewassen en datums volgen daaruit. Weet je zelf wanneer het bij
+   jou voor het laatst vriest, vul dat dan in bij *Plek*.
+2. **Begin met een voorbeeldtuin** (moestuin, tuin met kas of zelfvoorzienend erf) of teken alles zelf. Een kaart of
+   luchtfoto kan als ondergrond.
+3. **Zet op de wensenlijst** wat je wilt eten, in vierkante meters. Of laat *Zelfvoorzienend* uitrekenen wat jouw huishouden
+   nodig heeft.
+4. Druk op **Bedden vullen**. Versleep, vergroot of verander wat je wilt: dat blijft staan als je nog eens vult.
+5. Kijk elke week bij **Te doen** en vink af. Zaai je twee weken later, dan schuift de oogst mee.
+6. **Weeg de oogst** in het logboek en zet weg wat over is in de *Wintervoorraad*: die zegt hoe, en wat je het eerst moet
+   opeten.
+7. Ga in de herfst met **›** naar het volgende jaar: dezelfde wensen, andere bedden.
+
+Begin je midden in het seizoen, dan plant de app vanaf vandaag: koop plantjes waar het voor zaaien te laat is.
+
+## Goed om te weten
+
+- Alles blijft in je browser. Sla af en toe een bestand op als reservekopie.
+- De datums zijn een schatting: twee weken eerder of later is normaal. Het zaadzakje en je eigen ervaring gaan voor.
+- Weck groente die niet zuur is (bonen, wortels, bieten) alleen in een drukketel, vanwege botulisme. Anders: invriezen,
+  fermenteren of inleggen.
+- De weersverwachting staat uit. Zet je die aan, dan gaat alleen de plaats van het weerstation naar Open-Meteo.

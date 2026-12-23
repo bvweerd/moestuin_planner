@@ -1,14 +1,13 @@
 // The calendar: one line per planting through the year, with the frost at both ends.
-import { OBJECTS } from '../core/model.js';
 import { dayOf, today, yearOf } from '../core/dates.js';
 import { t, L, dayText, monthName } from './i18n.js';
-import { esc, dot, options } from './dom.js';
+import { esc, dot, options, bedName } from './dom.js';
 
 const DAYS = 425; // to the end of February: winter vegetables
 export function calendarHtml(ctx, { sort = 'start' } = {}) {
   const { project: p, a } = ctx, start = dayOf(p.year, 1), pct = (d) => `${((Math.max(0, Math.min(DAYS, d - start)) / DAYS) * 100).toFixed(2)}%`;
   const wide = (x, y) => `left:${pct(x)};width:calc(${((Math.max(0, Math.min(DAYS, y + 1 - start) - Math.max(0, x - start)) / DAYS) * 100).toFixed(2)}% - 1px)`;
-  const bed = (x) => { const o = p.objects.find((q) => q.id === x.p.bed); return o.name || `${t(OBJECTS[o.type].label)} ${1 + p.objects.filter((q) => q.type === o.type).indexOf(o)}`; };
+  const bed = (x) => bedName(p, x.p.bed);
   const first = (x) => (x.s.crop.perennial ? x.s.harvest ?? x.s.from : x.s.sow ?? x.s.from);
   const list = [...a.plan].sort(sort === 'bed' ? (x, y) => p.objects.findIndex((o) => o.id === x.p.bed) - p.objects.findIndex((o) => o.id === y.p.bed) || first(x) - first(y) : sort === 'harvest' ? (x, y) => (x.s.harvest ?? 1e9) - (y.s.harvest ?? 1e9) : (x, y) => first(x) - first(y));
   const months = Array.from({ length: 14 }, (_, i) => [dayOf(p.year + Math.floor(i / 12), 1) + [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334][i % 12], i % 12]);

@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moestuin planner – kitchen garden planner for the Netherlands and Sweden</title>
+<meta name="description" content="Plan a kitchen garden or homestead: floor plan, crops that suit the place, sowing calendar, greenhouse, diary and winter store.">
+<link rel="icon" href="app/icons/icon.svg" type="image/svg+xml">
+<style>
+  :root { color-scheme: light dark; --ink: #1f2a1f; --muted: #55604f; --line: #d9dccd; --accent: #2f6b3a; --on: #fff; --bg: #f5f2ea; --card: #fffefa; }
+  @media (prefers-color-scheme: dark) { :root { --ink: #edf1e6; --muted: #aab5a0; --line: #38422f; --accent: #8fd19a; --on: #10180f; --bg: #15190f; --card: #1d231b; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.55 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  main { max-width: 980px; margin: 0 auto; padding: 48px 20px 64px; }
+  h1 { font-size: 2rem; margin: 0 0 8px; } h2 { font-size: 1.2rem; margin: 40px 0 12px; }
+  .lead { font-size: 1.1rem; color: var(--muted); max-width: 68ch; margin: 0 0 24px; }
+  .open { display: inline-block; background: var(--accent); color: var(--on); padding: 10px 18px; border-radius: 8px; text-decoration: none; font-weight: 600; margin: 0 8px 8px 0; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; } .card h3 { margin: 0 0 4px; font-size: 1rem; } .card p { margin: 0; color: var(--muted); font-size: .95rem; }
+  img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; margin-top: 28px; }
+  a { color: var(--accent); } a.open { color: var(--on); } footer { margin-top: 44px; color: var(--muted); font-size: .87rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Moestuin planner</h1>
+  <p class="lead">Plan a kitchen garden, a greenhouse or a whole self-sufficient homestead in the Netherlands or Sweden: from floor plan to winter store, with crops and dates that suit your place.</p>
+  <p><a class="open" href="app/?lang=nl" lang="nl">Openen in het Nederlands</a><a class="open" href="app/?lang=en">Open in English</a><a class="open" href="app/?lang=se" lang="sv">Öppna på svenska</a></p>
+  <div class="grid">
+    <div class="card"><h3>Draw</h3><p>Beds, fields, greenhouse, trees and buildings, over a map or photo if you like, with the hours of sun per bed.</p></div>
+    <div class="card"><h3>Crops that suit the place</h3><p>91 crops judged for 43 places from Vlissingen to Kiruna, from 30 years of daily temperatures, day length and frost.</p></div>
+    <div class="card"><h3>The right moment</h3><p>Sowing, planting and harvest dates per bed, a calendar, and a to-do list that moves along with what you tick off.</p></div>
+    <div class="card"><h3>Rotation</h3><p>Fill the beds with one button, year after year, with rest years, neighbours, sun and greenhouse taken into account.</p></div>
+    <div class="card"><h3>For the winter</h3><p>What is left over, how to keep it – cellar, freezer, jars, crock, dried or milled – and until when.</p></div>
+    <div class="card"><h3>Self-sufficient</h3><p>How much land your household needs, with grain, potatoes, pulses, oil, vegetables and fruit.</p></div>
+  </div>
+  <img src="docs/img/garden.png" width="1920" height="1200" alt="A garden plan with a greenhouse, beds and fruit, and the panel with frost dates and expected harvest">
+  <footer>Everything stays in your browser: no account, no tracking. Dates are estimates; the weather and the seed packet come first. Climate data: KNMI and SMHI (CC BY 4.0). <a href="https://github.com/bvweerd/moestuin_planner">Source and documentation</a></footer>
+</main>
+</body>
+</html>

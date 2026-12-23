@@ -1,0 +1,63 @@
+# Architecture
+
+## Layers
+
+```
+app/js/core      dates, geometry, project format, cleaning of outside data
+app/js/data      crops, families and pests, ways to preserve, food needs, templates, climate (generated)
+app/js/plan      climate → timing → schedule → suggest, rotation, self-sufficiency, start from a template
+app/js/analysis  sun, water, tasks and chores, harvest and store, shopping, checks; analyse() runs them all
+app/js/output    drawing (SVG markup) and calendar file
+app/js/ui        screens, editor, store, languages; the only layer with a DOM
+```
+
+A module imports only from its own or a lower layer (`npm run layers` is part of `npm run check`).
+
+## The flow
+
+`project` (JSON) → `climateOf(location)` → `schedule()` per planting → `analyse()` → screens. The analysis is worked out again
+after each change (about 15 ms for a homestead) and nothing of it is stored.
+
+## The project
+
+```jsonc
+{ "version": 1, "id": "g…", "name": "", "year": 2027,
+  "location": { "station": "se-umea", "offset": 0, "lastFrost": null, "firstFrost": null, "zone": null }, // own values or null
+  "garden": { "w": 12, "h": 10, "north": 0 },              // metres; north: degrees clockwise from up
+  "settings": { "careful": true, "adults": 2, "children": 0, "share": 25, "weather": false, "rest": true },
+  "objects":   [{ "id", "type", "x", "y", "w", "h", "rot", "height", "name", "ph", "soil", "raised", "heated" }], // x, y: centre
+  "plantings": [{ "id", "crop", "bed", "year", "x", "y", "w", "h", "method", "variety", "cover", "start", "pinned" }], // x, y: corner, in the bed
+  "wishes":  [{ "crop", "area" }], "seeds": [], "journal": [], "pantry": [],
+  "done": { "<planting>.sow": "2027-03-20" }, "background": null }
+```
+
+`normalise()` opens every document: `sanitize()` keeps only known fields of the right type, then defaults fill the rest.
+Share links hold the plan without diary, store, seed box, ticks, notes and picture (deflate + base64url after `#p=`).
+
+## Timing
+
+- **Growth** per day = share of full speed from temperature (`base` to `opt`) × light (nothing below 8 hours, up to 15 % extra
+  in the long northern days). The catalogue holds days to harvest at De Bilt; their sum is what the crop needs everywhere.
+- **First day**: warm enough (`start`) and past the frost it cannot stand; "careful" takes the date that is later only one
+  year in ten. **Last day**: the last on which the harvest still comes before the killing frost.
+- **Cover** moves mean and night temperature: fleece, cold frame, polytunnel, greenhouse, heated (`ENVS`).
+- **Special**: `aim` plans autumn crops towards the first frost; `bolt` avoids sowing around midsummer; `autumn` crops start
+  when it gets cool; perennials ripen on the heat sum from 1 January and need a growing zone.
+- **Suitability** tries open → fleece or greenhouse → heated, and keeps the first that leaves enough days.
+
+## Filling the beds
+
+`suggest()` places wish after wish, the hardest first (perennials, greenhouse crops, large areas). Every free stretch of every
+bed gets a score: fit, season, right cover, sun, neighbours, pH, field or bed. Rotation is a hard rule in open ground and a
+penalty in greenhouses, which have few beds. `from` keeps everything after today.
+
+## Tools
+
+| | |
+|---|---|
+| `npm test` | Node tests of the planning, analysis, format, translations and offline list |
+| `npm run check` | layers, `sw.js`, all crop data, and 688 plans: 43 places × 4 templates × 4 years |
+| `npm run i18n` | missing, unused or damaged translations (`node tools/i18n.mjs --list` prints all texts) |
+| `npm run ui` | Playwright: every screen, three languages, light and dark, phone and desktop, axe. `CHROMIUM=/path` uses your own browser |
+| `npm run sw` | renews the file list and version in `app/sw.js` |
+| `npm run climate` | fetches the climate data anew from KNMI and SMHI (some minutes) |

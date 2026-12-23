@@ -4,9 +4,10 @@
 //   click[data-act]   change[data-set]   live[data-live] (while typing or sliding)   submit[data-form]
 import { Store, encodeShare, decodeShare } from './store.js';
 import { chooseLanguage, setLanguage, language, translateDom, t, LANGUAGES, missing } from './i18n.js';
-import { $, esc, toast, download, resetFields } from './dom.js';
+import { $, esc, toast, download, resetFields, scrollable } from './dom.js';
 import { newGarden, settings, gardenList, help, print } from './dialogs.js';
 import { nextYear, suggest } from '../plan/suggest.js';
+import { grouped } from '../analysis/tasks.js';
 import { doyOf, today } from '../core/dates.js';
 import { NotAProject } from '../core/sanitize.js';
 import { newId } from '../core/model.js';
@@ -43,6 +44,7 @@ function render() {
   root.className = `view-${ctx.view.id}`;
   root.innerHTML = ctx.view.render(ctx);
   for (const s of root.querySelectorAll('details > summary')) if (open.has(s.textContent.replace(/\d+/g, ''))) s.parentElement.open = true;
+  scrollable(root);
   ctx.view.after?.(root, ctx);
   root.scrollTop = scroll; if (side && $('#sideBody')) $('#sideBody').scrollTop = side;
   if (keep) { const el = root.querySelector(keep); el?.focus({ preventScroll: true }); if (caret != null) el?.setSelectionRange(caret, caret); }
@@ -60,7 +62,7 @@ function chrome() {
   if (document.activeElement !== $('#name')) $('#name').value = p.name;
   $('#year').textContent = p.year;
   $('#undo').disabled = !store.undoStack.length; $('#redo').disabled = !store.redoStack.length;
-  const late = store.a.tasks.filter((x) => x.done == null && x.day < today() + 8 && x.day > today() - 60).length;
+  const g = grouped(store.a.tasks, today()), late = g.late.length + g.now.length;
   $('#nav').innerHTML = VIEWS.map((v) => `<a href="#${v.id}" data-to="${v.id}"${v === ctx.view ? ' aria-current="page"' : ''}><span aria-hidden="true">${NAV_ICON[v.id]}</span> ${esc(t(v.title))}${v === tasks && late ? ` <b class="badge">${late}</b>` : ''}</a>`).join('');
   const here = $('#nav [aria-current]'), nav = $('#nav');
   nav.scrollLeft = here.offsetLeft - nav.offsetLeft - (nav.clientWidth - here.offsetWidth) / 2;
@@ -122,7 +124,7 @@ on('#next', () => {
   const p = store.project, has = p.plantings.some((x) => x.year === p.year + 1);
   if (has || !p.plantings.length) { store.commit((q) => { q.year += 1; }); return; }
   // the first time: carry on with the same wishes in a new rotation
-  store.commit((q) => { nextYear(q); suggest(q, store.a.climate, { sunOf: store.a.sunOf }); });
+  store.commit((q) => { nextYear(q); suggest(q, store.a.climate, { sunOf: store.a.sunOf, from: today() }); });
   toast(t('{year}: same wishes, new places after the rotation. Change what you like.', { year: store.project.year }));
 });
 $('#fileOpen').addEventListener('change', async (e) => {

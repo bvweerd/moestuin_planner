@@ -8,10 +8,10 @@ import { schedule, plantCount, seedNeed, expectedKg } from '../plan/schedule.js'
 import { history } from '../plan/rotation.js';
 import { suggest, replaceable } from '../plan/suggest.js';
 import { NOT_CHECKED } from '../analysis/checks.js';
-import { dayOf, toIso, fromIso } from '../core/dates.js';
+import { dayOf, toIso, fromIso, today } from '../core/dates.js';
 import { round, clamp } from '../core/geom.js';
 import { t, L, num, dayText, areaText, kgText } from './i18n.js';
-import { esc, field, input, number, check, select, button, cropOptions, dot, toast, $ } from './dom.js';
+import { esc, field, input, number, check, select, button, cropOptions, dot, toast, bedName, $ } from './dom.js';
 import { Canvas } from './canvas.js';
 import { cropDialog } from './crops.js';
 
@@ -81,7 +81,7 @@ export default {
     suggest: (el, ctx) => {
       if (!beds(ctx.project).length) { toast(t('Draw a bed first.')); return; }
       if (!ctx.project.wishes.length) { toast(t('Put crops on the wish list first.')); return; }
-      const r = ctx.store.commit((p) => suggest(p, ctx.a.climate, { sunOf: ctx.a.sunOf }));
+      const r = ctx.store.commit((p) => suggest(p, ctx.a.climate, { sunOf: ctx.a.sunOf, from: today() }));
       ctx.ui.missing = r.missing; ctx.ui.wholeYear = true; ctx.ui.tab = 'wish'; ctx.render();
       toast(r.missing.length ? t('Beds filled; not everything fitted, see the wish list.') : t('Beds filled. Move or change anything: your own changes stay.'));
     },
@@ -183,7 +183,7 @@ function plotPanel(ctx) {
   return `<h2>${esc(t('This garden'))}</h2>
     <p class="muted">${esc(c.station.name)} · ${esc(t('growing zone {zone}', { zone: c.zone }))} <button type="button" class="link" data-act="settings">${esc(t('Change'))}</button></p>
     <dl class="facts"><div><dt>${esc(t('Last spring frost'))}</dt><dd>${esc(dayText(dayOf(y, c.last[0][c.careful ? 1 : 0])))}</dd></div><div><dt>${esc(t('First autumn frost'))}</dt><dd>${esc(dayText(dayOf(y, c.first[0][0])))}</dd></div>
-      <div><dt>${esc(t('To plant'))}</dt><dd>${esc(areaText(m2))}</dd></div><div><dt>${esc(t('Expected harvest'))}</dt><dd>${esc(kgText(kg))}</dd></div></dl>
+      <div><dt>${esc(t('Bed area'))}</dt><dd>${esc(areaText(m2))}</dd></div><div><dt>${esc(t('Expected harvest'))}</dt><dd>${esc(kgText(kg))}</dd></div></dl>
     <h3>${esc(t('Plot'))}</h3>
     ${field('Width (m)', number('gardenW', p.garden.w, { min: 1, max: 2000 }))}${field('Length (m)', number('gardenH', p.garden.h, { min: 1, max: 2000 }))}
     ${field('North points to (°)', number('north', p.garden.north, { min: -360, max: 360, step: 5 }))}
@@ -192,13 +192,13 @@ function plotPanel(ctx) {
     ${bg ? `${field('Width of the picture (m)', number('bgW', bg.w, { min: 0.5 }))}${field('From the left (m)', number('bgX', bg.x))}${field('From the top (m)', number('bgY', bg.y))}${field('Visibility (%)', number('bgO', Math.round((bg.opacity ?? 0.5) * 100), { min: 5, max: 100, step: 5 }))}<div class="row">${button('removePicture', 'Remove picture')}</div>`
     : `<p class="hint">${esc(t('Use a map, sketch or aerial photo as a base and draw over it. The picture stays in this browser.'))}</p><div class="row">${button('picture', 'Choose picture…')}</div>`}
     <h3>${esc(t('Beds'))} <span class="muted">${list.length}</span></h3>
-    ${list.map((b) => { const in_ = a.plan.filter((x) => x.p.bed === b.id); return `<button type="button" class="listrow" data-act="pick" data-id="${esc(b.id)}"><b>${esc(b.name || t(OBJECTS[b.type].label))}</b> <span class="muted">${esc(areaText(area(b)))}</span><small>${in_.length ? in_.map((x) => esc(L(x.s.crop.name))).filter((v, i, l) => l.indexOf(v) === i).slice(0, 6).join(', ') : esc(t('empty'))}</small></button>`; }).join('') || `<p class="muted">${esc(t('No beds yet.'))}</p>`}`;
+    ${list.map((b) => { const in_ = a.plan.filter((x) => x.p.bed === b.id); return `<button type="button" class="listrow" data-act="pick" data-id="${esc(b.id)}"><b>${esc(bedName(p, b.id))}</b> <span class="muted">${esc(areaText(area(b)))}</span><small>${in_.length ? in_.map((x) => esc(L(x.s.crop.name))).filter((v, i, l) => l.indexOf(v) === i).slice(0, 6).join(', ') : esc(t('empty'))}</small></button>`; }).join('') || `<p class="muted">${esc(t('No beds yet.'))}</p>`}`;
 }
 function objectPanel(ctx, o) {
   const def = OBJECTS[o.type], { a, project: p } = ctx, env = def.plant ? envOf(p, o) : null;
   const plants = a.plan.filter((x) => x.p.bed === o.id).sort((x, y) => x.s.from - y.s.from), hist = def.plant ? history(p, o.id, p.year) : [];
   return `<button type="button" class="link back" data-act="pick" data-id="">← ${esc(t('This garden'))}</button>
-    <h2>${esc(o.name || t(def.label))} <span class="muted">${esc(areaText(area(o)))}</span></h2>
+    <h2>${esc(def.plant ? bedName(p, o.id) : o.name || t(def.label))} <span class="muted">${esc(areaText(area(o)))}</span></h2>
     ${def.plant ? `<label class="add"><span>${esc(t('Add a crop'))}</span><select data-set="addCrop">${cropOptions('', (c) => (o.type === 'field' || c.kind !== 'tree') && !(COVERED.has(env) && c.gh === 0), 'Choose…')}</select></label>
       <div class="plantlist">${plants.map((x) => row(x)).join('') || `<p class="muted">${esc(t('Nothing planned in {year} yet.', { year: p.year }))}</p>`}</div>
       <p class="hint">${esc(t(ENVS[env].label))} · ${esc(t('about {n} hours of sun a day', { n: num(a.sunOf(o), 0) }))}${hist.length ? `<br>${esc(t('Before'))}: ${hist.slice(0, 4).map((h) => `${h.year} ${h.fams.map((f) => esc(L(FAMILIES[f].name))).join(', ')}`).join(' · ')}` : ''}</p>` : ''}
@@ -238,7 +238,7 @@ function plantingPanel(ctx, p) {
     <div class="row">${button('duplicate', 'Duplicate')}${p.pinned ? button('unpin', 'Let the app plan it', { title: t('A new suggestion may then move or replace it') }) : ''}${button('remove', 'Delete', { cls: 'danger' })}</div>`;
 }
 
-const WHY = { climate: 'does not ripen here', greenhouse: 'needs a greenhouse', rotation: 'no bed free after the rotation', space: 'no room' };
+const WHY = { climate: 'does not ripen here', greenhouse: 'needs a greenhouse', rotation: 'no bed free after the rotation', space: 'no room', late: 'too late for this year' };
 function wishPanel(ctx) {
   const { project: p, a, ui } = ctx, planted = (id) => a.plan.filter((x) => x.p.crop === id && (x.p.year === p.year || x.s.crop.perennial)).reduce((s, x) => s + x.p.w * x.p.h, 0);
   const total = p.wishes.reduce((s, w) => s + w.area, 0), room = beds(p).reduce((s, b) => s + area(b), 0);

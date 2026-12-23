@@ -28,9 +28,9 @@ export class Canvas {
     const r = this.svg.getBoundingClientRect(), g = this.store.project.garden;
     if (!r.width) return;
     const b = this.store.project.objects.length ? bounds(this.store.project.objects) : { x0: 0, y0: 0, x1: g.w, y1: g.h };
-    const x0 = Math.min(0, b.x0), y0 = Math.min(0, b.y0), w = Math.max(g.w, b.x1) - x0, h = Math.max(g.h, b.y1) - y0, m = r.width < 600 ? 22 : 44;
-    const k = Math.min((r.width - 2 * m) / w, (r.height - 2 * m) / h);
-    this.view = { k, x: x0 - (r.width / k - w) / 2, y: y0 - (r.height / k - h) / 2 };
+    const x0 = Math.min(0, b.x0), y0 = Math.min(0, b.y0), w = Math.max(g.w, b.x1) - x0, h = Math.max(g.h, b.y1) - y0, m = r.width < 600 ? 22 : 44, low = 62; // low: room for the day slider
+    const k = Math.min((r.width - 2 * m) / w, (r.height - m - low) / h);
+    this.view = { k, x: x0 - (r.width / k - w) / 2, y: y0 - ((r.height - low + m) / k - h) / 2 };
     this.fitted = true; this.draw();
   }
   zoom(f, e) {

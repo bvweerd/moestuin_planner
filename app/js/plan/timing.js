@@ -112,6 +112,10 @@ export function windowOf(crop, climate, env = 'open', method = defaultMethod(cro
   if (works(start)) { last = start; while (last < 330 && works(last + 1)) last++; }
   let best = start;
   if (crop.late && last != null) best = Math.max(start, last - 14);
+  if (crop.aim && last != null) { // for the autumn and the cellar: not ripe already in July
+    const wanted = climate.first[0][0] + crop.aim;
+    while (best < last - 14 && at(best) < wanted) best++;
+  }
   const bolt = crop.bolt ? boltRange(climate) : null;
   if (bolt && last != null && start >= bolt[0] - 5 && start <= bolt[1] && last > bolt[1]) best = bolt[1] + 1;
   return { start, last, best, kill, harvest: at(best), bolt };
@@ -136,7 +140,9 @@ export function suitability(crop, climate) {
     const w = windowOf(crop, climate);
     return { level: w.start != null && w.harvest != null && w.harvest <= 365 + 270 ? 'good' : 'tight', env: 'open', window: w };
   }
-  const tries = crop.gh === 3 ? ['greenhouse', 'heated'] : crop.gh === 0 || crop.field ? ['open', 'fleece'] : ['open', 'fleece', 'greenhouse', 'heated'];
+  const tries = crop.gh === 3 ? ['greenhouse', 'heated'] : crop.gh === 0 || crop.field ? ['open', 'fleece'] : crop.gh === 2 && crop.frost === 'tender' ? ['open', 'greenhouse', 'heated'] : ['open', 'fleece', 'greenhouse', 'heated'];
+  // a greenhouse crop that only just manages outside depends on the summer
+  const safe = crop.gh === 2 && crop.frost === 'tender' ? 21 : 12;
   for (const env of tries) {
     let best = null;
     for (const m of methodsOf(crop).filter((x) => x !== 'bought' || !crop.indoor)) {
@@ -144,7 +150,7 @@ export function suitability(crop, climate) {
       if (w.last != null && (!best || w.last - w.start > best.margin)) best = { env, window: w, margin: w.last - w.start, method: m };
     }
     if (!best || (env === 'greenhouse' && best.margin < 7)) continue;
-    if (env === 'open') return { ...best, level: best.margin >= 12 ? 'good' : 'tight', why: best.margin >= 12 ? null : 'season' };
+    if (env === 'open') return { ...best, level: best.margin >= safe ? 'good' : 'tight', why: best.margin >= safe ? null : 'season' };
     return { ...best, level: env === 'fleece' ? 'cover' : env, why: 'season' };
   }
   return { level: 'no', why: 'season', env: 'open' };

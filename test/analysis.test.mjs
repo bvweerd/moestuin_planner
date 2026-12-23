@@ -1,0 +1,99 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { sunAt, sunHours, bedSun } from '../app/js/analysis/sun.js';
+import { evaporation, watering } from '../app/js/analysis/water.js';
+import { harvestPlan, pantryState } from '../app/js/analysis/harvest.js';
+import { analyse } from '../app/js/analysis/index.js';
+import { seedState } from '../app/js/analysis/shopping.js';
+import { grouped } from '../app/js/analysis/tasks.js';
+import { calendar } from '../app/js/output/ics.js';
+import { planMarkup } from '../app/js/output/plan.js';
+import { newObject } from '../app/js/core/model.js';
+import { dayOf, fromIso } from '../app/js/core/dates.js';
+import { at, garden, planting, YEAR } from './helpers.mjs';
+
+test('sun: height at noon and direction', () => {
+  assert.ok(Math.abs(sunAt(52.1, 172, 12).alt - 61.3) < 0.3); // 90 − 52.1 + 23.4
+  assert.ok(Math.abs(sunAt(59.3, 355, 12).alt - 7.3) < 0.3);
+  const near = (a, b) => Math.abs(((a - b + 540) % 360) - 180) < 1;
+  assert.ok(near(sunAt(52.1, 172, 12).az, 180) && near(sunAt(52.1, 80, 6).az, 90) && near(sunAt(52.1, 80, 18).az, 270));
+});
+test('a house to the south takes the sun, one to the north does not; turning the garden swaps them', () => {
+  const p = garden(), spot = { x: 5, y: 5 }, free = sunHours(p, 52.1, spot, 80);
+  p.objects.push(newObject('building', 5, 8, { w: 10, h: 2, height: 6 }));
+  const south = sunHours(p, 52.1, spot, 80);
+  p.garden.north = 180;
+  const north = sunHours(p, 52.1, spot, 80);
+  assert.ok(south < free / 2, `${south} of ${free} hours`);
+  assert.ok(north > free * 0.9);
+});
+test('a tree gives less shade than a house of its size, and a bed does not shade itself', () => {
+  const p = garden(); p.objects.push(newObject('tree', 2, 7, { w: 3, h: 3, height: 5 }));
+  const tree = bedSun(p, 52.1, p.objects[0], 172);
+  Object.assign(p.objects[1], { type: 'building' });
+  assert.ok(bedSun(p, 52.1, p.objects[0], 172) <= tree);
+});
+
+test('water: about 25 mm a week in a Dutch July, nothing in January, rain counts', () => {
+  const c = at('nl-de-bilt'), et = evaporation(c, 197);
+  assert.ok(et > 18 && et < 32, `${et} mm`); // KNMI: Makkink about 90–100 mm in July
+  assert.ok(evaporation(c, 15) < 4);
+  const p = garden(); p.plantings.push(planting('p1', 'tomato', { h: 2 }));
+  const a = analyse(p), day = dayOf(YEAR, 197), dry = watering(p, c, a.plan, day, 0).total, wet = watering(p, c, a.plan, day, 40).total;
+  assert.ok(dry > 40 && dry < 90, `${dry} litres`);
+  assert.equal(wet, 0);
+});
+
+test('tasks: in order, with stable keys, and ticked off', () => {
+  const p = garden(); p.plantings.push(planting('p1', 'tomato', { h: 2 }));
+  const a = analyse(p), mine = a.tasks.filter((t) => t.p);
+  const order = mine.map((t) => t.kind);
+  assert.deepEqual(['sow', 'prick', 'harden', 'plant', 'harvest', 'clear'].map((k) => order.indexOf(k)).every((v, i, l) => v >= 0 && (!i || v > l[i - 1])), true, order.join());
+  assert.equal(new Set(a.tasks.map((t) => t.key)).size, a.tasks.length);
+  p.done['p1.sow'] = `${YEAR}-03-20`;
+  const g = grouped(analyse(p).tasks, fromIso(`${YEAR}-06-01`));
+  assert.deepEqual(g.done.map((t) => t.key), ['p1.sow']);
+  assert.ok(g.late.some((t) => t.key === 'p1.plant'));
+});
+test('harvest: what is weighed counts, and what is left over gets a way to keep it', () => {
+  const p = garden({}, [[5, 5, 5, 5]]); p.plantings.push(planting('p1', 'potato', { w: 5, h: 5 }));
+  p.journal.push({ id: 'j1', date: `${YEAR}-09-10`, type: 'harvest', crop: 'potato', kg: 31 });
+  const [r] = harvestPlan(p, analyse(p).plan);
+  assert.equal(r.weighed, 31);
+  assert.ok(r.expected > 40 && r.surplus > 0 && Math.abs(r.fresh + r.surplus - r.expected) < 1e-9);
+  assert.equal(r.keep[0], 'cellar');
+});
+test('pantry: first what goes off first, empty jars last', () => {
+  const p = garden(); p.pantry = [{ id: 'a', crop: 'potato', method: 'cellar', date: '2027-10-01', kg: 10 }, { id: 'b', crop: 'bean', method: 'freeze', date: '2027-08-01', kg: 2, used: 2 }, { id: 'c', crop: 'carrot', method: 'cellar', date: '2027-09-01', kg: 5, until: '2027-12-01' }];
+  assert.deepEqual(pantryState(p, fromIso('2027-11-01')).map((x) => x.id), ['c', 'a', 'b']);
+});
+test('seed goes old', () => assert.deepEqual([2027, 2026, 2020].map((year) => seedState({ crop: 'leek', year }, 2027)), ['good', 'good', 'old']));
+
+test('checks: each fault is reported once, on the right planting', () => {
+  const find = (setup) => { const p = garden(); setup(p); return analyse(p).checks.filter((c) => c.level !== 'info').map((c) => `${c.code}:${c.ref}`); };
+  assert.deepEqual(find((p) => p.plantings.push(planting('a', 'carrot'), planting('b', 'beetroot', { y: 1.5 }))), []);
+  assert.ok(find((p) => p.plantings.push(planting('a', 'carrot'), planting('b', 'beetroot', { y: 0.5 }))).includes('overlap:a'));
+  assert.ok(find((p) => p.plantings.push(planting('a', 'tomato', { start: `${YEAR}-04-01` }))).includes('early:a'));
+  assert.ok(find((p) => p.plantings.push(planting('a', 'tomato', { start: `${YEAR}-08-15` }))).includes('ripen:a'));
+  assert.ok(find((p) => p.plantings.push(planting('z', 'cabbage', { year: YEAR - 1 }), planting('a', 'kale'))).includes('rotation:a'));
+  assert.ok(find((p) => { p.objects[0].ph = 4.2; p.plantings.push(planting('a', 'cabbage')); }).includes('ph:a'));
+  assert.ok(find((p) => p.objects.push(newObject('bed', 2, 3, { id: 'x' }))).includes('collide:b1'));
+});
+test('a plan with warnings is never changed by the checks', () => {
+  const p = garden(); p.plantings.push(planting('a', 'tomato', { start: `${YEAR}-04-01` }), planting('b', 'potato'));
+  const before = JSON.stringify(p); analyse(p);
+  assert.equal(JSON.stringify(p), before);
+});
+
+test('ics: whole days, escaped, lines of at most 75 bytes', () => {
+  const s = calendar([{ key: 'p1.sow', day: fromIso('2027-12-31'), title: 'Zaai; prei, ui', text: `${'å'.repeat(80)}\nx` }], 'Tuin', new Date(0));
+  assert.match(s, /DTSTART;VALUE=DATE:20271231\r\nDTEND;VALUE=DATE:20280101\r\n/);
+  assert.match(s, /SUMMARY:Zaai\\; prei\\, ui/);
+  for (const l of s.split('\r\n')) assert.ok(new TextEncoder().encode(l).length <= 75);
+  assert.ok(s.replace(/\r\n /g, '').includes(`${'å'.repeat(80)}\\nx`));
+});
+test('drawing: names are escaped', () => {
+  const p = garden(); p.objects[0].name = '<script>"&'; p.plantings.push(planting('a', 'carrot', { variety: '<b>' }));
+  const s = planMarkup(p, analyse(p).plan, null, { nameOf: (c) => c.id, labelOf: (x) => x });
+  assert.ok(!s.includes('<script>') && !s.includes('<b>') && s.includes('&lt;script&gt;'));
+});

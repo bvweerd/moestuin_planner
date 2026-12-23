@@ -2,11 +2,14 @@
 import { t, L } from './i18n.js';
 import { CROPS, KINDS } from '../data/crops.js';
 import { FAMILIES } from '../data/families.js';
+import { OBJECTS } from '../core/model.js';
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const $ = (s, root = document) => root.querySelector(s);
 
 export const KIND_NAMES = { 'fruit-veg': 'Fruiting vegetables', legume: 'Peas and beans', cabbage: 'Cabbages and radish', onion: 'Onions and leek', root: 'Roots and potatoes', leaf: 'Leaves', herb: 'Herbs', flower: 'Flowers', berry: 'Berries and perennials', tree: 'Fruit trees', grain: 'Grain', oil: 'Oil and fibre', green: 'Green manure' };
+/** The given name, or the kind with a number: “Bed 3”. */
+export const bedName = (project, id) => { const o = project.objects.find((x) => x.id === id); return o ? o.name || `${t(OBJECTS[o.type].label)} ${1 + project.objects.filter((q) => q.type === o.type).indexOf(o)}` : ''; };
 export const cropColor = (crop) => FAMILIES[crop.fam].color;
 export const dot = (crop) => `<i class="dot" style="background:${cropColor(crop)}"></i>`;
 
@@ -33,6 +36,9 @@ export const check = (set, on, o = {}) => `<input type="checkbox" data-set="${se
 export const select = (set, list, value, o = {}) => `<select data-set="${set}"${attrs(o)}>${options(list, value)}</select>`;
 export const button = (act, text, o = {}) => { const { cls = '', ...rest } = o; return `<button type="button" class="btn ${cls}" data-act="${act}"${attrs(rest)}>${esc(t(text))}</button>`; };
 
+/** Wide tables scroll sideways; then the arrow keys must reach them too. */
+export function scrollable(root) { for (const el of root.querySelectorAll('.scroll')) if (el.scrollWidth > el.clientWidth) el.tabIndex = 0; }
+
 let timer;
 export function toast(text) {
   const el = $('#toast');
@@ -45,7 +51,7 @@ export function dialog(html, { onReady, cls = '' } = {}) {
   const d = $('#dlg'), f = $('#dlgForm');
   if (d.open) d.close();
   f.innerHTML = html; d.className = cls; d.returnValue = '';
-  d.showModal();
+  d.showModal(); scrollable(f);
   onReady?.(f);
   return new Promise((done) => {
     d.addEventListener('close', () => done(d.returnValue ? { action: d.returnValue, data: Object.fromEntries(new FormData(f)) } : null), { once: true });

@@ -1,7 +1,7 @@
 // The to-do list: every planting brings its jobs, the garden its chores. A task is { key, day, kind, crop, p, text }.
 // key is stable, so that a tick (project.done[key] = date) stays with its task when the plan moves.
 import { T } from '../core/text.js';
-import { CHORES } from '../data/chores.js';
+import { CHORES } from './chores.js';
 import { METHODS } from '../data/preserve.js';
 import { CROP } from '../data/crops.js';
 import { dayOf, fromIso, yearOf } from '../core/dates.js';
@@ -57,10 +57,10 @@ export function tasksOf(project, climate, plan, year = project.year) {
   return out.filter((t) => yearOf(t.day) === year || yearOf(t.day) === year - 1 && t.p?.year === year || t.done != null).sort((a, b) => a.day - b.day || a.key.localeCompare(b.key));
 }
 
-/** late: should have been done · now: this week and next · later · done. */
+/** late: should have been done · missed: a chore of more than six weeks ago, no use any more · now: this week and next · later · done. */
 export function grouped(tasks, today) {
-  const g = { late: [], now: [], soon: [], later: [], done: [] };
-  for (const t of tasks) (t.done != null ? g.done : t.day < today - 7 ? g.late : t.day <= today + 7 ? g.now : t.day <= today + 35 ? g.soon : g.later).push(t);
+  const g = { late: [], now: [], soon: [], later: [], done: [], missed: [] };
+  for (const t of tasks) (t.done != null ? g.done : t.day < today - 7 ? (t.chore && t.day < today - 45 ? g.missed : g.late) : t.day <= today + 7 ? g.now : t.day <= today + 35 ? g.soon : g.later).push(t);
   return g;
 }
 export const keepHint = (crop) => crop.keep.map((k) => METHODS[k]);

@@ -1,1 +1,20 @@
-{"name":"moestuin-planner","type":"module","private":true}
+{
+  "name": "moestuin-planner",
+  "private": true,
+  "type": "module",
+  "description": "Plan a kitchen garden or homestead in the Netherlands or Sweden, from floor plan to winter store",
+  "scripts": {
+    "start": "node tools/serve.mjs 8000",
+    "test": "node --test test/*.test.mjs",
+    "check": "node tools/layers.mjs && node tools/sw.mjs --check && node tools/check.mjs",
+    "i18n": "node tools/i18n.mjs",
+    "sw": "node tools/sw.mjs",
+    "climate": "node tools/climate.mjs",
+    "ui": "playwright test"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1"
+  },
+  "license": "UNLICENSED"
+}

@@ -2,6 +2,7 @@
 import { OBJECTS } from '../core/model.js';
 import { grid, isActive } from '../plan/schedule.js';
 import { FAMILIES } from '../data/families.js';
+import { overlaps } from '../core/geom.js';
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const n = (v) => +v.toFixed(3);
@@ -49,7 +50,20 @@ function patch({ p, s }, name, k, selected, ghost) {
     marks = `<path class="rows" d="${d}"/>`;
   }
   return `<g class="planting${selected ? ' selected' : ''}${ghost ? ' ghost' : ''}" data-id="${esc(p.id)}" style="--c:${color}" transform="translate(${n(p.x)} ${n(p.y)})"><title>${esc(name)}</title>`
-    + `<rect class="soil" width="${n(p.w)}" height="${n(p.h)}" rx="0.04"/><g class="marks">${marks}</g>${s.env === 'fleece' ? `<rect class="fleece" width="${n(p.w)}" height="${n(p.h)}"/>` : ''}${fitText(name, p.w / 2, p.h / 2, p.w, p.h, k)}</g>`;
+    + `<rect class="soil" width="${n(p.w)}" height="${n(p.h)}" rx="0.04"/><g class="marks">${marks}</g>${s.env === 'fleece' ? `<rect class="fleece" width="${n(p.w)}" height="${n(p.h)}"/>` : ''}</g>`;
+}
+/** The part of a that b leaves free: the largest strip beside it. */
+function beside(a, b) {
+  if (!overlaps(a, b)) return a;
+  const right = a.x + a.w, low = a.y + a.h, cut = (x0, y0, x1, y1) => ({ x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) });
+  return [cut(a.x, a.y, b.x, low), cut(b.x + b.w, a.y, right, low), cut(a.x, a.y, right, b.y), cut(a.x, b.y + b.h, right, low)].sort((p, q) => q.w * q.h - p.w * p.h)[0];
+}
+/** The names, each in the part of its planting that no later one covers. */
+function names(inside, nameOf, k) {
+  return `<g class="names" pointer-events="none">${inside.map((x, i) => {
+    const r = inside.slice(i + 1).reduce((a, b) => beside(a, b.p), x.p);
+    return r.w > 0.05 && r.h > 0.05 ? fitText(nameOf(x), r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, k) : '';
+  }).join('')}</g>`;
 }
 
 /**
@@ -65,10 +79,11 @@ export function planMarkup(project, plan, day, { nameOf, labelOf, k = 40, select
   }
   return sorted(project.objects).map((o) => {
     const inside = (byBed.get(o.id) ?? []).sort((a, b) => b.p.w * b.p.h - a.p.w * a.p.h);
-    const plants = inside.length ? `<g transform="translate(${n(-o.w / 2)} ${n(-o.h / 2)})">${inside.map((x) => patch(x, nameOf(x.s.crop) + (x.p.variety ? ` · ${x.p.variety}` : ''), k, x.p.id === selected)).join('')}</g>` : '';
+    const full = (x) => nameOf(x.s.crop) + (x.p.variety ? ` · ${x.p.variety}` : '');
+    const plants = inside.length ? `<g transform="translate(${n(-o.w / 2)} ${n(-o.h / 2)})">${inside.map((x) => patch(x, full(x), k, x.p.id === selected)).join('')}${names(inside, full, k)}</g>` : '';
     const label = o.name || (['building', 'compost', 'lawn', 'coop', 'water'].includes(o.type) || (OBJECTS[o.type].container && !plants) ? labelOf(o.type) : '');
     const sun = sunOf && OBJECTS[o.type].plant ? sunOf(o) : null;
-    const text = plants && OBJECTS[o.type].plant ? '' : label && fitText(label, 0, OBJECTS[o.type].container ? -o.h / 2 + 0.25 : 0, o.w, OBJECTS[o.type].container ? 0.5 : o.h, k, 'lbl obl');
+    const text = plants && OBJECTS[o.type].plant ? '' : label && fitText(label, 0, OBJECTS[o.type].container ? (o.y - o.h / 2 < 0.8 ? 1 : -1) * (o.h / 2 + 0.3) : 0, o.w, OBJECTS[o.type].container ? Math.max(0.6, 24 / k) : o.h, k, 'lbl obl');
     return `<g class="object${o.id === selected ? ' selected' : ''}" data-id="${esc(o.id)}" transform="translate(${n(o.x)} ${n(o.y)}) rotate(${n(o.rot || 0)})"><title>${esc(o.name || labelOf(o.type))}</title>${shape(o)}${plants}${text}`
       + `${sun != null ? `<g class="sun" pointer-events="none"><rect class="s${Math.min(4, Math.floor(sun / 2.5))}" x="${n(-o.w / 2)}" y="${n(-o.h / 2)}" width="${n(o.w)}" height="${n(o.h)}"/>${fitText(`${sun.toFixed(0)} h`, 0, 0, o.w, o.h, k)}</g>` : ''}</g>`;
   }).join('');

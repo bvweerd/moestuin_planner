@@ -35,7 +35,8 @@ function batches(w) {
   return days.length < 2 ? [w] : days.map((d) => ({ ...w, left: left / days.length, day: d }));
 }
 
-export function suggest(project, climate, { sunOf = () => null } = {}) {
+/** from: do not plan jobs before this day (someone who starts in May has missed the sowing indoors: buy plants instead). */
+export function suggest(project, climate, { sunOf = () => null, from = 0 } = {}) {
   const year = project.year;
   project.plantings = project.plantings.filter((p) => !replaceable(project, p));
   const list = beds(project), covered = project.objects.some((o) => o.type === 'greenhouse' || o.type === 'tunnel');
@@ -63,13 +64,17 @@ export function suggest(project, climate, { sunOf = () => null } = {}) {
         const horizontal = bed.w >= bed.h, cross = Math.min(bed.w, bed.h);
         if (env === 'frame' && (crop.space[0] > 35 || crop.kind === 'fruit-veg')) continue;
         const cover = fit.level === 'cover' && env !== 'fleece' && !inside ? 'fleece' : undefined;
-        for (const method of methodsOf(crop).filter((m) => m !== 'bought' || !crop.indoor)) {
+        for (const method of methodsOf(crop)) {
           const probe = { id: newId('p'), crop: crop.id, bed: bed.id, year, x: 0, y: 0, w: bed.w, h: bed.h, method, ...(cover ? { cover } : {}), ...(w.day ? { start: toIso(dayOf(year, w.day)) } : {}) };
           const s0 = schedule(project, climate, probe, year);
           if (!s0.ripens || s0.window.last == null) continue;
-          // the usual day, or right after something else leaves the bed
-          const base = dayOf(year, 1) - 1, lastDay = base + s0.window.last - 5;
-          const starts = [null, ...(crop.perennial || crop.autumn ? [] : taken.get(bed.id).map((t) => t.s.to + 1).filter((d) => d > s0.from && d <= lastDay))];
+          const base = dayOf(year, 1) - 1, lastDay = base + s0.window.last - 5, lead = s0.sow == null ? 0 : s0.from - s0.sow;
+          const missed = (s0.sow ?? s0.from) < from; // too late for the usual day
+          // plants are only bought when the time to raise them has passed
+          if (method === 'bought' && crop.indoor && dayOf(year, w.day ?? s0.window.best) - crop.indoor * 7 >= from) continue;
+          if (missed && from + lead > lastDay) { reason = 'late'; continue; }
+          // the usual day (or today), or right after something else leaves the bed
+          const starts = [missed ? from + lead : null, ...(crop.perennial || crop.autumn ? [] : taken.get(bed.id).map((t) => t.s.to + 1).filter((d) => d > Math.max(s0.from, from + lead) && d <= lastDay))];
           for (const start of starts) {
             const p = { ...probe, ...(start ? { start: toIso(start) } : {}) };
             const s = start ? schedule(project, climate, p, year) : s0;
@@ -87,7 +92,7 @@ export function suggest(project, climate, { sunOf = () => null } = {}) {
               if (again && !inside) { reason = 'rotation'; continue; }
               if (FAMILIES[crop.fam].rest > 2 && taken.get(bed.id).some((t) => t.p.year === year && CROP.get(t.p.crop).fam === crop.fam && overlaps(t.p, rect))) { reason = 'rotation'; continue; }
               const near = taken.get(bed.id).map((t) => t.p.crop);
-              let score = 10 + Math.min(1, len / wanted) * 6 - (start ? 1.5 : 0) - (again ? 6 : 0);
+              let score = 10 + Math.min(1, len / wanted) * 6 - (start && !missed ? 1.5 : 0) - (method === 'bought' && crop.indoor ? 1 : 0) - (missed ? (s.from - s0.from) / 10 : 0) - (again ? 6 : 0);
               score += FIELD.has(crop.kind) || w.left > 40 ? (big ? 5 : -12) : big ? -3 : 2;
               if (crop.gh === 3 && inside) score += 4;
               if (crop.gh === 2 && inside) score += crop.frost === 'tender' ? 2.5 : -2;

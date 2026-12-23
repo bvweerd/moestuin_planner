@@ -1,0 +1,224 @@
+import fs from 'node:fs';
+import { test, expect, start, go, project, at, drag } from './helpers.mjs';
+
+test('draw a bed, fill it, move a crop, undo and redo', async ({ page }) => {
+  await start(page, { template: 'empty' });
+  await page.click('[data-tool=bed]');
+  await drag(page, [2, 2], [3.2, 6]);
+  let p = await project(page);
+  expect(p.objects).toHaveLength(1);
+  expect(p.objects[0]).toMatchObject({ type: 'bed', w: 1.2, h: 4, x: 2.6, y: 4 });
+
+  await page.selectOption('[data-set=addCrop]', 'carrot');
+  await page.selectOption('[data-set="o.crop"]', 'beetroot');
+  p = await project(page);
+  expect(p.plantings[0]).toMatchObject({ crop: 'beetroot', pinned: true, bed: p.objects[0].id });
+  await drag(page, [2.6, 2 + p.plantings[0].h / 2], [2.6, 5]);
+  const moved = await project(page);
+  expect(moved.plantings[0].y).toBeGreaterThan(p.plantings[0].y + 1);
+
+  await page.locator('#canvas').focus();
+  await page.keyboard.press('Control+z');
+  expect((await project(page)).plantings[0].y).toBe(p.plantings[0].y);
+  await page.keyboard.press('Control+y');
+  expect((await project(page)).plantings[0].y).toBe(moved.plantings[0].y);
+  await page.keyboard.press('Delete');
+  expect((await project(page)).plantings).toHaveLength(0);
+});
+test('move, resize and turn a bed; the greenhouse takes its beds along', async ({ page }) => {
+  await start(page, { template: 'greenhouse' });
+  const before = await project(page), house = before.objects.find((o) => o.type === 'greenhouse'), inside = before.objects.find((o) => o.type === 'bed' && Math.abs(o.x - house.x) < 1.5 && Math.abs(o.y - house.y) < 2);
+  await page.evaluate((id) => window.__app.store.select(id), house.id);
+  await drag(page, [house.x, house.y], [house.x - 1, house.y + 0.5]);
+  let p = await project(page);
+  const find = (id) => p.objects.find((o) => o.id === id);
+  expect(find(house.id).x).toBeCloseTo(house.x - 1, 1);
+  expect(find(inside.id).x - find(house.id).x).toBeCloseTo(inside.x - house.x, 2);
+
+  const bed = p.objects.find((o) => o.type === 'bed' && o.h === 5);
+  await page.evaluate((id) => window.__app.store.select(id), bed.id);
+  await drag(page, [bed.x, bed.y + bed.h / 2], [bed.x, bed.y + bed.h / 2 - 2]);
+  p = await project(page);
+  expect(find(bed.id).h).toBeCloseTo(3, 1);
+  for (const q of p.plantings.filter((x) => x.bed === bed.id)) expect(q.y + q.h).toBeLessThanOrEqual(find(bed.id).h + 0.001);
+  await page.locator('[data-set="o.rot"]').fill('30'); await page.keyboard.press('Tab');
+  p = await project(page);
+  expect(find(bed.id).rot).toBe(30);
+});
+test('fill the beds from the wish list; own changes stay', async ({ page }) => {
+  await start(page);
+  const own = await page.evaluate(() => { const { store } = window.__app; store.commit((p) => { p.plantings[0].pinned = true; }); return store.project.plantings[0]; });
+  await page.click('#tab-wish');
+  await page.selectOption('#wishCrop', 'chard'); await page.fill('#wishArea', '1'); await page.click('[data-act=addWish]');
+  await page.click('[data-act=suggest]');
+  const p = await project(page);
+  expect(p.plantings.some((q) => q.crop === 'chard') || (await page.locator('.side').innerText()).includes('Chard')).toBe(true);
+  expect(p.plantings.find((q) => q.id === own.id)).toEqual(own);
+});
+test('the time slider shows what is in the beds on a day', async ({ page }) => {
+  await start(page);
+  const all = await page.locator('#canvas .planting').count();
+  await page.uncheck('[data-set=wholeYear]');
+  await page.locator('[data-live=doy]').fill('20');
+  expect(await page.locator('#canvas .planting').count()).toBeLessThan(all);
+  await expect(page.locator('#doyText')).toHaveText('20 Jan');
+});
+test('sun hours, zoom and keys', async ({ page }) => {
+  await start(page, { template: 'greenhouse' });
+  await page.check('[data-set=sun]');
+  expect(await page.locator('#canvas .sun').count()).toBeGreaterThan(8);
+  const k = () => page.evaluate(() => window.__canvas.view.k), k0 = await k();
+  await page.click('[data-act=zoomIn]'); expect(await k()).toBeGreaterThan(k0);
+  await page.click('[data-act=zoomFit]'); expect(await k()).toBeCloseTo(k0, 3);
+});
+
+test('tick off a job: the harvest moves and the tick stays', async ({ page }) => {
+  await start(page);
+  await go(page, 'tasks');
+  const box = page.locator('.tasks [data-set=done]').first(), key = await box.getAttribute('data-key');
+  await box.click();
+  await expect.poll(async () => (await project(page)).done[key]).toBeTruthy();
+  expect((await project(page)).done[key]).toBe('2027-05-12');
+  await page.reload();
+  expect((await project(page)).done[key]).toBe('2027-05-12');
+  const file = page.waitForEvent('download');
+  await page.click('[data-act=ics]');
+  expect(fs.readFileSync(await (await file).path(), 'utf8')).toContain('BEGIN:VEVENT');
+});
+test('diary and winter store', async ({ page }) => {
+  await start(page);
+  await go(page, 'diary');
+  await page.selectOption('[name=crop]', 'carrot'); await page.fill('[name=kg]', '2.5'); await page.fill('[name=text]', '<b>big</b> ones');
+  await page.click('.logform .primary');
+  await expect(page.locator('.log')).toContainText('2.5 kg');
+  await expect(page.locator('.log')).toContainText('<b>big</b> ones');
+  await go(page, 'pantry');
+  await page.locator('[data-act=store]').first().click();
+  await page.selectOption('dialog [name=crop]', 'carrot');
+  await page.fill('dialog [name=kg]', '3');
+  await page.click('dialog .primary');
+  await page.locator('[data-set=left]').fill('1'); await page.keyboard.press('Tab');
+  const p = await project(page);
+  expect(p.pantry[0]).toMatchObject({ crop: 'carrot', kg: 3, used: 2 });
+});
+test('seed box and shopping list', async ({ page }) => {
+  await start(page);
+  await go(page, 'shop');
+  await page.selectOption('[name=crop]', 'carrot'); await page.fill('[name=year]', '2027');
+  await page.locator('#view form .primary').click();
+  await expect(page.locator('tr.have')).toContainText('Carrot');
+});
+test('self-sufficiency: the wish list follows from the household', async ({ page }) => {
+  await start(page, { template: 'homestead', station: 'se-stockholm' });
+  await go(page, 'self');
+  const land = () => page.locator('.big').innerText(), before = await land();
+  await page.locator('[data-set=adults]').fill('4'); await page.keyboard.press('Tab');
+  expect(await land()).not.toBe(before);
+  await page.click('[data-act=useWishes]');
+  await expect(page.locator('.side')).toContainText('Winter wheat');
+});
+
+test('next year rotates, last year stays', async ({ page }) => {
+  await start(page);
+  const first = (await project(page)).plantings.filter((q) => q.year === 2027).length;
+  await page.click('#next');
+  const p = await project(page);
+  expect(p.year).toBe(2028);
+  expect(p.plantings.filter((q) => q.year === 2027)).toHaveLength(first);
+  expect(p.plantings.some((q) => q.year === 2028)).toBe(true);
+  await page.click('#prev');
+  await expect(page.locator('#year')).toHaveText('2027');
+});
+test('another place gives other dates, and the change can be undone', async ({ page }) => {
+  await start(page);
+  const text = await page.locator('.side').innerText();
+  await page.click('#settings');
+  await page.selectOption('dialog [name=station]', 'se-umea');
+  await page.click('dialog button[value=ok]');
+  await expect(page.locator('.side')).toContainText('Umeå');
+  expect(await page.locator('.side').innerText()).not.toBe(text);
+  await page.click('#undo');
+  await expect(page.locator('.side')).toContainText('De Bilt');
+});
+test('save, open and share', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await start(page);
+  await page.fill('#name', 'Proef & tuin'); await page.keyboard.press('Tab');
+  const dl = page.waitForEvent('download');
+  await page.click('#save');
+  const file = await dl, saved = JSON.parse(fs.readFileSync(await file.path(), 'utf8'));
+  expect(file.suggestedFilename()).toBe('proef-tuin-2027.json');
+  await page.click('#share');
+  await expect(page.locator('#toast')).toContainText('Link copied');
+  const link = await page.evaluate(() => navigator.clipboard.readText());
+  await page.locator('#fileOpen').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"no":1}') });
+  await expect(page.locator('#toast')).toContainText('not a garden plan');
+  await page.locator('#fileOpen').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
+  expect((await project(page)).name).toBe('Proef & tuin');
+  await page.goto('about:blank'); await page.goto(link);
+  await page.locator('#canvas .planting').first().waitFor();
+  const shared = await project(page);
+  expect(shared.id).not.toBe(saved.id);
+  expect(shared.plantings).toHaveLength(saved.plantings.length);
+});
+test('several gardens', async ({ page }) => {
+  await start(page);
+  const one = (await project(page)).id;
+  await page.click('#gardens'); await page.click('dialog [value=new]');
+  await page.check('dialog [value=empty]'); await page.fill('dialog [name=name]', 'Second'); await page.click('dialog [value=ok]');
+  await expect(page.locator('#name')).toHaveValue('Second');
+  await page.click('#gardens'); await page.click(`dialog [value="open:${one}"]`);
+  await expect.poll(async () => (await project(page)).id).toBe(one);
+});
+test('change the language while working', async ({ page }) => {
+  await start(page);
+  await page.click('#lang [data-lang=nl]'); await expect(page.locator('#nav')).toContainText('Gewassen');
+  await page.click('#lang [data-lang=sv]'); await expect(page.locator('#nav')).toContainText('Grödor');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'sv');
+  await page.goto('?'); await expect(page.locator('#nav')).toContainText('Grödor');
+});
+test('a picture underneath', async ({ page }) => {
+  await start(page, { template: 'empty' });
+  await page.locator('#filePicture').setInputFiles('app/icons/icon-512.png');
+  await expect(page.locator('#canvas image')).toHaveCount(1);
+  expect((await project(page)).background.src).toMatch(/^data:image\//);
+});
+test('forecast: only when asked, only the position of the station', async ({ page }) => {
+  page.allow = ['api.open-meteo.com'];
+  const urls = [], days = Array.from({ length: 14 }, (_, i) => new Date(Date.UTC(2027, 4, 5 + i)).toISOString().slice(0, 10));
+  await page.route('https://api.open-meteo.com/**', (r) => { urls.push(r.request().url()); return r.fulfill({ json: { daily: { time: days, temperature_2m_max: days.map(() => 14), temperature_2m_min: days.map((_, i) => (i === 9 ? -1.5 : 6)), precipitation_sum: days.map(() => 2) } } }); });
+  await start(page);
+  await go(page, 'tasks');
+  expect(urls).toHaveLength(0);
+  await page.click('[data-act=weatherOn]');
+  await expect(page.locator('.weather .days > div')).toHaveCount(7);
+  await expect(page.locator('.weather')).toContainText('Frost risk on Fri 14 May (-1.5 °C)');
+  await expect(page.locator('.water')).toContainText('14 mm');
+  expect(new URL(urls[0]).searchParams.get('latitude')).toBe('52.1');
+});
+test('print: plan, calendar, jobs and shopping list', async ({ page }) => {
+  await page.addInitScript(() => { window.print = () => { window.printed = true; }; });
+  await start(page);
+  await page.click('#printBtn');
+  await page.emulateMedia({ media: 'print' });
+  expect(await page.evaluate(() => window.printed)).toBe(true);
+  await expect(page.locator('#print .printplan')).toBeVisible();
+  await expect(page.locator('#print > section')).toHaveCount(5);
+  await expect(page.locator('#nav')).toBeHidden();
+});
+test('a damaged store or link does not lock the app', async ({ page }) => {
+  await page.addInitScript(() => { if (!sessionStorage.x) { sessionStorage.x = 1; localStorage.setItem('mp.current', 'g1'); localStorage.setItem('mp.garden.g1', '[1,2'); } });
+  await page.goto('#p=notalink');
+  await expect(page.locator('dialog[open]')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('dialog[open]')).toBeVisible();
+});
+test('works without a network after the first visit', async ({ page, context }) => {
+  await start(page, { lang: 'nl' });
+  await page.evaluate(async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; });
+  await page.waitForFunction(() => navigator.serviceWorker.controller);
+  await context.setOffline(true);
+  await page.reload();
+  await expect(page.locator('#nav')).toContainText('Gewassen');
+  await expect(page.locator('#canvas .planting').first()).toBeVisible();
+});
