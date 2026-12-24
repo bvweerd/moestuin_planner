@@ -22,7 +22,7 @@ export function checks(project, climate, plan, sunOf = () => null) {
   for (const { p, s } of current) {
     const c = s.crop, bed = names.get(p.bed), ref = p.id, crop = c.id, env = s.env, w = s.window, start = s.from - s.base;
     if (p.year === project.year) {
-      const fit = suitability(c, climate);
+      const fit = suitability(s.sort, climate);
       if (fit.level === 'no') msg('error', 'climate', fit.why === 'zone' ? T('{crop} is not hardy enough here (growing zone {zone}).') : T('{crop} does not ripen at this place, not even with protection.'), { crop, zone: climate.zone }, ref);
       else if (!s.ripens && w.start != null) msg('error', 'ripen', T('{crop} does not ripen in time: start earlier, use fleece or a greenhouse.'), { crop }, ref);
       else if (!s.ripens) msg('error', 'ripen-never', T('{crop} is too cold here: it needs a greenhouse.'), { crop }, ref);

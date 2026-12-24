@@ -3,7 +3,7 @@ import { OBJECTS, SOILS, envOf, beds, area, newId, newObject, clone, COVERED, nu
 import { CROP } from '../data/crops.js';
 import { FAMILIES } from '../data/families.js';
 import { ENVS } from '../plan/climate.js';
-import { windowOf, methodsOf, suitability, defaultMethod } from '../plan/timing.js';
+import { windowOf, methodsOf, suitability, defaultMethod, daysOf } from '../plan/timing.js';
 import { schedule, plantCount, seedNeed, expectedKg } from '../plan/schedule.js';
 import { history } from '../plan/rotation.js';
 import { suggest, replaceable } from '../plan/suggest.js';
@@ -12,9 +12,9 @@ import { dayOf, toIso, fromIso, today } from '../core/dates.js';
 import { round, clamp } from '../core/geom.js';
 import { T } from '../core/text.js';
 import { t, L, num, dayText, areaText, kgText } from './i18n.js';
-import { esc, field, input, number, check, select, button, cropOptions, dot, toast, bedName, $ } from './dom.js';
+import { esc, field, input, number, check, select, button, cropOptions, options, dot, toast, bedName, $ } from './dom.js';
 import { Canvas } from './canvas.js';
-import { cropDialog } from './crops.js';
+import { cropDialog, setVariety } from './crops.js';
 
 const ICONS = {
   select: '<path d="M5 3l14 8-6 2-3 6z"/>', bed: '<rect x="3" y="7" width="18" height="10" rx="1"/><path d="M7 10v4M12 10v4M17 10v4"/>', field: '<path d="M3 4h18v16H3zM3 9h18M3 14h18"/>',
@@ -153,6 +153,7 @@ export default {
     addCrop: (el, ctx) => { if (el.value) addCrop(ctx, sel(ctx), el.value); },
     fruitTree: (el, ctx) => { if (el.value) fruitTree(ctx, sel(ctx), el.value); },
     wishArea: (el, ctx) => ctx.store.commit((p) => { const w = p.wishes.find((x) => x.crop === el.dataset.crop); if (Number(el.value) >= 0) w.area = Number(el.value); }),
+    wishVariety: (el, ctx) => ctx.store.commit((p) => { const w = p.wishes.find((x) => x.crop === el.dataset.crop); if (el.value) w.variety = el.value; else delete w.variety; }),
     gardenW: (el, ctx) => plot(ctx, 'w', el), gardenH: (el, ctx) => plot(ctx, 'h', el),
     north: (el, ctx) => ctx.store.commit((p) => { p.garden.north = clamp(Number(el.value) || 0, -360, 360); }),
     bgW: (el, ctx) => ctx.store.commit((p) => { const b = p.background, v = Number(el.value); if (v > 0) { b.h = round((b.h * v) / b.w); b.w = v; } }),
@@ -232,6 +233,8 @@ function setField(ctx, key, el) {
     else if (key === 'crop') { o.crop = v; o.method = defaultMethod(CROP.get(v)); delete o.start; delete o.variety; }
     else if (key === 'code') { if (!renumber(p, o, v.trim())) toast(t('Use at most 6 letters and digits, such as F12.')); }
     else if (key === 'year') { if (n >= 1990 && n <= p.year) { o.year = Math.round(n); delete o.start; } }
+    else if (key === 'days' || key === 'shift') { const c = CROP.get(o.crop), d = key === 'shift' ? n : n - daysOf(c, o.method ?? defaultMethod(c)); if (v !== '' && Math.abs(d) <= 120) setVariety(p, o.crop, o.variety, d); }
+    else if (key === 'variety') { if (v.trim()) o.variety = v.trim(); else delete o.variety; }
     else if (key === 'start') { const d = fromIso(v); if (d) o.start = v; else delete o.start; }
     else if (key === 'fleece') { if (v) o.cover = 'fleece'; else delete o.cover; }
     else if (v === '' || v === false) delete o[key]; else o[key] = v;
@@ -293,6 +296,7 @@ function plantingPanel(ctx, p) {
   const { a, project } = ctx, s = a.plan.find((x) => x.p.id === p.id)?.s ?? schedule(project, a.climate, p), c = s.crop, n = plantCount(p, c), need = seedNeed(p, c, s.method);
   const w = s.window, own = a.checks.filter((m) => m.ref === p.id), others = a.plan.filter((x) => x.p.bed === p.bed && x.p.id !== p.id).map((x) => x.s.crop);
   const good = [...new Set(others.filter((o) => c.good.includes(o.id) || o.good.includes(c.id)))];
+  const shift = project.varieties.find((v) => v.crop === c.id && v.name.toLowerCase() === p.variety?.trim().toLowerCase())?.shift ?? 0;
   const line = (label, day) => (day == null ? '' : `<div><dt>${esc(t(label))}</dt><dd>${esc(dayText(day))}</dd></div>`);
   return `<button type="button" class="link back" data-act="pick" data-id="${esc(p.bed)}">← ${esc(bedName(project, p.bed))}</button>
     <h2>${dot(c)}${esc(L(c.name))} <button type="button" class="link" data-act="cropInfo" data-crop="${c.id}">${esc(t('About this crop'))}</button></h2>
@@ -300,7 +304,8 @@ function plantingPanel(ctx, p) {
     <dl class="facts">${line('Sow indoors', s.sow)}${line(s.method === 'direct' && !c.sets ? 'Sow outside' : 'Plant out', s.from)}${line('First harvest', s.harvest)}${line('Bed free', c.perennial ? null : s.to)}
       <div><dt>${esc(t('Plants'))}</dt><dd>${n == null ? `${num(need.grams, 0)} g ${esc(t('seed'))}` : num(n, 0)}</dd></div><div><dt>${esc(t('Expected'))}</dt><dd>${c.yield ? esc(kgText(c.perennial && s.harvest == null ? 0 : expectedKg(p, s, project.year))) : '–'}</dd></div></dl>
     ${field('Crop', `<select data-set="o.crop">${cropOptions(c.id)}</select>`)}
-    ${field('Variety', input('o.variety', p.variety, { maxlength: 80 }))}
+    ${field('Variety', input('o.variety', p.variety, { maxlength: 80, list: 'sorts' }))}<datalist id="sorts">${project.varieties.filter((v) => v.crop === c.id).map((v) => `<option value="${esc(v.name)}"></option>`).join('')}</datalist>
+    ${p.variety ? (c.perennial ? field('Days earlier (−) or later (+)', number('o.shift', shift, { min: -120, max: 120, step: 1 })) : field('Days to harvest', number('o.days', daysOf(c, s.method) + shift, { min: 15, max: 400, step: 1 }))) + `<p class="hint">${esc(c.perennial ? t('Compared with the usual time; for this variety everywhere in the garden.') : t('Usual: {n}. For this variety everywhere in the garden.', { n: daysOf(c, s.method) }))}</p>` : ''}
     ${field('How', select('o.method', methodsOf(c).map((m) => [m, t(c.sets && m !== 'indoor' ? 'Plant sets or tubers' : METHOD[m])]), s.method))}
     ${field(s.method === 'direct' && !c.sets ? 'Sow outside on' : 'Plant out on', input('o.start', p.start ?? toIso(s.from), { type: 'date' }))}
     ${w.start != null && w.last != null && !c.perennial ? `<p class="hint">${esc(t('Possible here from {a} to {b}.', { a: dayText(dayOf(p.year, w.start)), b: dayText(dayOf(p.year, w.last)) }))}</p>` : ''}
@@ -317,11 +322,12 @@ const WHY = { climate: 'does not ripen here', greenhouse: 'needs a greenhouse', 
 function wishPanel(ctx) {
   const { project: p, a, ui } = ctx, planted = (id) => a.plan.filter((x) => x.p.crop === id && (x.p.year === p.year || x.s.crop.perennial)).reduce((s, x) => s + x.p.w * x.p.h, 0);
   const total = p.wishes.reduce((s, w) => s + w.area, 0), room = beds(p).reduce((s, b) => s + area(b), 0);
+  const sorts = (w) => { const list = p.varieties.filter((v) => v.crop === w.crop); return list.length ? `<select data-set="wishVariety" data-crop="${esc(w.crop)}" aria-label="${esc(t('Variety'))}">${options([['', '–'], ...list.map((v) => [v.name, v.name])], w.variety ?? '')}</select>` : ''; };
   return `<h2>${esc(t('What do you want to grow?'))}</h2>
     <p class="hint">${esc(t('Say how many square metres you want of each crop. The app then looks for the best bed and time, with rotation, neighbours, sun and your climate.'))}</p>
     <div class="row">${button('suggest', 'Fill the beds', { cls: 'primary' })}${button('clearPlan', 'Clear suggestions')}</div>
     <table class="wishes"><thead><tr><th>${esc(t('Crop'))}</th><th class="num">m²</th><th class="num">${esc(t('In plan'))}</th><th></th></tr></thead><tbody>
-    ${p.wishes.map((w) => { const c = CROP.get(w.crop), lack = ui.missing?.find((m) => m.crop === w.crop), got = planted(w.crop); return `<tr><td>${dot(c)}<button type="button" class="link" data-act="cropInfo" data-crop="${c.id}">${esc(L(c.name))}</button>${lack && got < w.area * 0.9 ? `<small class="warn">${esc(t(WHY[lack.why]))}</small>` : ''}</td><td class="num"><input type="number" min="0" step="0.5" data-set="wishArea" data-crop="${c.id}" value="${w.area}" aria-label="${esc(L(c.name))} m²"></td><td class="num">${num(got, got < 10 ? 1 : 0)}</td><td><button type="button" class="x" data-act="removeWish" data-crop="${c.id}" aria-label="${esc(t('Remove {crop}', { crop: L(c.name) }))}">×</button></td></tr>`; }).join('')}
+    ${p.wishes.map((w) => { const c = CROP.get(w.crop), lack = ui.missing?.find((m) => m.crop === w.crop), got = planted(w.crop); return `<tr><td>${dot(c)}<button type="button" class="link" data-act="cropInfo" data-crop="${c.id}">${esc(L(c.name))}</button>${lack && got < w.area * 0.9 ? `<small class="warn">${esc(t(WHY[lack.why]))}</small>` : ''}${sorts(w)}</td><td class="num"><input type="number" min="0" step="0.5" data-set="wishArea" data-crop="${c.id}" value="${w.area}" aria-label="${esc(L(c.name))} m²"></td><td class="num">${num(got, got < 10 ? 1 : 0)}</td><td><button type="button" class="x" data-act="removeWish" data-crop="${c.id}" aria-label="${esc(t('Remove {crop}', { crop: L(c.name) }))}">×</button></td></tr>`; }).join('')}
     </tbody><tfoot><tr><th>${esc(t('Total'))}</th><th class="num">${num(total, 0)}</th><th class="num">${esc(t('of {n} m² bed', { n: num(room, 0) }))}</th><th></th></tr></tfoot></table>
     <div class="addwish"><label for="wishCrop" class="sr">${esc(t('Crop'))}</label><select id="wishCrop">${cropOptions('', (c) => suitability(c, a.climate).level !== 'no' && !p.settings.avoid.includes(c.id), 'Choose…')}</select><label for="wishArea" class="sr">m²</label><input id="wishArea" type="number" min="0.5" step="0.5" value="2">${button('addWish', 'Add')}</div>
     <p class="hint">${esc(t('Only crops that can succeed at your place are in this list.'))} <button type="button" class="link" data-act="goto" data-to="self">${esc(t('Work out areas for self-sufficiency'))}</button></p>`;

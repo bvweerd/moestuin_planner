@@ -29,6 +29,7 @@ garden in Utrecht and for one in Umeå. For a few raised beds and for a homestea
 8. **Second round** – a review of all code, recipes by season and store, numbers for the beds, fruit and nut trees with age,
    shade and pollination, and Google Drive.
 9. **What we do not eat, and 3D** – leaving crops out with replacements, and the garden in 3D through the year.
+10. **Your own garden** – varieties, own crops, jobs and recipes, photos, animals, compost, and learning from the harvest.
 
 ## Done when
 

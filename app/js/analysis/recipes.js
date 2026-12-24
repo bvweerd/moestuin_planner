@@ -59,6 +59,9 @@ function pick(ingredient, hand) {
   return best;
 }
 
+/** The recipes of the user in the form of the built-in ones. A line of `extra` is one ingredient. */
+export const ownRecipes = (project) => project.recipes.map((r) => ({ minutes: 30, diet: 'all', ...r, own: true, name: [r.name, r.name, r.name], extra: Array(3).fill((r.extra ?? '').split('\n').map((x) => x.trim()).filter(Boolean).join('; ')), how: Array(3).fill(r.how ?? '') }));
+
 const allowed = { all: () => true, vegetarian: (d) => d !== 'all', vegan: (d) => d === 'vegan' };
 /**
  * The recipes that fit, best first: [{ recipe, items, missing, complete, soon, score }]. items: per ingredient what to
@@ -66,7 +69,7 @@ const allowed = { all: () => true, vegetarian: (d) => d !== 'all', vegan: (d) =>
  */
 export function cookable(project, hand, { diet = 'all' } = {}) {
   const n = Math.max(1, eaters(project.settings)), out = [], eats = (id) => !project.settings.avoid.includes(id);
-  for (const recipe of RECIPES) {
+  for (const recipe of [...RECIPES, ...ownRecipes(project)]) {
     if (!allowed[diet](recipe.diet)) continue;
     if (recipe.garden.some((g) => !g.optional && !g.any.some(eats))) continue; // needs something that is not eaten
     const keep = recipe.kind === 'keep', items = recipe.garden.map((g) => ({ ...g, any: g.any.filter(eats) })).filter((g) => g.any.length).map((g) => ({ ...g, grams: g.g * (keep ? 1 : n), have: pick(g, hand) }));

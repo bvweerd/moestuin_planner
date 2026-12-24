@@ -4,14 +4,28 @@ import { T } from '../core/text.js';
 import { CHORES } from './chores.js';
 import { METHODS } from '../data/preserve.js';
 import { CROP } from '../data/crops.js';
-import { dayOf, fromIso, yearOf } from '../core/dates.js';
+import { dayOf, fromIso, toIso, yearOf } from '../core/dates.js';
 import { lastFrost } from '../plan/climate.js';
 
 export const KINDS = {
   sow: T('Sow indoors'), prick: T('Prick out into bigger pots'), harden: T('Harden off'), plant: T('Plant out'), direct: T('Sow outside'),
   thin: T('Thin out'), feed: T('Feed'), care: T('Look after'), protect: T('Protect from frost'), chit: T('Chit the seed potatoes'),
-  harvest: T('Start harvesting'), clear: T('Clear the bed'), chore: T('Garden job'), renew: T('Renew the plants'),
+  own: T('Own job'), harvest: T('Start harvesting'), clear: T('Clear the bed'), chore: T('Garden job'), renew: T('Renew the plants'),
 };
+
+/** The days on which an own job falls in a year. The 31st becomes the last day of a shorter month. */
+export function jobDays({ date, every }, year) {
+  const first = fromIso(date), end = dayOf(year + 1, 1);
+  if (!every) return yearOf(first) === year ? [first] : [];
+  const step = { week: 7, fortnight: 14 }[every], out = [];
+  if (step) { for (let d = first + Math.max(0, Math.ceil((dayOf(year, 1) - first) / step)) * step; d < end; d += step) out.push(d); return out; }
+  const [, month, day] = date.split('-').map(Number);
+  for (const m of every === 'year' ? [month] : Array.from({ length: 12 }, (_, i) => i + 1)) {
+    const d = Math.floor(Date.UTC(year, m - 1, Math.min(day, new Date(Date.UTC(year, m, 0)).getUTCDate())) / 864e5);
+    if (d >= first) out.push(d);
+  }
+  return out;
+}
 
 export function tasksOf(project, climate, plan, year = project.year) {
   const out = [];
@@ -53,14 +67,19 @@ export function tasksOf(project, climate, plan, year = project.year) {
     const days = months ? months.map((m) => [dayOf(year, 1) + Math.round((m - 1) * 30.4) + 14, `-${m}`]) : [[dayOf(year, Math.round(c.when(climate))), '']];
     for (const [day, tail] of days) out.push({ key: `${c.id}.${year}${tail}`, day, kind: 'chore', chore: c, text: KINDS.chore });
   }
+  for (const j of project.jobs) {
+    const chore = { id: j.id, title: [j.title, j.title, j.title], text: [j.note ?? '', j.note ?? '', j.note ?? ''] };
+    for (const day of jobDays(j, year)) out.push({ key: `${j.id}.${toIso(day)}`, day, kind: 'own', chore, own: j, text: KINDS.own });
+  }
   for (const t of out) t.done = fromIso(project.done[t.key]);
   return out.filter((t) => yearOf(t.day) === year || yearOf(t.day) === year - 1 && t.p?.year === year || t.done != null).sort((a, b) => a.day - b.day || a.key.localeCompare(b.key));
 }
 
 /** late: should have been done · missed: a chore of more than six weeks ago, no use any more · now: this week and next · later · done. */
 export function grouped(tasks, today) {
-  const g = { late: [], now: [], soon: [], later: [], done: [], missed: [] };
-  for (const t of tasks) (t.done != null ? g.done : t.day < today - 7 ? (t.chore && t.day < today - 45 ? g.missed : g.late) : t.day <= today + 7 ? g.now : t.day <= today + 35 ? g.soon : g.later).push(t);
+  const g = { late: [], now: [], soon: [], later: [], done: [], missed: [] }, latest = new Map();
+  for (const t of tasks) if (t.own && t.day <= today) latest.set(t.own.id, t.day); // of a weekly job only the last turn can be late
+  for (const t of tasks) (t.done != null ? g.done : t.day < today - 7 ? ((t.own ? t.day < latest.get(t.own.id) : t.chore && t.day < today - 45) ? g.missed : g.late) : t.day <= today + 7 ? g.now : t.day <= today + 35 ? g.soon : g.later).push(t);
   return g;
 }
 export const keepHint = (crop) => crop.keep.map((k) => METHODS[k]);

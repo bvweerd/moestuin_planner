@@ -27,6 +27,12 @@ Begin je midden in het seizoen, dan plant de app vanaf vandaag: koop plantjes wa
   en druk op *Opnieuw nummeren*: F1, F2, F3 …
 - **3D**: druk bij de tuin op *Bekijk in 3D*. Sleep om te draaien, scrol om te zoomen, klik op een bed om het te kiezen. Met de schuiven
   kies je de dag en het uur (echte zonnestand en schaduw); ▶ speelt het hele jaar af.
+- **Rassen**: open een gewas en vul bij *Rassen* de naam en het aantal dagen tot de oogst in, zoals op het zakje. Kies het ras daarna bij de
+  planting of in de wensenlijst; alle datums schuiven mee.
+- **Eigen gewassen, klussen en recepten**: de knoppen staan bij *Gewassen*, *Te doen* en *Recepten*.
+- **Leren van je oogst**: weeg een jaar lang de hele oogst van een gewas in het logboek, dan past de verwachting voor het volgende jaar zich aan.
+- **Foto's**: voeg ze toe in het logboek. Ze blijven in deze browser; *Opslaan* zet ze in het bestand, een deellink en Google Drive niet.
+- **Dieren en compost**: staan bij *Zelfvoorzienend*, met wat dieren geven en eten, en wat je zelf aan compost en mest maakt.
 - **Fruitbomen**: teken een akker en voeg een fruitboom toe, of kies bij een getekende boom welke vrucht het is. Staat hij er al, vul
   dan het jaar in waarin hij geplant is: dan klopt de oogst.
 - **Dit eten we niet**: laat bij *Zelfvoorzienend* gewassen weg, bijvoorbeeld alle bonen. De planner kiest vervangers en berekent de

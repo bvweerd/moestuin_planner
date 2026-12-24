@@ -35,7 +35,8 @@ export const DEFAULTS = {
   version: VERSION, id: '', name: '', year: 0,
   location: { station: 'nl-de-bilt', offset: 0, lastFrost: null, firstFrost: null, zone: null },
   garden: { w: 12, h: 10, north: 0 },
-  settings: { careful: true, adults: 2, children: 0, share: 25, weather: false, rest: true, diet: 'all', avoid: [] },
+  settings: { careful: true, adults: 2, children: 0, share: 25, weather: false, rest: true, diet: 'all', avoid: [], learn: true, feedOwn: false },
+  crops: [], varieties: [], jobs: [], recipes: [], animals: [],
   objects: [], plantings: [], wishes: [], seeds: [], journal: [], pantry: [], done: {}, background: null,
 };
 
@@ -108,7 +109,7 @@ export const COVERED = new Set(['tunnel', 'greenhouse', 'heated']);
 /** What a share link holds: the plan, without the diary, the pantry and the picture. */
 export function forLink(p) {
   const c = clone(p);
-  c.journal = []; c.pantry = []; c.seeds = []; c.done = {}; c.background = null;
+  c.journal = []; c.pantry = []; c.seeds = []; c.jobs = []; c.done = {}; c.background = null;
   for (const o of [...c.objects, ...c.plantings]) delete o.note;
   return c;
 }

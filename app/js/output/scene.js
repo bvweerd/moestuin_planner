@@ -1,6 +1,7 @@
 // What the garden looks like on a day, without drawing it: which plants stand where, how big, in which colours; the season
 // and the sun. ui/garden3d.js turns it into triangles. Metres; x to the right, y down as on the plan, z up.
 import { LOOKS } from '../data/looks.js';
+import { modelOf } from '../data/crops.js';
 import { grid, isActive } from '../plan/schedule.js';
 import { monthly } from '../plan/climate.js';
 import { sunAt, treeHeight } from '../analysis/sun.js';
@@ -35,7 +36,7 @@ export function growth({ p, s }, day, when, climate) {
   if (c.perennial) {
     const d = doyOf(day), age = yearOf(day) - p.year, leafy = when.leaves !== 'bare', ripe = h != null && day >= h - 12 && day <= s.end;
     if (c.kind === 'tree') return { size: 1, ripe, flower: when.leaves === 'blossom', leafy };
-    if (LOOKS[c.id][0] === 'berry' || LOOKS[c.id][0] === 'vine') return { size: clamp(0.45 + age * 0.25, 0, 1), ripe, flower: when.leaves === 'blossom', leafy };
+    if (LOOKS[modelOf(c)][0] === 'berry' || LOOKS[modelOf(c)][0] === 'vine') return { size: clamp(0.45 + age * 0.25, 0, 1), ripe, flower: when.leaves === 'blossom', leafy };
     const up = 80 + (climate.lat - 52) * 3; // dies back to the ground in winter
     return { size: Math.max(0.12, smooth((d - up) / 60) * (1 - smooth((d - 285) / 25)) * clamp(0.5 + age * 0.3, 0, 1)), ripe, flower: false, leafy: true };
   }
@@ -70,7 +71,7 @@ export function sceneOf(project, climate, plan, day) {
   const want = here.map(({ p, s }) => Math.min(s.crop.rate ? 1500 : 800, s.crop.rate ? (p.w * p.h) / 0.04 : grid(p, s.crop).count)), sum = want.reduce((a, b) => a + b, 0), thin = Math.min(1, MANY / (sum || 1));
   const plants = [], patches = [];
   here.forEach((it, k) => {
-    const { p, s } = it, bed = beds.get(p.bed), crop = s.crop, [shape, tall, leaf, fruit] = LOOKS[crop.id], g = growth(it, day, when, climate), z = groundOf(bed);
+    const { p, s } = it, bed = beds.get(p.bed), crop = s.crop, [shape, tall, leaf, fruit] = LOOKS[modelOf(crop)], g = growth(it, day, when, climate), z = groundOf(bed);
     const world = (x, y) => toWorld(bed, { x: p.x + x - bed.w / 2, y: p.y + y - bed.h / 2 }), mid = world(p.w / 2, p.h / 2);
     patches.push({ id: p.id, x: mid.x, y: mid.y, z, w: p.w, h: p.h, rot: bed.rot || 0, fleece: s.env === 'fleece' && g.size < 0.75 });
     const { list, a, b } = places(p, crop, Math.max(1, Math.floor(want[k] * thin))), seed = [...p.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);

@@ -5,6 +5,9 @@ import { seasonSun } from './sun.js';
 import { harvestPlan, fullYear, supply } from './harvest.js';
 import { tasksOf } from './tasks.js';
 import { shopping } from './shopping.js';
+import { learn } from './learn.js';
+import { herd, balance } from './balance.js';
+import { useOwnCrops } from '../data/crops.js';
 import { checks } from './checks.js';
 
 /** A function bed → hours of sun, calculated once per bed. */
@@ -14,8 +17,13 @@ export function sunCache(project, climate) {
 }
 
 export function analyse(project) {
+  useOwnCrops(project.crops);
   const climate = climateOf(project.location, project.settings.careful), sunOf = sunCache(project, climate);
   const plan = project.plantings.map((p) => ({ p, s: schedule(project, climate, p) })).filter(({ s }) => inYear(s, project.year));
+  // what the diary taught, and the part of it that counts: crop id → factor
+  const lessons = learn(project, climate), learned = new Map(project.settings.learn ? [...lessons].map(([id, x]) => [id, x.factor]) : []);
+  for (const { p, s } of plan) if (learned.has(p.crop)) s.learned = learned.get(p.crop);
+  const animals = herd(project), shop = shopping(project, plan, (need) => balance(project, need));
   const harvest = harvestPlan(project, plan);
-  return { climate, sunOf, plan, harvest, supply: supply(project, fullYear(project, plan)), tasks: tasksOf(project, climate, plan), shopping: shopping(project, plan), checks: checks(project, climate, plan, sunOf) };
+  return { climate, sunOf, plan, harvest, lessons, learned, animals, balance: shop.balance, supply: supply(project, fullYear(project, plan), animals), tasks: tasksOf(project, climate, plan), shopping: shop, checks: checks(project, climate, plan, sunOf) };
 }

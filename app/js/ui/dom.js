@@ -9,7 +9,7 @@ export const $ = (s, root = document) => root.querySelector(s);
 
 export const KIND_NAMES = { 'fruit-veg': 'Fruiting vegetables', legume: 'Peas and beans', cabbage: 'Cabbages and radish', onion: 'Onions and leek', root: 'Roots and potatoes', leaf: 'Leaves', herb: 'Herbs', flower: 'Flowers', berry: 'Berries and perennials', tree: 'Fruit trees', grain: 'Grain', oil: 'Oil and fibre', green: 'Green manure' };
 /** The number with the given name or the kind: “B3 · South side”, “Bed B3”. */
-export const bedName = (project, id) => { const o = project.objects.find((x) => x.id === id); return !o ? '' : o.name ? `${o.code} · ${o.name}` : `${t(OBJECTS[o.type].label)} ${o.code}`; };
+export const bedName = (project, id) => { const o = project.objects.find((x) => x.id === id); return !o ? '' : !o.code ? o.name || t(OBJECTS[o.type].label) : o.name ? `${o.code} · ${o.name}` : `${t(OBJECTS[o.type].label)} ${o.code}`; };
 /** One spot per bed that still exists, in the order of the numbers. */
 const perBed = (project, spots) => [...new Map((spots ?? []).map((x) => [x.bed, { ...x, o: project.objects.find((o) => o.id === x.bed) }])).values()].filter((x) => x.o?.code).sort((x, y) => x.o.code.localeCompare(y.o.code, undefined, { numeric: true }));
 /** “B3, F1”: the numbers of the beds, at most `max` of them. */
@@ -62,7 +62,7 @@ export function dialog(html, { onReady, cls = '' } = {}) {
   d.showModal(); scrollable(f);
   onReady?.(f);
   // Enter presses the main button; the browser would take the first one, and that is often Cancel
-  f.onkeydown = (e) => { if (e.key === 'Enter' && e.target.matches('input:not([type=button])')) { e.preventDefault(); f.querySelector('.buttons .primary')?.click(); } };
+  f.onkeydown = (e) => { if (e.key === 'Enter' && e.target.matches('input:not([type=button])')) { e.preventDefault(); (e.target.closest('.formrow')?.querySelector('button[value]') ?? f.querySelector('.buttons .primary'))?.click(); } };
   return new Promise((done) => {
     const end = (r) => { d.removeEventListener('close', closed); pending = null; done(r); };
     // the close event of an earlier dialog may still come in while this one is open

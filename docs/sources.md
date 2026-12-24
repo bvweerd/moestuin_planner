@@ -20,9 +20,21 @@ home garden, not for a professional.
 ## Food needs (`needs.js`)
 
 Rounded kilograms per adult per year for a diet that leans on the garden; a child counts as 0.6. A starting point for the land
-you need, **not a diet**. Milk, eggs, meat, salt, sugar and vitamin B12 are outside it.
+you need, **not a diet**. Salt, sugar and vitamin B12 are outside it; milk, eggs and meat count only through the animals you enter.
 What a plan delivers is counted after a fifth of losses, and of oil seeds only the oil from a press at home (about 30 % of the
 seed), so a plan for 100 % of the groups gives roughly 85 % of the energy: the rest is what is outside it.
+
+## Animals and compost (`animals.js`, `balance.js`)
+
+**Rules of practice**, rounded to the cautious side; hay, manure and most feed amounts are not checked against a publication.
+Ranges that were looked up on 2026-12-24, in search summaries: about 200 eggs a year per hen
+([Mother Earth News](https://www.motherearthnews.com/homesteading-and-livestock/food-self-sufficiency-zm0z12onzkon/)); 545–1180 kg of
+milk per goat ([Wisconsin](https://polk.extension.wisc.edu/files/2011/08/DairyGOATSFactSheet06.pdf)), here 500; honey 34–51 kg per
+colony in Germany and Sweden, 11 kg in Britain, here 15; about half of the weight lost in home composting
+([Imperial College](https://imperial.ac.uk/media/imperial-college/research-centres-and-groups/environmental-and-water-resource-engineering/ecwm/phase-1/Summary.PDF)).
+The ban on feeding kitchen scraps is article 11(1)(b) of [Regulation (EC) 1069/2009](https://www.legislation.gov.uk/eur/2009/1069/article/11/data.html).
+Eggs of hens kept at home: [RIVM, 15 April 2025](https://www.rivm.nl/nieuws/rivm-adviseert-geen-particuliere-eieren-meer-te-eten),
+not to eat them in the Netherlands because of PFAS. Do not take the warning out while that advice stands.
 
 ## Preserving (`preserve.js`)
 

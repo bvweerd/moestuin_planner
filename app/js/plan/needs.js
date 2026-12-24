@@ -1,6 +1,6 @@
 // Self-sufficiency: how much a household eats in a year, and how many square metres that takes at this place.
 import { GROUPS, INSTEAD, CHILD, KCAL_YEAR, PROTEIN_YEAR, OIL_KCAL } from '../data/needs.js';
-import { CROP, CROPS } from '../data/crops.js';
+import { CROP, CROPS, modelOf } from '../data/crops.js';
 import { suitability } from './timing.js';
 import { yieldFactor } from './schedule.js';
 
@@ -10,7 +10,7 @@ export const eaters = (settings) => settings.adults + settings.children * CHILD;
 export const needOf = (settings) => { const e = eaters(settings); return { kcal: e * KCAL_YEAR, protein: e * PROTEIN_YEAR, groups: Object.fromEntries(Object.entries(GROUPS).map(([k, g]) => [k, e * g.kg])) }; };
 
 export function groupOf(crop) {
-  for (const [k, g] of Object.entries(GROUPS)) if (g.count?.includes(crop.id)) return k;
+  for (const [k, g] of Object.entries(GROUPS)) if (g.count?.includes(modelOf(crop))) return k;
   for (const [k, g] of Object.entries(GROUPS)) if (g.kinds?.includes(crop.kind)) return k;
   return null;
 }
@@ -39,8 +39,9 @@ const energy = (crop) => (crop.kind === 'oil' ? OIL_KCAL : crop.kcal) * 10; // k
  * Square metres per crop to feed the household for `share` percent, for the chosen groups. What is not eaten
  * (settings.avoid) is replaced within its food group; when nothing of a group is left, more potatoes, grain and pulses
  * bring the same energy. swaps: [{ from, to }]; without: not possible here; gone: groups of which nothing is eaten.
+ * learned: crop id → factor on the usual yield, from the diary.
  */
-export function selfSufficiency(settings, climate, { share = settings.share, covered = false, groups = Object.keys(GROUPS) } = {}) {
+export function selfSufficiency(settings, climate, { share = settings.share, covered = false, groups = Object.keys(GROUPS), learned = new Map() } = {}) {
   const need = needOf(settings), avoid = settings.avoid ?? [], wishes = new Map(), without = [], swaps = [], gone = [];
   let lost = 0;
   const add = (crop, kg, g) => { const w = wishes.get(crop.id) ?? { crop: crop.id, kg: 0, group: g }; w.kg += kg; wishes.set(crop.id, w); };
@@ -58,7 +59,7 @@ export function selfSufficiency(settings, climate, { share = settings.share, cov
   const staples = [...wishes.values()].filter((w) => ['starch', 'grain', 'pulses'].includes(w.group)), sum = staples.reduce((s, w) => s + w.kg * energy(CROP.get(w.crop)), 0);
   if (lost && sum) for (const w of staples) w.kg *= 1 + lost / sum;
   const list = [...wishes.values()].map((w) => {
-    const crop = CROP.get(w.crop), m2 = (w.kg * LOSS) / (crop.yield * yieldFactor(crop, covered && crop.gh >= 2 ? 'greenhouse' : 'open'));
+    const crop = CROP.get(w.crop), m2 = (w.kg * LOSS) / (crop.yield * yieldFactor(crop, covered && crop.gh >= 2 ? 'greenhouse' : 'open') * (learned.get(crop.id) ?? 1));
     return { ...w, area: Math.max(0.5, Math.round(m2 * 2) / 2), kg: Math.round(w.kg) };
   });
   return { wishes: list, area: list.reduce((s, w) => s + w.area, 0), without, swaps, gone, short: Boolean(lost && !sum) };

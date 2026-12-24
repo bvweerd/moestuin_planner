@@ -3,7 +3,7 @@
 import { CROP } from '../data/crops.js';
 import { envOf, COVERED } from '../core/model.js';
 import { dayOf, fromIso, doyOf, yearOf } from '../core/dates.js';
-import { windowOf, harvestDay, defaultMethod } from './timing.js';
+import { windowOf, harvestDay, defaultMethod, sortOf } from './timing.js';
 
 const FOREVER = dayOf(2300, 1);
 
@@ -14,11 +14,11 @@ export function plantingEnv(project, planting, bed = project.objects.find((o) =>
 
 /**
  * All days are absolute (core/dates.js). sow: indoors (null when not) · from: in the bed · harvest: first (null when it
- * does not ripen) · end: last harvest · to: the bed is free again. viewYear matters only for perennials.
+ * does not ripen) · sort: the crop with the days of its variety · learned: the factor from the diary (analysis/index.js) · end: last harvest · to: the bed is free again. viewYear matters only for perennials.
  */
 export function schedule(project, climate, planting, viewYear = project.year) {
-  const crop = CROP.get(planting.crop), env = plantingEnv(project, planting), method = planting.method ?? defaultMethod(crop);
-  const w = windowOf(crop, climate, env, method), base = dayOf(planting.year, 1) - 1;
+  const crop = CROP.get(planting.crop), env = plantingEnv(project, planting), method = planting.method ?? defaultMethod(crop), sort = sortOf(project, crop, planting.variety);
+  const w = windowOf(sort, climate, env, method), base = dayOf(planting.year, 1) - 1;
   const done = (k) => fromIso(project.done[`${planting.id}.${k}`]);
   const own = fromIso(planting.start);
   const weeks = method === 'indoor' ? crop.indoor * 7 : 0;
@@ -27,13 +27,13 @@ export function schedule(project, climate, planting, viewYear = project.year) {
   if (sown != null && sown + weeks > from) from = sown + weeks;
   from = done('plant') ?? from;
   const sow = weeks ? sown ?? from - weeks : null;
-  const out = { crop, env, method, window: w, sow, from, base, kill: null };
+  const out = { crop, sort, env, method, window: w, sow, from, base, kill: null };
   if (crop.perennial) {
     const bears = viewYear >= planting.year + crop.perennial.first;
     const h = bears && w.harvest != null ? done(`harvest-${viewYear}`) ?? dayOf(viewYear, w.harvest) : null;
     return { ...out, harvest: h, end: h == null ? null : h + crop.pick, to: planting.until ? dayOf(planting.until + 1, 1) - 1 : FOREVER, ripens: w.harvest != null };
   }
-  const h = harvestDay(crop, climate, env, method, from - base);
+  const h = harvestDay(sort, climate, env, method, from - base);
   const kill = crop.autumn || w.kill == null || w.kill === Infinity ? null : base + w.kill;
   const ripens = h != null && (kill == null || base + h <= kill) && (crop.autumn || h <= 365);
   const harvest = done('harvest') ?? (ripens ? base + h : null);
@@ -71,7 +71,7 @@ export function yieldFactor(crop, env) {
 }
 export function expectedKg(planting, s, viewYear = planting.year) {
   if (s.harvest == null) return 0;
-  let f = yieldFactor(s.crop, s.env);
+  let f = yieldFactor(s.crop, s.env) * (s.learned ?? 1);
   const p = s.crop.perennial;
   if (p && viewYear === planting.year + p.first) f *= 0.4; // the first year it bears
   return s.crop.yield * planting.w * planting.h * f;

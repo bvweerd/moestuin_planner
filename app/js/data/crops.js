@@ -245,4 +245,25 @@ export const CROPS = [
 for (const [id, days] of Object.entries({ radish: 18, lettuce: 21, spinach: 21, rocket: 21, dill: 21, coriander: 21, 'pak-choi': 21, 'spring-onion': 28 })) CROPS.find((x) => x.id === id).repeat = days;
 
 export const CROP = new Map(CROPS.map((x) => [x.id, x]));
+export const BUILTIN = new Set(CROP.keys());
+/** The crop of the catalogue that an own crop takes after; for the others their own id. */
+export const modelOf = (crop) => crop.like ?? crop.id;
+
+/** An own crop takes after one of the catalogue and differs in name, days, distance and yield. */
+function ownCrop({ id, name, like, days, inRow, between, yield: y }) {
+  const base = CROP.get(like), out = { ...base, id, like, own: true, name: [name, name, name] };
+  if (days && !base.perennial) { const more = days - (base.tdays ?? base.days); if (base.tdays != null) out.tdays = days; if (base.days != null) out.days = Math.max(15, base.days + more); }
+  if (inRow || between) out.space = [inRow ?? base.space[0], between ?? base.space[1]];
+  if (y != null) out.yield = y;
+  return out;
+}
+let current = '[]';
+/** The crops of the open garden come after those of the catalogue. */
+export function useOwnCrops(list = []) {
+  const key = JSON.stringify(list);
+  if (key === current) return;
+  current = key;
+  for (let i = CROPS.length - 1; i >= 0; i--) if (CROPS[i].own) { CROP.delete(CROPS[i].id); CROPS.splice(i, 1); }
+  for (const x of list) { const c = ownCrop(x); CROPS.push(c); CROP.set(c.id, c); }
+}
 export const KINDS = ['fruit-veg', 'legume', 'cabbage', 'onion', 'root', 'leaf', 'herb', 'flower', 'berry', 'tree', 'grain', 'oil', 'green'];

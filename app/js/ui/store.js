@@ -1,6 +1,7 @@
 // Editor state: the gardens in this browser, the open one, undo and redo, autosave and share links.
 // Every change goes through commit(), so that it can be undone and is saved.
 import { normalise, clone, forLink, newId, number } from '../core/model.js';
+import { useOwnCrops } from '../data/crops.js';
 import { analyse } from '../analysis/index.js';
 
 const INDEX = 'mp.gardens', CURRENT = 'mp.current', DOC = 'mp.garden.', DRIVE = 'mp.drive.';
@@ -8,7 +9,11 @@ const MAX_HISTORY = 80, MAX_SHARE = 5e6;
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 
 export class Store {
-  constructor() { this.project = null; this.undoStack = []; this.redoStack = []; this.selected = null; this.listeners = new Set(); this.timer = null; this.failed = false; this.result = null; }
+  #project = null;
+  constructor() { this.undoStack = []; this.redoStack = []; this.selected = null; this.listeners = new Set(); this.timer = null; this.failed = false; this.result = null; }
+  /** The open garden; the catalogue holds its own crops as long as it is open. */
+  get project() { return this.#project; }
+  set project(p) { this.#project = p; useOwnCrops(p?.crops); }
   on(fn) { this.listeners.add(fn); }
   emit(what) { for (const fn of this.listeners) fn(what); }
 
@@ -40,7 +45,7 @@ export class Store {
     if (this.undoStack.length > MAX_HISTORY) this.undoStack.shift();
     this.redoStack = []; this.touched();
   }
-  touched() { this.result = null; this.save(); this.emit('change'); }
+  touched() { useOwnCrops(this.project.crops); this.result = null; this.save(); this.emit('change'); }
   beginGesture() { this.gesture = JSON.stringify(this.project); }
   endGesture() { const b = this.gesture; this.gesture = null; if (b != null) this.record(b); }
   cancelGesture() { if (this.gesture != null) { this.project = JSON.parse(this.gesture); this.gesture = null; this.result = null; this.emit('change'); } }

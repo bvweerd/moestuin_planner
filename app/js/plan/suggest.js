@@ -5,7 +5,7 @@ import { dayOf, toIso } from '../core/dates.js';
 import { round, overlaps } from '../core/geom.js';
 import { FAMILIES } from '../data/families.js';
 import { schedule } from './schedule.js';
-import { suitability, methodsOf } from './timing.js';
+import { suitability, methodsOf, sortOf } from './timing.js';
 import { conflict } from './rotation.js';
 
 const MIN = 0.3; // m, the shortest strip worth planting
@@ -47,8 +47,8 @@ export function suggest(project, climate, { sunOf = () => null, from = 0 } = {})
   const taken = new Map(list.map((b) => [b.id, project.plantings.filter((p) => p.bed === b.id).map((p) => ({ p, s: schedule(project, climate, p, year) }))]));
   const have = (id) => project.plantings.filter((p) => p.crop === id && (p.year === year || CROP.get(id).perennial)).reduce((s, p) => s + p.w * p.h, 0);
   const missing = [];
-  const prepared = project.wishes.map((w) => ({ crop: CROP.get(w.crop), left: w.area - have(w.crop) })).filter((w) => w.left > 0.05)
-    .map((w) => ({ ...w, fit: suitability(w.crop, climate) })).flatMap((w) => batches(w));
+  const prepared = project.wishes.map((w) => ({ crop: CROP.get(w.crop), variety: w.variety, left: w.area - have(w.crop) })).filter((w) => w.left > 0.05)
+    .map((w) => ({ ...w, fit: suitability(sortOf(project, w.crop, w.variety), climate) })).flatMap((w) => batches(w));
   // hardest to place first: perennials, greenhouse crops, then the big areas
   const rank = (w) => (w.crop.perennial ? 0 : w.crop.gh === 3 ? 1 : 2);
   prepared.sort((a, b) => rank(a) - rank(b) || b.left - a.left);
@@ -69,7 +69,7 @@ export function suggest(project, climate, { sunOf = () => null, from = 0 } = {})
         if (env === 'frame' && (crop.space[0] > 35 || crop.kind === 'fruit-veg')) continue;
         const cover = fit.level === 'cover' && env !== 'fleece' && !inside ? 'fleece' : undefined;
         for (const method of methodsOf(crop)) {
-          const probe = { id: newId('p'), crop: crop.id, bed: bed.id, year, x: 0, y: 0, w: bed.w, h: bed.h, method, ...(cover ? { cover } : {}), ...(w.day ? { start: toIso(dayOf(year, w.day)) } : {}) };
+          const probe = { id: newId('p'), crop: crop.id, bed: bed.id, year, x: 0, y: 0, w: bed.w, h: bed.h, method, ...(w.variety ? { variety: w.variety } : {}), ...(cover ? { cover } : {}), ...(w.day ? { start: toIso(dayOf(year, w.day)) } : {}) };
           const s0 = schedule(project, climate, probe, year);
           if (!s0.ripens || s0.window.last == null) continue;
           const base = dayOf(year, 1) - 1, lastDay = base + s0.window.last - 5, lead = s0.sow == null ? 0 : s0.from - s0.sow;

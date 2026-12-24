@@ -6,6 +6,7 @@ import { Store, encodeShare, decodeShare } from './store.js';
 import { chooseLanguage, setLanguage, language, translateDom, t, LANGUAGES, missing } from './i18n.js';
 import { $, esc, toast, download, resetFields, scrollable } from './dom.js';
 import { newGarden, settings, gardenList, help, print } from './dialogs.js';
+import { withPhotos, takePhotos, tidy } from './photos.js';
 import { nextYear, suggest } from '../plan/suggest.js';
 import { grouped } from '../analysis/tasks.js';
 import { doyOf, today } from '../core/dates.js';
@@ -118,8 +119,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) store
 
 $('#nav').addEventListener('click', (e) => { const a = e.target.closest('a'); if (a) { e.preventDefault(); goto(a.dataset.to); } });
 $('#name').addEventListener('change', (e) => store.commit((p) => { p.name = e.target.value.trim(); }));
-const saveFile = () => { document.activeElement?.blur(); // a field that is being typed in counts too
-  download(`${(store.project.name || 'moestuin').replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}-${store.project.year}.json`, JSON.stringify(store.project, null, 1)); toast(t('Saved as a file in your downloads.')); };
+const saveFile = async () => { document.activeElement?.blur(); // a field that is being typed in counts too
+  download(`${(store.project.name || 'moestuin').replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}-${store.project.year}.json`, JSON.stringify(await withPhotos(store.project), null, 1)); toast(t('Saved as a file in your downloads.')); };
 const on = (id, fn) => $(id).addEventListener('click', fn);
 on('#undo', () => store.undo()); on('#redo', () => store.redo());
 on('#gardens', () => gardenList(ctx)); on('#settings', () => settings(ctx)); on('#help', () => help()); on('#printBtn', () => print(ctx)); on('#save', saveFile);
@@ -140,7 +141,8 @@ on('#next', () => {
 $('#fileOpen').addEventListener('change', async (e) => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
-  try { const p = JSON.parse(await f.text()); if (store.gardens().some((g) => g.id === p.id)) p.id = newId('g'); // never over a garden that is already here, also not the open one
+  try { const p = JSON.parse(await f.text()); if (store.gardens().some((g) => g.id === p.id)) p.id = newId('g'); /* never over a garden that is already here, also not the open one */
+    await takePhotos(p).catch(() => {});
     store.open(p); goto('garden'); toast(t('Garden opened.')); } catch (err) { toast(t(err instanceof NotAProject || err instanceof SyntaxError ? 'This file is not a garden plan.' : 'The file cannot be opened.')); }
 });
 $('#filePicture').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) loadPicture(ctx, f); });
@@ -173,6 +175,7 @@ try { saved = localStorage.getItem('mp.lang'); } catch { /* private window */ }
 await useLanguage(chooseLanguage(new URLSearchParams(location.search).get('lang'), saved, navigator.languages));
 window.__app = { store, ctx, missing, language };
 await boot();
+tidy(store.gardens().map((g) => { try { return JSON.parse(localStorage.getItem(`mp.garden.${g.id}`)) ?? {}; } catch { return {}; } })).catch(() => {});
 window.__app.drive = driveMenu({ store, goto }); // hidden when this site has no keys (app/drive.json)
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const had = Boolean(navigator.serviceWorker.controller);

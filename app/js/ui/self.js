@@ -1,8 +1,10 @@
 // Self-sufficiency: what the household eats, what the plan yields and how much land the rest would take.
 import { GROUPS, TOGETHER } from '../data/needs.js';
 import { CROP } from '../data/crops.js';
-import { selfSufficiency, replaceWishes, eaters } from '../plan/needs.js';
-import { beds, area } from '../core/model.js';
+import { ANIMALS } from '../data/animals.js';
+import { T } from '../core/text.js';
+import { selfSufficiency, replaceWishes, eaters, LOSS } from '../plan/needs.js';
+import { beds, area, newId } from '../core/model.js';
 import { t, L, num, areaText, kgText } from './i18n.js';
 import { esc, number, dot, button, toast, cropOptions, options } from './dom.js';
 
@@ -17,28 +19,54 @@ function avoidCard(p, r) {
     ${swaps ? `<h3>${esc(t('Instead'))}</h3><ul class="swaps">${swaps}</ul>` : ''}${r.short ? `<p class="msg info"><b aria-hidden="true">i</b> ${esc(t('No potatoes, grain or pulses are left to make up for the energy.'))}</p>` : ''}
     <p class="hint">${esc(t('The areas below are worked out again. The wish list, suggestions and recipes leave these crops out; what is already planted stays until you fill the beds again, and your own plantings always.'))}</p></section>`;
 }
+/** Animals: what they give and what they eat. */
+function animalCard(p, a) {
+  const h = a.animals, count = (k) => p.animals.find((x) => x.kind === k)?.count ?? 0, feed = (h.grain * LOSS) / (CROP.get('barley').yield * (a.learned.get('barley') ?? 1));
+  const gives = (x) => (x.pieces ? `${num(x.count * x.pieces, 0)} ${t(x.food)}` : `${kgText(x.count * x.kg)} ${t(x.food)}`);
+  return `<section class="card" id="animals"><h2>${esc(t('Animals'))}</h2><div class="formrow">${Object.entries(ANIMALS).map(([k, x]) => `<label>${x.icon} ${esc(t(x.label))} <input type="number" data-set="animal" data-key="${k}" min="0" max="1000" step="1" value="${count(k)}"></label>`).join('')}</div>
+    ${h.list.length ? `<div class="scroll"><table><thead><tr><th>${esc(t('Per year'))}</th><th class="num">${esc(t('Gives about'))}</th><th class="num">${esc(t('Grain'))}</th><th class="num">${esc(t('Hay'))}</th><th class="num">${esc(t('Manure'))}</th></tr></thead><tbody>${h.list.map((x) => `<tr><td>${x.icon} ${num(x.count, 0)} × ${esc(t(x.label))}</td><td class="num">${esc(gives(x))}</td><td class="num">${esc(kgText(x.count * x.grain))}</td><td class="num">${esc(kgText(x.count * x.hay))}</td><td class="num">${esc(kgText(x.count * x.manure))}</td></tr>`).join('')}</tbody></table></div>
+    ${h.grain ? `<p><label class="inline"><input type="checkbox" data-set="feedOwn"${p.settings.feedOwn ? ' checked' : ''}> ${esc(t('Feed them grain from my own fields'))}</label></p><p class="hint">${esc(p.settings.feedOwn ? t('{a} of your grain goes to the animals and is taken off the table above; they need {b}.', { a: kgText(a.supply.got.fed ?? 0), b: kgText(h.grain) }) : t('Now counted as bought feed. Growing it yourself takes about {m2} of grain.', { m2: areaText(feed) }))}</p>` : ''}
+    ${h.eggs ? `<p class="msg warn"><b aria-hidden="true">!</b> ${esc(t('RIVM advises everyone in the Netherlands not to eat eggs of hens kept at home, because of PFAS (since April 2025). Look for its present advice, and for that of your own country, before you count on these eggs.'))}</p>` : ''}
+    <p class="msg info"><b aria-hidden="true">i</b> ${esc(t('Do not feed kitchen scraps: in the EU that is forbidden for farm animals, also for a few hens at home, because of animal diseases. Vegetables straight from the garden are fine. Ask RVO (Netherlands) or Jordbruksverket (Sweden) whether you must register.'))}</p>` : ''}
+    <p class="hint">${esc(t('Cautious round numbers for hobby keeping. Grain alone is not complete feed. Losses, vet and housing are not counted.'))}</p></section>`;
+}
+/** Compost and manure: need against what the garden makes. */
+function compostCard({ balance: b }) {
+  const row = (label, need, own, unit) => `<tr><td>${esc(t(label))}</td><td class="num">${num(need, 0)} ${unit}</td><td class="num">${num(own, 0)} ${unit}</td><td class="num"><b>${num(Math.max(0, need - own), 0)} ${unit}</b></td></tr>`;
+  const from = [[T('garden waste'), b.fresh.garden], [T('grass'), b.fresh.lawn], [T('leaves and prunings'), b.fresh.leaves], [T('vegetable and fruit peelings'), b.fresh.kitchen], [T('manure'), b.fresh.manure]].filter(([, x]) => x >= 1);
+  return `<section class="card" id="compost"><h2>${esc(t('Compost and manure'))}</h2><div class="scroll"><table><thead><tr><th>${esc(t('Per year'))}</th><th class="num">${esc(t('Needed'))}</th><th class="num">${esc(t('Of your own'))}</th><th class="num">${esc(t('To buy'))}</th></tr></thead><tbody>${row(T('Ripe compost'), b.need.compost, b.own.compost, 'l')}${row(T('Organic fertiliser (pellets)'), b.need.pellets, b.own.pellets, 'kg')}${row(T('Stable manure for the fields'), b.need.manure, b.own.manure, 'kg')}</tbody></table></div>
+    ${b.heap ? `<p>${esc(t('The heap makes about {n} litres of ripe compost a year from', { n: num(b.made, 0) }))} ${from.map(([k, x]) => `${esc(t(k))} (${num(x, 0)} kg)`).join(', ')}.</p>` : `<p class="msg info"><b aria-hidden="true">i</b> ${esc(t('There is no compost heap on the plan. Draw one in the garden and it counts here.'))}</p>`}
+    <p class="hint">${esc(t('An estimate: about half of the weight is left after composting. Let manure compost for at least half a year and do not put it fresh on vegetables: it can carry bacteria that make you ill. The shopping list takes off what is your own.'))}</p></section>`;
+}
 const pct = (a, b) => (b > 0 ? (a / b) * 100 : 0);
 export default {
   id: 'self', title: 'Self-sufficiency',
   render(ctx) {
     const { project: p, a, ui } = ctx, { need, got } = a.supply, groups = (ui.groups ??= new Set(Object.keys(GROUPS)));
-    const covered = p.objects.some((o) => o.type === 'greenhouse' || o.type === 'tunnel'), r = selfSufficiency(p.settings, a.climate, { covered, groups: [...groups] }), room = beds(p).reduce((s, b) => s + area(b), 0);
+    const covered = p.objects.some((o) => o.type === 'greenhouse' || o.type === 'tunnel'), r = selfSufficiency(p.settings, a.climate, { covered, groups: [...groups], learned: a.learned }), room = beds(p).reduce((s, b) => s + area(b), 0);
     const tile = (label, value, sub) => `<div class="tile"><small>${esc(t(label))}</small><b>${value}</b><span class="muted">${sub}</span></div>`;
     return `<div class="page"><header class="pagehead"><h1>${esc(t('Self-sufficiency'))}</h1><p class="muted">${esc(t('How far this plan feeds your household in a full year, once the fruit bears.'))}</p></header>
       <div class="card formrow"><label>${esc(t('Adults'))} ${number('adults', p.settings.adults, { min: 0, max: 50, step: 1 })}</label><label>${esc(t('Children'))} ${number('children', p.settings.children, { min: 0, max: 50, step: 1 })}</label><span class="muted">${esc(t('counts as {n} eaters', { n: num(eaters(p.settings)) }))}</span></div>
       ${avoidCard(p, r)}
       <div class="tiles">${tile('Energy', `${num(pct(got.kcal, need.kcal), 0)} %`, `${num(got.kcal / 1000, 0)} / ${num(need.kcal / 1000, 0)} Mcal`)}${tile('Protein', `${num(pct(got.protein, need.protein), 0)} %`, `${num(got.protein, 0)} / ${num(need.protein, 0)} kg`)}${tile('Days of food', num(Math.min(365, (365 * got.kcal) / (need.kcal || 1)), 0), esc(t('of 365, by energy')))}</div>
       <section class="card"><h2>${esc(t('Per food group'))}</h2><div class="bars">${Object.entries(GROUPS).map(([k, g]) => { const f = pct(got.groups[k], need.groups[k]); if (r.gone.includes(k)) return `<div class="barrow"><span>${esc(t(g.label))}</span><span class="muted">${esc(t('You do not eat this.'))}</span></div>`; return `<div class="barrow"><span>${esc(t(g.label))}</span><span class="track" title="${esc(kgText(got.groups[k]))} / ${esc(kgText(need.groups[k]))}"><i class="ground" style="width:${Math.min(100, f)}%"></i></span><span class="num"><b>${num(f, 0)} %</b> <small>${num(got.groups[k], 0)} / ${esc(kgText(need.groups[k]))}</small></span></div>`; }).join('')}</div></section>
+      ${animalCard(p, a)}${compostCard(a)}
       <section class="card"><h2>${esc(t('How much land do you need?'))}</h2>
         <div class="formrow"><label>${esc(t('Share of your food (%)'))} ${number('share', p.settings.share, { min: 5, max: 100, step: 5 })}</label>${Object.entries(GROUPS).map(([k, g]) => `<label class="inline"><input type="checkbox" data-set="group" data-key="${k}"${groups.has(k) ? ' checked' : ''}> ${esc(t(g.label))}</label>`).join('')}</div>
         <p class="big">${esc(areaText(r.area))} <span class="muted">${esc(t('to plant; you have {n}. Add a third for paths, compost and headlands.', { n: areaText(room) }))}</span></p>
         <div class="scroll"><table><thead><tr><th>${esc(t('Crop'))}</th><th class="num">${esc(t('Harvest per year'))}</th><th class="num">${esc(t('Area'))}</th></tr></thead><tbody>${r.wishes.map((w) => `<tr><td>${dot(CROP.get(w.crop))}${esc(L(CROP.get(w.crop).name))}</td><td class="num">${esc(kgText(w.kg))}</td><td class="num">${esc(areaText(w.area))}</td></tr>`).join('')}</tbody></table></div>
         ${r.without.length ? `<p class="msg info"><b aria-hidden="true">i</b> ${esc(t('Not possible here, and no replacement'))}: ${r.without.map((c) => esc(L(CROP.get(c).name))).join(', ')}</p>` : ''}
         <div class="row">${button('useWishes', 'Use this as my wish list', { cls: 'primary' })}</div>
-        <p class="hint">${esc(t('Crops that do not ripen at your place are already replaced. Counted after a fifth of losses; of oil seeds only the pressed oil. Sources: average consumption in the Netherlands and Sweden and ordinary garden yields; in a bad year half is possible. Not included: milk, eggs and meat, salt, sugar and vitamin B12.'))}</p></section>
+        <p class="hint">${esc(t('Crops that do not ripen at your place are already replaced. Counted after a fifth of losses; of oil seeds only the pressed oil. Sources: average consumption in the Netherlands and Sweden and ordinary garden yields; in a bad year half is possible. Not included: salt, sugar and vitamin B12, and what animals give.'))}</p></section>
       <section class="card"><h2>${esc(t('Four fields in rotation'))}</h2><ol class="rotation"><li><b>${esc(t('Year 1: potatoes and cabbages'))}</b> ${esc(t('with manure or after clover; loosens the soil and suppresses weeds'))}</li><li><b>${esc(t('Year 2: grain'))}</b> ${esc(t('eats what is left; undersow clover in spring'))}</li><li><b>${esc(t('Year 3: peas, beans and clover'))}</b> ${esc(t('bring nitrogen for the year after'))}</li><li><b>${esc(t('Year 4: roots, onions and oil crops'))}</b> ${esc(t('then back to potatoes; so clubroot and eelworm stay away'))}</li></ol><p class="hint">${esc(t('“Fill the beds” keeps to these rest years by itself.'))}</p></section></div>`;
   },
   change: {
+    animal: (el, ctx) => {
+      const n = Math.round(Number(el.value)), kind = el.dataset.key;
+      if (!(n >= 0 && n <= 1000)) return;
+      ctx.store.commit((p) => { const x = p.animals.find((y) => y.kind === kind); if (!n) p.animals = p.animals.filter((y) => y.kind !== kind); else if (x) x.count = n; else p.animals.push({ id: newId('a'), kind, count: n }); });
+    },
+    feedOwn: (el, ctx) => ctx.store.commit((p) => { p.settings.feedOwn = el.checked; }),
     avoid: (el, ctx) => {
       const ids = el.value.startsWith('@') ? TOGETHER[el.value.slice(1)].crops : [el.value];
       if (!el.value) return;
@@ -53,8 +81,8 @@ export default {
     eatAgain: (el, ctx) => ctx.store.commit((p) => { p.settings.avoid = p.settings.avoid.filter((id) => id !== el.dataset.crop); }),
     useWishes: (el, ctx) => {
       const { project: p, a, ui } = ctx, covered = p.objects.some((o) => o.type === 'greenhouse' || o.type === 'tunnel');
-      const { wishes } = selfSufficiency(p.settings, a.climate, { covered, groups: [...ui.groups] });
-      ctx.store.commit((q) => { q.wishes = wishes.map(({ crop, area: m2 }) => ({ crop, area: m2 })); });
+      const { wishes } = selfSufficiency(p.settings, a.climate, { covered, groups: [...ui.groups], learned: a.learned });
+      ctx.store.commit((q) => { const sorts = new Map(q.wishes.map((w) => [w.crop, w.variety])); q.wishes = wishes.map(({ crop, area: m2 }) => ({ crop, area: m2, ...(sorts.get(crop) ? { variety: sorts.get(crop) } : {}) })); });
       ctx.ui.tab = 'wish'; ctx.store.selected = null; ctx.goto('garden');
       toast(t('This is your wish list now. Draw enough beds and fields and press “Fill the beds”.'));
     },

@@ -1,13 +1,14 @@
 // The shopping list: seed and plants for the plan minus the seed box, and materials from the areas.
 import { T } from '../core/text.js';
-import { CROP } from '../data/crops.js';
+import { CROP, modelOf } from '../data/crops.js';
 import { area, beds, envOf, COVERED } from '../core/model.js';
 import { seedNeed } from '../plan/schedule.js';
 
 /** Is the seed still good in the year of the plan? */
 export const seedState = (seed, year) => { const age = year - (seed.year ?? year), life = CROP.get(seed.crop).life; return age <= life - 1 ? 'good' : age <= life + 1 ? 'test' : 'old'; };
 
-export function shopping(project, plan) {
+/** balanceOf(need) says how much of the compost and manure comes from the own garden; only the rest is bought. */
+export function shopping(project, plan, balanceOf = null) {
   const year = project.year, seeds = new Map(), out = { seeds: [], materials: [] };
   for (const { p, s } of plan) {
     if (p.year !== year || project.done[`${p.id}.plant`] || project.done[`${p.id}.sow`]) continue;
@@ -25,17 +26,19 @@ export function shopping(project, plan) {
 
   const mat = (text, amount, unit, why) => { if (amount > 0) out.materials.push({ text, amount, unit, why }); };
   const small = beds(project).filter((b) => b.type !== 'field'), planted = plan.filter(({ p }) => p.year === year);
-  mat(T('Ripe compost'), Math.round(small.reduce((s, b) => s + area(b), 0) * 20), 'l', T('2 cm on every bed, each spring'));
-  const heavy = planted.filter(({ s }) => s.crop.feed >= 3 && !s.crop.rate).reduce((s, { p }) => s + p.w * p.h, 0);
-  mat(T('Organic fertiliser (pellets)'), +(heavy * 0.1).toFixed(1), 'kg', T('100 g/m² for the heavy feeders'));
-  const field = planted.filter(({ s }) => s.crop.rate && s.crop.feed >= 2).reduce((s, { p }) => s + p.w * p.h, 0);
-  mat(T('Stable manure for the fields'), Math.round(field * 2.5), 'kg', T('2.5 kg/m² in spring, or a clover ley the year before'));
+  const sum = (f) => planted.filter(f).reduce((s, { p }) => s + p.w * p.h, 0);
+  const need = { compost: small.reduce((s, b) => s + area(b), 0) * 20, pellets: sum(({ s }) => s.crop.feed >= 3 && !s.crop.rate) * 0.1, manure: sum(({ s }) => s.crop.rate && s.crop.feed >= 2) * 2.5 };
+  out.balance = balanceOf?.(need) ?? null;
+  const own = out.balance?.own ?? { compost: 0, pellets: 0, manure: 0 };
+  mat(T('Ripe compost'), Math.round(need.compost - own.compost), 'l', own.compost ? T('2 cm on every bed, each spring; your own compost is taken off') : T('2 cm on every bed, each spring'));
+  mat(T('Organic fertiliser (pellets)'), +(need.pellets - own.pellets).toFixed(1), 'kg', T('100 g/m² for the heavy feeders'));
+  mat(T('Stable manure for the fields'), Math.round(need.manure - own.manure), 'kg', T('2.5 kg/m² in spring, or a clover ley the year before'));
   const pots = planted.filter(({ s }) => s.method === 'indoor').reduce((s, { p, a }) => s + (seedNeed(p, CROP.get(p.crop), 'indoor').seeds ?? 0), 0);
   mat(T('Pots and module trays'), pots, 'pcs', T('for raising plants indoors'));
   mat(T('Seed and potting compost'), Math.ceil(pots * 0.3), 'l', T('0.3 l per plant'));
-  mat(T('Insect net'), Math.ceil(planted.filter(({ s }) => (s.crop.fam === 'brassica' && s.crop.kind !== 'oil' && s.crop.kind !== 'green') || s.crop.id === 'carrot' || s.crop.id === 'leek').reduce((s, { p }) => s + p.w * p.h * 1.6, 0)), 'm²', T('over cabbages, carrots and leeks'));
+  mat(T('Insect net'), Math.ceil(planted.filter(({ s }) => (s.crop.fam === 'brassica' && s.crop.kind !== 'oil' && s.crop.kind !== 'green') || ['carrot', 'leek'].includes(modelOf(s.crop))).reduce((s, { p }) => s + p.w * p.h * 1.6, 0)), 'm²', T('over cabbages, carrots and leeks'));
   mat(T('Fleece (17 g/m²)'), Math.ceil(planted.filter(({ p }) => p.cover === 'fleece').reduce((s, { p }) => s + p.w * p.h * 1.5, 0)), 'm²', T('over the early or tender crops'));
-  const stakes = planted.filter(({ p }) => ['tomato', 'tomato-cherry', 'cucumber', 'runner-bean', 'pea', 'sugar-pea'].includes(p.crop)).reduce((s, { p, s: q }) => s + Math.ceil((seedNeed(p, q.crop, 'bought').plants ?? 0) / (p.crop.includes('pea') ? 12 : 1)), 0);
+  const stakes = planted.filter(({ p }) => ['tomato', 'tomato-cherry', 'cucumber', 'runner-bean', 'pea', 'sugar-pea'].includes(modelOf(CROP.get(p.crop)))).reduce((s, { p, s: q }) => s + Math.ceil((seedNeed(p, q.crop, 'bought').plants ?? 0) / (modelOf(q.crop).includes('pea') ? 12 : 1)), 0);
   mat(T('Stakes or strings (2 m)'), stakes, 'pcs', T('for climbers and tomatoes'));
   mat(T('Drip hose for the greenhouse'), Math.ceil(small.filter((b) => COVERED.has(envOf(project, b))).reduce((s, b) => s + area(b) * 2.5, 0)), 'm', T('2.5 m per m² of bed'));
   return out;

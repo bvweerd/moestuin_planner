@@ -40,9 +40,23 @@ function ready(sum, from, need) {
   return lo;
 }
 
+const sorts = new WeakMap();
+/** The crop with the ripening time of one variety: `shift` days earlier (−) or later than usual. */
+export function sortOf(project, crop, variety) {
+  const name = variety?.trim().toLowerCase(), shift = name ? project.varieties?.find((v) => v.crop === crop.id && v.name.toLowerCase() === name)?.shift : 0;
+  if (!shift) return crop;
+  if (!sorts.has(crop)) sorts.set(crop, new Map());
+  const known = sorts.get(crop);
+  if (!known.has(shift)) {
+    const more = (d) => (d == null ? d : Math.max(15, d + shift));
+    known.set(shift, { ...crop, days: more(crop.days), tdays: more(crop.tdays), ...(crop.perennial ? { perennial: { ...crop.perennial, ripe: clamp(crop.perennial.ripe + shift, 100, 330) } } : {}) });
+  }
+  return known.get(shift);
+}
+
 export const methodsOf = (crop) => [...(crop.indoor ? ['indoor'] : []), ...(crop.direct ? ['direct'] : []), ...(crop.indoor || crop.sets ? ['bought'] : [])];
 export const defaultMethod = (crop) => (crop.indoor ? 'indoor' : crop.direct ? 'direct' : 'bought');
-const daysOf = (crop, method) => (method === 'direct' || crop.tdays == null ? crop.days : crop.tdays);
+export const daysOf = (crop, method) => (method === 'direct' || crop.tdays == null ? crop.days : crop.tdays);
 
 /** First day the crop may stand outside: warm enough, and past the frost it cannot stand. */
 function firstDay(crop, climate, env, method) {
@@ -62,7 +76,7 @@ function firstDay(crop, climate, env, method) {
 
 const needMemo = new Map();
 export function needOf(crop, method) {
-  const key = `${crop.id}/${daysOf(crop, method)}`;
+  const key = [crop.id, daysOf(crop, method), crop.base, crop.opt, crop.start, crop.frost, crop.gh, method === 'direct' ? crop.germ : ''].join('/');
   if (!needMemo.has(key)) {
     const env = crop.gh === 3 ? 'greenhouse' : 'open';
     const from = firstDay(crop, REFERENCE, env, method) ?? 135, sum = growth(crop, REFERENCE, env);

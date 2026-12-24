@@ -61,6 +61,16 @@ store when the surplus was kept as advised. It looks at two years, so that Janua
 `cookable()` keeps recipes whose main ingredient is there and orders them: complete, using up what goes off, fresh. A way of
 keeping counts only where it fits (`usable()`): nothing frozen in a salad, only fermented cabbage as sauerkraut.
 
+## What the user adds
+
+- **Own crops** (`project.crops`) take after one of the catalogue. `useOwnCrops()` puts those of the open garden in `CROP`; use
+  `modelOf(crop)` where code asks for a certain crop by id.
+- **Varieties** (`project.varieties`: crop, name, `shift` in days) are matched by the name on a planting or wish. `sortOf()` gives the
+  crop with those days, only for timing; `s.crop` stays the crop itself.
+- **Learning** (`analysis/learn.js`): weighed against expected in earlier years gives a factor per crop, `s.learned`.
+- **Animals, compost and manure**: `data/animals.js`, `analysis/balance.js`; the shopping list buys only the rest.
+- **Photos** (`ui/photos.js`) are in IndexedDB; the diary holds their ids. A saved file has them in `photos`.
+
 ## 3D view
 
 `output/scene.js` says, without the DOM, what stands where on a day: size, ripeness, colours, season, sun. The looks per crop are

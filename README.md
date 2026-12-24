@@ -11,15 +11,15 @@ crops, dates, diary and winter store. Runs in the browser, without an account; i
 | Screen | |
 |---|---|
 | **Garden** | Draw beds, fields, cold frame, greenhouse, polytunnel, trees, hedges and buildings in metres, over a map or photo if you like. Hours of sun per bed. Every bed has a number (B3, or F1–F14) that comes back in calendar, jobs and print. |
-| **Crops** | 95 crops judged for your place: grows well · only in a good summer · with fleece · greenhouse · not here. Dates, distances, neighbours, pests and storage per crop. |
+| **Crops** | 95 crops judged for your place: grows well · only in a good summer · with fleece · greenhouse · not here. Dates, distances, neighbours, pests and storage per crop. Add varieties with their own days to harvest, and crops of your own. |
 | **Calendar** | A line per planting: indoors, in the bed, harvest. Prints on A4. |
-| **To do** | What to do this week, what is late, how much to water. Ticking off moves the later dates. To your phone as `.ics`; an optional frost and rain forecast. |
-| **Diary** | Notes and weighed harvests against the expectation. |
+| **To do** | What to do this week, what is late, how much to water. Ticking off moves the later dates. Add jobs of your own, once or repeating. To your phone as `.ics`; an optional frost and rain forecast. |
+| **Diary** | Notes, photos, eggs and weighed harvests against the expectation. Next year's expectation learns from what you weighed. |
 | **Winter store** | What is left over after eating fresh, twelve ways to keep it, and what to eat first. |
 | **3D view** | Walk around your garden in 3D on any day: plants grow, ripen and are gone, trees blossom, snow falls. With the real sun and shade by the hour, and the year as a film. |
-| **Recipes** | 60 recipes that fit what is ripe and in store now, or in a month to come; what goes off first comes first. With the bed each crop stands in. |
+| **Recipes** | 60 recipes that fit what is ripe and in store now, or in a month to come; what goes off first comes first. With the bed each crop stands in, and room for your own recipes. |
 | **Shopping** | Seed, plants and materials, minus what is in the seed box. |
-| **Self-sufficiency** | How far the plan feeds your household (energy, protein, food groups) and how much land the rest takes, with grain, pulses and oil. *We do not eat this* leaves crops out, picks replacements and works the areas out again. |
+| **Self-sufficiency** | How far the plan feeds your household (energy, protein, food groups) and how much land the rest takes, with grain, pulses and oil. *We do not eat this* leaves crops out, picks replacements and works the areas out again. With animals (eggs, milk, meat, feed) and a balance of compost and manure. |
 
 One button fills the beds from a wish list, with rotation, season, sun, neighbours and greenhouse taken into account. What
 you change yourself stays. In autumn the next year starts with the same wishes in new places.

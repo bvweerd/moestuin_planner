@@ -1,5 +1,5 @@
 // The harvest: expected and weighed, what is eaten fresh, what to preserve and how, and what that means for the year.
-import { CROP } from '../data/crops.js';
+import { CROP, modelOf } from '../data/crops.js';
 import { METHODS } from '../data/preserve.js';
 import { GROUPS, OIL_KCAL } from '../data/needs.js';
 import { eaters, groupOf, needOf, LOSS } from '../plan/needs.js';
@@ -25,7 +25,7 @@ export function harvestPlan(project, plan) {
     r.weighed += j.kg ?? 0; rows.set(j.crop, r);
   }
   return [...rows.values()].map((r) => {
-    const c = r.crop, dry = c.kcal > 300, perWeek = dry ? 0 : (c.id.startsWith('potato') ? 1.5 : FRESH[c.kind]) * e;
+    const c = r.crop, dry = c.kcal > 300, perWeek = dry ? 0 : (modelOf(c).startsWith('potato') ? 1.5 : FRESH[c.kind]) * e;
     const weeks = (r.to - r.from) / 7, fresh = Math.min(r.expected, perWeek * weeks), surplus = r.expected - fresh;
     const keep = surplus >= Math.max(0.5, r.expected * 0.1) && c.keep.length ? c.keep : [];
     return { ...r, fresh, surplus, keep, stored: keepsFor(c, r.to), litres: keep.length ? surplus * METHODS[keep[0]].space : 0 };
@@ -41,20 +41,28 @@ export function fullYear(project, plan) {
   const kg = new Map();
   for (const { p, s } of plan) {
     if (p.year !== project.year && !s.crop.perennial) continue;
-    const y = s.crop.perennial ? (s.ripens ? s.crop.yield * p.w * p.h : 0) : expectedKg(p, s);
+    const y = s.crop.perennial ? (s.ripens ? s.crop.yield * p.w * p.h * (s.learned ?? 1) : 0) : expectedKg(p, s);
     if (y) kg.set(p.crop, (kg.get(p.crop) ?? 0) + y);
   }
   return [...kg].map(([id, expected]) => ({ crop: CROP.get(id), expected, weighed: 0 }));
 }
 
-/** Energy, protein and kg per food group against what the household eats in a year. After losses, and of oil seeds only the oil. */
-export function supply(project, rows) {
+/** Energy, protein and kg per food group against what the household eats in a year. After losses, and of oil
+ *  seeds only the oil. animals: what they give comes on top; fed from the own field, their grain is not on the table. */
+export function supply(project, rows, animals = null) {
   const need = needOf(project.settings), got = { kcal: 0, protein: 0, groups: Object.fromEntries(Object.keys(GROUPS).map((k) => [k, 0])) };
+  const grain = { kcal: 0, protein: 0 };
   for (const r of rows) {
     const kg = Math.max(r.expected, r.weighed) / LOSS, oil = r.crop.kind === 'oil';
     got.kcal += kg * 10 * (oil ? OIL_KCAL : r.crop.kcal); got.protein += oil ? 0 : (kg * r.crop.prot) / 100;
     const g = groupOf(r.crop);
     if (g) got.groups[g] += kg;
+    if (g === 'grain') { grain.kcal += kg * 10 * r.crop.kcal; grain.protein += (kg * r.crop.prot) / 100; }
+  }
+  if (animals?.list.length) {
+    const share = project.settings.feedOwn && got.groups.grain ? Math.min(1, animals.grain / got.groups.grain) : 0;
+    got.fed = share * got.groups.grain;
+    got.kcal += animals.kcal - share * grain.kcal; got.protein += animals.protein - share * grain.protein; got.groups.grain -= got.fed;
   }
   return { need, got };
 }
