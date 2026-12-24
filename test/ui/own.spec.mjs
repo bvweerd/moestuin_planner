@@ -7,13 +7,13 @@ test('own crop: in every list, on every screen, and never as markup', async ({ p
   await page.click('[data-act=ownCrop]'); await page.fill('dialog [name=name]', NAME); await page.selectOption('dialog [name=like]', 'bean');
   await expect(page.locator('dialog [name=days]')).toHaveAttribute('placeholder', /\d/);
   await page.fill('dialog [name=days]', '70'); await page.click('dialog [value=ok]');
-  const id = (await project(page)).crops[0].id;
+  await expect.poll(async () => (await project(page)).crops.length).toBe(1); const id = (await project(page)).crops[0].id;
   await page.evaluate((crop) => window.__app.store.commit((p) => { const b = p.objects.find((o) => o.type === 'bed'); p.plantings.push({ id: 'pz', crop, bed: b.id, year: p.year, x: 0, y: 0, w: 1, h: 1, pinned: true }); p.wishes.push({ crop, area: 3 }); p.journal.push({ id: 'jz', date: '2027-05-01', type: 'harvest', crop, kg: 2 }); p.pantry.push({ id: 'kz', crop, method: 'freeze', date: '2027-05-01', kg: 1, until: '2028-05-01' }); p.settings.avoid.push(crop); }), id);
   for (const v of ['garden', 'crops', 'calendar', 'tasks', 'diary', 'pantry', 'recipes', 'shop', 'self']) { await go(page, v); await expect(page.locator('#view img[src=x]')).toHaveCount(0); }
   await go(page, 'garden'); await page.click('#tab-wish'); await expect(page.locator('.wishes')).toContainText(NAME);
   await go(page, 'crops'); await page.click(`.croprow[data-crop=${id}]`); await page.click('dialog [value=editCrop]'); await page.click('dialog [value=delete]');
-  await expect(page.locator('#toast')).toContainText('still in the plan'); expect((await project(page)).crops).toHaveLength(1);
-  await page.reload(); await page.locator('#view > *').first().waitFor(); expect((await project(page)).plantings.some((x) => x.id === 'pz')).toBe(true);
+  await expect(page.locator('#toast')).toContainText('still in the plan'); await expect.poll(async () => (await project(page)).crops).toHaveLength(1);
+  await page.reload(); await page.locator('#view > *').first().waitFor(); await expect.poll(async () => (await project(page)).plantings.some((x) => x.id === 'pz')).toBe(true);
 });
 test('variety with its own days: from the crop page and from the planting', async ({ page }) => {
   await start(page); await go(page, 'crops'); await page.click('.croprow[data-crop=carrot]');
@@ -25,7 +25,7 @@ test('variety with its own days: from the crop page and from the planting', asyn
   await page.fill('[data-set="o.variety"]', 'Late one'); await page.press('[data-set="o.variety"]', 'Tab');
   const days = page.locator('[data-set="o.days"]'); await days.fill(String(Number(await days.inputValue()) + 12)); await days.press('Tab');
   await expect.poll(harvest).toBeGreaterThan(before);
-  expect((await project(page)).varieties.map((v) => v.shift).at(-1)).toBe(12);
+  await expect.poll(async () => (await project(page)).varieties.map((v) => v.shift).at(-1)).toBe(12);
 });
 test('own job: repeat, tick off, change, delete', async ({ page }) => {
   await start(page); await go(page, 'tasks'); await page.click('[data-act=ownJob]');
@@ -42,7 +42,7 @@ test('own recipe: write, cook, change', async ({ page }) => {
   await page.locator('.recipe', { hasText: 'Courgette of the house' }).click();
   await expect(page.locator('dialog[open]')).toContainText('300 g'); await expect(page.locator('dialog .ingredients').last().locator('li')).toHaveCount(2);
   await page.click('dialog [value=edit]'); await expect(page.locator('dialog [name=how]')).toHaveValue('Mix.\nFry.'); await page.click('dialog [value=delete]');
-  expect((await project(page)).recipes).toEqual([]);
+  await expect.poll(async () => (await project(page)).recipes).toEqual([]);
 });
 test('photo in the diary: kept over a reload, goes along in the file and comes back', async ({ page }) => {
   await start(page); await go(page, 'diary'); await page.click('[data-type=note]');
@@ -70,5 +70,5 @@ test('learned from earlier years, and off again', async ({ page }) => {
   await start(page);
   await page.evaluate(() => window.__app.store.commit((p) => { const b = p.objects.find((o) => o.type === 'bed'); p.plantings.push({ id: 'old', crop: 'carrot', bed: b.id, year: p.year - 1, x: 0, y: 0, w: 1, h: 1 }); p.journal.push({ id: 'j', date: `${p.year - 1}-09-01`, type: 'harvest', crop: 'carrot', kg: 1 }); }));
   await go(page, 'diary'); await expect(page.locator('#view')).toContainText('Learned from your harvest'); await page.uncheck('[data-set=learn]');
-  expect((await project(page)).settings.learn).toBe(false);
+  await expect.poll(async () => (await project(page)).settings.learn).toBe(false);
 });

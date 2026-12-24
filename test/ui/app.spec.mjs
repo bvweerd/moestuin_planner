@@ -19,11 +19,11 @@ test('draw a bed, fill it, move a crop, undo and redo', async ({ page }) => {
 
   await page.locator('#canvas').focus();
   await page.keyboard.press('Control+z');
-  expect((await project(page)).plantings[0].y).toBe(p.plantings[0].y);
+  await expect.poll(async () => (await project(page)).plantings[0].y).toBe(p.plantings[0].y);
   await page.keyboard.press('Control+y');
-  expect((await project(page)).plantings[0].y).toBe(moved.plantings[0].y);
+  await expect.poll(async () => (await project(page)).plantings[0].y).toBe(moved.plantings[0].y);
   await page.keyboard.press('Delete');
-  expect((await project(page)).plantings).toHaveLength(0);
+  await expect.poll(async () => (await project(page)).plantings).toHaveLength(0);
 });
 test('move, resize and turn a bed; the greenhouse takes its beds along', async ({ page }) => {
   await start(page, { template: 'greenhouse' });
@@ -79,9 +79,9 @@ test('tick off a job: the harvest moves and the tick stays', async ({ page }) =>
   const box = page.locator('.tasks [data-set=done]').first(), key = await box.getAttribute('data-key');
   await box.click();
   await expect.poll(async () => (await project(page)).done[key]).toBeTruthy();
-  expect((await project(page)).done[key]).toBe('2027-05-12');
+  await expect.poll(async () => (await project(page)).done[key]).toBe('2027-05-12');
   await page.reload();
-  expect((await project(page)).done[key]).toBe('2027-05-12');
+  await expect.poll(async () => (await project(page)).done[key]).toBe('2027-05-12');
   const file = page.waitForEvent('download');
   await page.click('[data-act=ics]');
   expect(fs.readFileSync(await (await file).path(), 'utf8')).toContain('BEGIN:VEVENT');
@@ -155,7 +155,7 @@ test('save, open and share', async ({ page, context }) => {
   await page.locator('#fileOpen').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('{"no":1}') });
   await expect(page.locator('#toast')).toContainText('not a garden plan');
   await page.locator('#fileOpen').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(saved)) });
-  expect((await project(page)).name).toBe('Proef & tuin');
+  await expect.poll(async () => (await project(page)).name).toBe('Proef & tuin');
   await page.goto('about:blank'); await page.goto(link);
   await page.locator('#canvas .planting').first().waitFor();
   const shared = await project(page);
@@ -182,7 +182,7 @@ test('a picture underneath', async ({ page }) => {
   await start(page, { template: 'empty' });
   await page.locator('#filePicture').setInputFiles('app/icons/icon-512.png');
   await expect(page.locator('#canvas image')).toHaveCount(1);
-  expect((await project(page)).background.src).toMatch(/^data:image\//);
+  await expect.poll(async () => (await project(page)).background.src).toMatch(/^data:image\//);
 });
 test('forecast: only when asked, only the position of the station', async ({ page }) => {
   page.allow = ['api.open-meteo.com'];
@@ -235,7 +235,7 @@ test('recipes: from the store, cooked and taken out', async ({ page }) => {
   await page.selectOption('[data-set=cookMonth]', '8');
   await expect(page.locator('#view')).toContainText('Ratatouille');
   await page.selectOption('[data-set=diet]', 'vegan');
-  expect((await project(page)).settings.diet).toBe('vegan');
+  await expect.poll(async () => (await project(page)).settings.diet).toBe('vegan');
 });
 test('recipes, winter store and diary say in which bed', async ({ page }) => {
   await start(page, { template: 'greenhouse' });
@@ -298,7 +298,7 @@ test('we do not eat this: beans leave the wish list, peas come instead, and can 
   const p = await project(page);
   expect(p.wishes.some((w) => /bean/.test(w.crop))).toBe(false);
   await page.click('[data-act=useWishes]'); await page.click('[data-act=suggest]');
-  expect((await project(page)).plantings.some((q) => /bean/.test(q.crop))).toBe(false);
+  await expect.poll(async () => (await project(page)).plantings.some((q) => /bean/.test(q.crop))).toBe(false);
   await go(page, 'recipes'); await expect(page.locator('#view')).toContainText('With an allergy');
   await go(page, 'self'); await page.locator('[data-act=eatAgain]').first().click();
   await expect(page.locator('.chips li')).toHaveCount(3);
@@ -313,7 +313,7 @@ test('on a phone: draw from the tools, the panel opens and closes, every screen 
   await page.setViewportSize({ width: 390, height: 800 }); await start(page, { template: 'empty' });
   await expect(page.locator('.sidebody')).toBeHidden(); await expect(page.locator('.tools')).toBeHidden();
   await page.click('[data-act=toolsOpen]'); await page.click('[data-tool=bed]'); await expect(page.locator('.tools')).toBeHidden(); await expect(page.locator('.drawhint')).toContainText('Bed');
-  await drag(page, [3, 3], [4.2, 6]); expect((await project(page)).objects).toHaveLength(1);
+  await drag(page, [3, 3], [4.2, 6]); await expect.poll(async () => (await project(page)).objects).toHaveLength(1);
   await expect(page.locator('#tab-sel')).toHaveText('Bed B1'); await expect(page.locator('.drawhint')).toBeEmpty();
   await page.click('#tab-sel'); await expect(page.locator('.sidebody')).toBeVisible(); await page.click('.grip'); await expect(page.locator('.sidebody')).toBeHidden();
   await go(page, 'self'); await expect(page.locator('h1')).toHaveText('Self-sufficiency'); await expect(page.locator('#more')).toBeHidden();
@@ -331,10 +331,10 @@ test('a bed dragged out of the tools lines up with the one beside it; the bar at
   expect(b.y).toBe(a.y); // lined up, middle with middle
   await expect(page.locator('.guides')).toHaveCount(0);
   const bar = page.locator('.actbar'); await expect(bar).toBeVisible();
-  await bar.getByRole('button', { name: 'Quarter turn' }).click(); expect((await project(page)).objects[1].rot).toBe(90);
-  await bar.getByRole('button', { name: 'Duplicate' }).click(); expect((await project(page)).objects).toHaveLength(3);
-  await bar.getByRole('button', { name: 'Delete' }).click(); expect((await project(page)).objects).toHaveLength(2);
-  await page.locator('#toast button').click(); expect((await project(page)).objects).toHaveLength(3);
+  await bar.getByRole('button', { name: 'Quarter turn' }).click(); await expect.poll(async () => (await project(page)).objects[1].rot).toBe(90);
+  await bar.getByRole('button', { name: 'Duplicate' }).click(); await expect.poll(async () => (await project(page)).objects).toHaveLength(3);
+  await bar.getByRole('button', { name: 'Delete' }).click(); await expect.poll(async () => (await project(page)).objects).toHaveLength(2);
+  await page.locator('#toast button').click(); await expect.poll(async () => (await project(page)).objects).toHaveLength(3);
   // nothing selected: no bar
   await page.locator('#canvas').focus(); await page.keyboard.press('Escape'); await expect(bar).toBeHidden();
 });

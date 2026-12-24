@@ -183,4 +183,7 @@ dialog { border: 1px solid var(--line); border-radius: 18px; background: var(--s
 /* a new garden on a phone: the name on a line of its own, the two numbers beside each other */
 @media (max-width: 640px) { .formgrid.people { grid-template-columns: 1fr 1fr; } .formgrid.people > label:has([name=name]) { grid-column: 1 / -1; } }
 /* a list or button with long words, or a wide font, gives way: it never makes a page wider than the phone */
-@media (max-width: 640px) { .page :is(select, input) { max-width: 100%; min-width: 0; } .page .row, .page .filters > label { min-width: 0; max-width: 100%; } .page .btn { max-width: 100%; white-space: normal; } }
+@media (max-width: 640px) {
+  .page :is(select, input) { max-width: 100%; min-width: 0; } .page .row, .page .filters > label { min-width: 0; max-width: 100%; } .page .btn { max-width: 100%; white-space: normal; }
+  .croprow { grid-template-columns: minmax(0, 1fr) fit-content(55%); } .croprow .yearbar { min-width: 0; } .cname { min-width: 0; overflow-wrap: anywhere; hyphens: auto; } .croprow .pill { white-space: normal; text-align: center; }
+}
