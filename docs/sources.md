@@ -34,7 +34,11 @@ colony in Germany and Sweden, 11 kg in Britain, here 15; about half of the weigh
 ([Imperial College](https://imperial.ac.uk/media/imperial-college/research-centres-and-groups/environmental-and-water-resource-engineering/ecwm/phase-1/Summary.PDF)).
 The ban on feeding kitchen scraps is article 11(1)(b) of [Regulation (EC) 1069/2009](https://www.legislation.gov.uk/eur/2009/1069/article/11/data.html).
 Eggs of hens kept at home: [RIVM, 15 April 2025](https://www.rivm.nl/nieuws/rivm-adviseert-geen-particuliere-eieren-meer-te-eten),
-not to eat them in the Netherlands because of PFAS. Do not take the warning out while that advice stands.
+not to eat them in the Netherlands because of PFAS. Sweden: no advice of
+Livsmedelsverket for people with their own hens was found (searched 2026-12-24). [Naturvårdsverket, 27 February 2025](https://www.naturvardsverket.se/49323e/contentassets/c719b2f79a23403ba488c136f68f8685/kunskap-om-pfas-i-livsmedel-och-miljo.pdf):
+PFAS in the eggs of 19 of 20 hobby flocks, above the food limit in half of them; 10 of 13 in the city region, none of the three near a
+polluted site and none of the three in the countryside. Registration of all poultry in Sweden: [Livsmedelsverket](https://kontrollwiki.livsmedelsverket.se/artikel/print/pdf/869).
+ Do not take the warning out while that advice stands.
 
 ## Preserving (`preserve.js`)
 
