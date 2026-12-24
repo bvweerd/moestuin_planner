@@ -182,3 +182,5 @@ dialog { border: 1px solid var(--line); border-radius: 18px; background: var(--s
 #cloud[data-state=saved] { border-color: var(--accent); } #cloud[data-state=offline], #cloud[data-state=conflict], #cloud[data-state=gone], #cloud[data-state=readonly] { background: var(--warn-bg); color: var(--warn); }
 /* a new garden on a phone: the name on a line of its own, the two numbers beside each other */
 @media (max-width: 640px) { .formgrid.people { grid-template-columns: 1fr 1fr; } .formgrid.people > label:has([name=name]) { grid-column: 1 / -1; } }
+/* a list or button with long words, or a wide font, gives way: it never makes a page wider than the phone */
+@media (max-width: 640px) { .page :is(select, input) { max-width: 100%; min-width: 0; } .page .row, .page .filters > label { min-width: 0; max-width: 100%; } .page .btn { max-width: 100%; white-space: normal; } }

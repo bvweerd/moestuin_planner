@@ -1,6 +1,7 @@
 import net from 'node:net';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
+import path from 'node:path';
 import { test as base, expect } from '@playwright/test';
 
 const PASS = 'Test-geheim-123', SITE = `http://127.0.0.1:813${process.env.TEST_PARALLEL_INDEX}`, DAV = `${SITE}/remote.php/dav/files`;
@@ -41,7 +42,7 @@ test('a new garden becomes a file, follows changes and its name, and opens on an
   const a = await device('anna', { fresh: true }); await a.rename('My garden'); await a.state('saved');
   await expect.poll(async () => (await garden())?.name).toBe('My garden');
   await a.change("p.wishes.push({ crop: 'leek', area: 7 })"); await a.state('saved');
-  await expect.poll(async () => (await garden()).wishes.some((w) => w.crop === 'leek' && w.area === 7)).toBe(true);
+  await expect.poll(async () => (await garden())?.wishes.some((w) => w.crop === 'leek' && w.area === 7)).toBe(true);
   await a.app.locator('[data-act=threeD]').click(); await expect(a.app.locator('#canvas3d')).toBeVisible(); // the import map works
 
   const b = await device(); // no welcome dialog: the garden is there
@@ -74,7 +75,7 @@ test('photos are files; a shared folder brings both to somebody else', async ({ 
   await expect.poll(() => b.app.locator('.photos img').evaluate((i) => i.complete && i.naturalWidth)).toBeGreaterThan(100);
   await b.app.locator('#gardens').click(); await expect(b.app.locator('dialog[open]')).toContainText('from Anna'); await b.page.keyboard.press('Escape');
   await b.change("p.wishes.push({ crop: 'kale', area: 3 })"); await b.state('saved');
-  await expect.poll(async () => (await garden()).wishes.some((w) => w.crop === 'kale' && w.area === 3)).toBe(true);
+  await expect.poll(async () => (await garden())?.wishes.some((w) => w.crop === 'kale' && w.area === 3)).toBe(true);
 });
 test('a garden that may only be read stays as it is', async ({ device }) => {
   const a = await device('anna', { fresh: true }); await a.rename('My garden'); await a.state('saved'); await expect.poll(async () => (await garden())?.name).toBe('My garden');
@@ -89,7 +90,7 @@ test('moved in Files: goes on there; deleted: not made again by itself', async (
   const a = await device('anna', { fresh: true }); await a.rename('My garden'); await a.state('saved'); await expect.poll(async () => (await garden())?.name).toBe('My garden');
   await dav('anna', 'MKCOL', 'Elsewhere'); expect((await dav('anna', 'MOVE', FILE, { headers: { Destination: `${DAV}/${encodeURIComponent(uid('anna'))}/Elsewhere/G.moestuin.json` } })).status).toBe(201);
   await a.change("p.wishes.push({ crop: 'kale', area: 3 })"); await a.state('saved');
-  await expect.poll(async () => (await garden('anna', 'Elsewhere/G.moestuin.json')).wishes.some((w) => w.crop === 'kale' && w.area === 3)).toBe(true);
+  await expect.poll(async () => (await garden('anna', 'Elsewhere/G.moestuin.json'))?.wishes.some((w) => w.crop === 'kale' && w.area === 3)).toBe(true);
   expect(await garden()).toBe(null);
   await dav('anna', 'DELETE', 'Elsewhere/G.moestuin.json'); await a.look(); await a.state('gone');
   await a.change("p.wishes.push({ crop: 'leek', area: 3 })"); await a.state('gone'); expect(await garden()).toBe(null);
@@ -159,7 +160,7 @@ test('the week list comes by mail, on request and on the chosen day', async ({ d
     await expect.poll(() => mails.length).toBe(1); expect(mails[0]).toMatch(/^To: .*anna@example\.test/m); expect(plain(mails[0])).toContain('Mend the fence, please'); expect(plain(mails[0])).toContain('My garden');
     // a time zone in which it is about noon now, so that the test does not depend on the hour
     const shift = 12 - new Date().getUTCHours(), zone = shift === 0 ? 'UTC' : `Etc/GMT${shift > 0 ? '-' : '+'}${Math.abs(shift)}`, there = new Date(Date.now() + shift * 36e5).getUTCDay();
-    const dir = process.env.NEXTCLOUD_DIR ?? '.cache/nextcloud', occ = async (...x) => (await promisify(execFile)('php', [`${dir}/nextcloud/occ`, ...x], { env: { ...process.env, NEXTCLOUD_CONFIG_DIR: `${dir}/config${n}` }, encoding: 'utf8' })).stdout; // not the synchronous one: the mailbox is in this process
+    const dir = path.resolve(process.env.NEXTCLOUD_DIR ?? '.cache/nextcloud'), occ = async (...x) => (await promisify(execFile)('php', [`${dir}/nextcloud/occ`, ...x], { env: { ...process.env, NEXTCLOUD_CONFIG_DIR: `${dir}/config${n}` }, encoding: 'utf8' })).stdout; // not the synchronous one: the mailbox is in this process
     await occ('user:setting', uid('anna'), 'core', 'timezone', zone);
     await a.open(); await a.app.locator('dialog [name=mail]').selectOption(String(there)); await a.app.locator('dialog [value=ok]').click(); await a.sync();
     const job = JSON.parse(await occ('background-job:list', '-c', 'OCA\\Moestuin\\BackgroundJob\\WeekMail', '--output=json'))[0].id, run = () => occ('background-job:execute', String(job), '--force-execute');
@@ -180,7 +181,7 @@ test('the Nextcloud app of a phone opens a plan by tapping it, makes a new one, 
   const phone = async (url) => { const p = await context.newPage(); p.on('pageerror', (e) => bad.push(e.stack)); p.on('console', (m) => { if (m.type() === 'error' && !m.location().url.endsWith('favicon.ico')) bad.push(m.text()); }); await p.goto(url); await p.waitForFunction(() => window.__loaded); return p; };
   const page = await phone((await ocs('POST', '/open', { path: '/Moestuin/My garden.moestuin.json' })).url), name = page.locator('#name'), state = (s) => expect(page.locator('#cloud')).toHaveAttribute('data-state', s);
   await expect(name).toHaveValue('My garden'); await state('saved');
-  await page.evaluate(() => { window.__app.store.commit((p) => { p.garden.w = 17; }); }); await expect.poll(async () => (await garden()).garden.w).toBe(17); await state('saved');
+  await page.evaluate(() => { window.__app.store.commit((p) => { p.garden.w = 17; }); }); await expect.poll(async () => (await garden())?.garden.w).toBe(17); await state('saved');
   await page.reload(); await expect(name).toHaveValue('My garden'); // the key holds for more than one time
   await name.fill('Other name'); await name.press('Tab'); await expect.poll(async () => (await dav('anna', 'GET', 'Moestuin/Other%20name.moestuin.json')).status).toBe(200);
   const fresh = await phone((await ocs('POST', '/create', { path: '/Moestuin/From the phone.moestuin.json', editorId: 'moestuin', creatorId: 'moestuin' })).url);

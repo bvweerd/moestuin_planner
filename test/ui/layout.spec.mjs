@@ -46,3 +46,8 @@ test('crop page', async ({ page }) => {
     await page.keyboard.press('Escape');
   }
 });
+test('a narrow phone with a wide font: no page is wider than the screen', async ({ page }) => {
+  await page.setViewportSize({ width: 340, height: 720 }); await start(page, { lang: 'sv', station: 'se-umea', template: 'homestead' });
+  await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
+  for (const v of VIEWS) { await go(page, v); await fits(page, v); }
+});
