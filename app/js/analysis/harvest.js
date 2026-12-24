@@ -14,13 +14,14 @@ export function harvestPlan(project, plan) {
   const rows = new Map(), e = eaters(project.settings), year = project.year;
   for (const { p, s } of plan) {
     if (s.harvest == null || s.crop.yield === 0 || yearOf(s.harvest) !== year) continue;
-    const r = rows.get(p.crop) ?? { crop: s.crop, expected: 0, from: Infinity, to: 0, weighed: 0 };
+    const r = rows.get(p.crop) ?? { crop: s.crop, expected: 0, from: Infinity, to: 0, weighed: 0, spots: [] };
     r.expected += expectedKg(p, s, year); r.from = Math.min(r.from, s.harvest); r.to = Math.max(r.to, s.end);
+    r.spots.push({ id: p.id, bed: p.bed, from: s.harvest, to: s.end });
     rows.set(p.crop, r);
   }
   for (const j of project.journal) {
     if (j.type !== 'harvest' || !j.crop || !j.date.startsWith(String(year))) continue;
-    const day = fromIso(j.date), r = rows.get(j.crop) ?? { crop: CROP.get(j.crop), expected: 0, from: day, to: day, weighed: 0 };
+    const day = fromIso(j.date), r = rows.get(j.crop) ?? { crop: CROP.get(j.crop), expected: 0, from: day, to: day, weighed: 0, spots: [] };
     r.weighed += j.kg ?? 0; rows.set(j.crop, r);
   }
   return [...rows.values()].map((r) => {
@@ -30,6 +31,8 @@ export function harvestPlan(project, plan) {
     return { ...r, fresh, surplus, keep, stored: keepsFor(c, r.to), litres: keep.length ? surplus * METHODS[keep[0]].space : 0 };
   }).sort((a, b) => a.from - b.from);
 }
+/** Where a crop of the harvest plan is ripe on a day: the plantings, with their bed. */
+export const ripeSpots = (row, day) => row.spots.filter((x) => x.from <= day && x.to >= day);
 const keepsFor = (crop, day) => (crop.keep.length ? day + Math.round(METHODS[crop.keep[0]].months * 30.4) : null);
 export const bestBefore = (method, day) => toIso(day + Math.round(METHODS[method].months * 30.4));
 
@@ -67,6 +70,7 @@ export function pantryState(project, day) {
 export function winterMenu(rows, year) {
   return Array.from({ length: 12 }, (_, i) => {
     const a = dayOf(year, 1) + Math.round((i + 6) * 30.4), b = a + 29;
-    return { day: a, fresh: rows.filter((r) => r.from <= b && r.to >= a).map((r) => r.crop), stored: rows.filter((r) => r.keep.length && r.to < b && r.stored >= a && !(r.to >= a)).map((r) => r.crop) };
+    const ripe = rows.filter((r) => r.from <= b && r.to >= a);
+    return { day: a, fresh: ripe.map((r) => r.crop), spots: new Map(ripe.map((r) => [r.crop, r.spots.filter((x) => x.from <= b && x.to >= a)])), stored: rows.filter((r) => r.keep.length && r.to < b && r.stored >= a && !(r.to >= a)).map((r) => r.crop) };
   });
 }

@@ -5,7 +5,7 @@ import { METHODS } from '../data/preserve.js';
 import { today, toIso, weekOf, yearOf, dayOf, monthOf } from '../core/dates.js';
 import { calendar } from '../output/ics.js';
 import { t, L, num, weekday, dayText, monthName } from './i18n.js';
-import { esc, dot, download, button, toast, bedName } from './dom.js';
+import { esc, dot, download, button, toast, bedName, bedCodes } from './dom.js';
 
 const ICON = { sow: '🌱', prick: '🪴', harden: '🌤️', plant: '🌿', direct: '🌾', thin: '✂️', feed: '💩', care: '🔧', protect: '🧣', chit: '🥔', harvest: '🧺', clear: '🍂', chore: '🧹', renew: '♻️' };
 export const taskTitle = (x) => (x.chore ? L(x.chore.title) : `${t(x.text)}: ${L(x.crop.name)}${x.p.variety ? ` (${x.p.variety})` : ''}`);
@@ -55,9 +55,8 @@ export default {
     doneDate: (el, ctx) => { if (el.value) ctx.store.commit((p) => { p.done[el.dataset.key] = el.value; }); },
   },
   click: {
-    show: (el, ctx) => { ctx.ui.tab = 'sel'; ctx.store.selected = el.dataset.id; ctx.goto('garden'); },
     ics: (el, ctx) => {
-      const items = ctx.a.tasks.filter((x) => x.done == null && x.day >= today() - 7).map((x) => ({ key: x.key, day: x.day, title: taskTitle(x), text: taskNote(x) }));
+      const items = ctx.a.tasks.filter((x) => x.done == null && x.day >= today() - 7).map((x) => ({ key: x.key, day: x.day, title: x.p ? `${taskTitle(x)} · ${bedName(ctx.project, x.p.bed)}` : taskTitle(x), text: taskNote(x) }));
       download('moestuin.ics', calendar(items, ctx.project.name || t('Kitchen garden')), 'text/calendar');
       toast(t('{n} jobs saved. Open the file to put them in your calendar.', { n: items.length }));
     },
@@ -67,11 +66,12 @@ export default {
     refreshWeather: (el, ctx) => ctx.loadWeather(true),
   },
 };
+const byCrop = (list) => { const m = new Map(); for (const x of list) m.set(x.s.crop, [...(m.get(x.s.crop) ?? []), x]); return m; };
 function weatherHtml(ctx) {
   const { project: p, weather: w, a } = ctx;
   if (!p.settings.weather) return '';
   if (!w) return `<div class="card muted">${esc(ctx.weatherError ? t('The forecast cannot be reached now.') : t('Loading the forecast…'))}</div>`;
-  const cold = w.days.filter((d) => d.min <= 2), tender = [...new Set(a.plan.filter(({ s }) => s.crop.frost === 'tender' && ['open', 'raised'].includes(s.env) && s.from <= today() + 7 && s.to >= today()).map(({ s }) => L(s.crop.name)))];
+  const cold = w.days.filter((d) => d.min <= 2), tender = [...byCrop(a.plan.filter(({ s }) => s.crop.frost === 'tender' && ['open', 'raised'].includes(s.env) && s.from <= today() + 7 && s.to >= today()))].map(([c, xs]) => `${L(c.name)} (${bedCodes(p, xs.map((x) => x.p), 9)})`);
   return `<div class="card weather">${cold.length && tender.length ? `<p class="msg error"><b aria-hidden="true">!</b> ${esc(t('Frost risk on {day} ({min} °C). Cover: {crops}.', { day: weekday(cold[0].day), min: num(cold[0].min), crops: tender.join(', ') }))}</p>` : ''}
     <div class="days">${w.days.map((d) => `<div class="${d.min <= 0 ? 'frost' : ''}"><small>${esc(weekday(d.day))}</small><b>${num(d.max, 0)}°</b> <span>${num(d.min, 0)}°</span><small>${num(d.rain, 0)} mm</small></div>`).join('')}</div>
     <p class="hint">${esc(t('Forecast for {place}', { place: a.climate.station.name }))} · <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a> (CC BY 4.0) <button type="button" class="link" data-act="settings">${esc(t('Turn off'))}</button></p></div>`;

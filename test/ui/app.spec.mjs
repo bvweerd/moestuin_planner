@@ -236,6 +236,21 @@ test('recipes: from the store, cooked and taken out', async ({ page }) => {
   await page.selectOption('[data-set=diet]', 'vegan');
   expect((await project(page)).settings.diet).toBe('vegan');
 });
+test('recipes, winter store and diary say in which bed', async ({ page }) => {
+  await start(page, { template: 'greenhouse' });
+  await go(page, 'recipes'); await page.selectOption('[data-set=cookMonth]', '8');
+  await expect(page.locator('.recipe small').filter({ hasText: /^[BFC]\d/ }).first()).toBeVisible();
+  await page.locator('.recipe').filter({ has: page.locator('small', { hasText: /^[BFC]\d/ }) }).first().click();
+  const link = page.locator('dialog [data-act=show]').first(), id = await link.getAttribute('data-id'), code = await link.textContent();
+  await link.click();
+  await expect(page.locator('dialog[open]')).toHaveCount(0); await expect(page.locator('#canvas .plot')).toBeVisible();
+  expect(await page.evaluate(() => window.__app.store.selected)).toBe(id);
+  const p = await project(page), bed = p.objects.find((o) => o.id === p.plantings.find((x) => x.id === id).bed);
+  expect(bed.code).toBe(code);
+  await go(page, 'pantry'); await expect(page.locator('.keep [data-act=show]').first()).toHaveText(/^[BFC]\d/);
+  await go(page, 'diary'); await page.selectOption('.logform [name=crop]', 'tomato'); await page.selectOption('.logform [name=bed]', bed.id); await page.fill('.logform [name=kg]', '1'); await page.click('.logform .primary');
+  await expect(page.locator('.log [data-act=show]')).toHaveText(code);
+});
 test('Enter in a dialog saves instead of cancelling', async ({ page }) => {
   await start(page);
   await go(page, 'pantry');

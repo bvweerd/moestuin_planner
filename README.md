@@ -17,7 +17,7 @@ crops, dates, diary and winter store. Runs in the browser, without an account; i
 | **Diary** | Notes and weighed harvests against the expectation. |
 | **Winter store** | What is left over after eating fresh, twelve ways to keep it, and what to eat first. |
 | **3D view** | Walk around your garden in 3D on any day: plants grow, ripen and are gone, trees blossom, snow falls. With the real sun and shade by the hour, and the year as a film. |
-| **Recipes** | 60 recipes that fit what is ripe and in store now, or in a month to come; what goes off first comes first. |
+| **Recipes** | 60 recipes that fit what is ripe and in store now, or in a month to come; what goes off first comes first. With the bed each crop stands in. |
 | **Shopping** | Seed, plants and materials, minus what is in the seed box. |
 | **Self-sufficiency** | How far the plan feeds your household (energy, protein, food groups) and how much land the rest takes, with grain, pulses and oil. *We do not eat this* leaves crops out, picks replacements and works the areas out again. |
 

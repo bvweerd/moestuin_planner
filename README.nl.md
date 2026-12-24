@@ -16,6 +16,7 @@ app werkt in de browser, zonder account, in het Nederlands, Engels en Zweeds.
 6. **Weeg de oogst** in het logboek en zet weg wat over is in de *Wintervoorraad*: die zegt hoe, en wat je het eerst moet
    opeten.
 7. Kijk bij **Recepten** wat je kunt koken met wat nu rijp is en wat in de voorraad ligt. Wat het eerst op moet, staat vooraan.
+   Achter elk vers gewas staat het bed (B3, F1); klik erop en je ziet het in de tuin.
 8. Ga in de herfst met **›** naar het volgende jaar: dezelfde wensen, andere bedden.
 
 Begin je midden in het seizoen, dan plant de app vanaf vandaag: koop plantjes waar het voor zaaien te laat is.

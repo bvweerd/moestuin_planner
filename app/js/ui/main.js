@@ -88,8 +88,10 @@ async function loadWeather(fresh = false) {
 }
 
 // --- events ----------------------------------------------------------------------------------------------------------
-const common = { settings: () => settings(ctx), goto: (el) => goto(el.dataset.to) };
+const common = { settings: () => settings(ctx), goto: (el) => goto(el.dataset.to),
+  show: (el) => { if ($('#dlg').open) $('#dlg').close(); ctx.ui.tab = 'sel'; ctx.store.selected = el.dataset.id; goto('garden'); } };
 root.addEventListener('click', (e) => { const el = e.target.closest('[data-act]'); if (!el) return; (ctx.view.click?.[el.dataset.act] ?? crops.click[el.dataset.act] ?? common[el.dataset.act])?.(el, ctx, e); });
+$('#dlg').addEventListener('click', (e) => { const el = e.target.closest('[data-act=show]'); if (el) common.show(el); });
 root.addEventListener('change', (e) => {
   const k = e.target.dataset.set, h = ctx.view.change;
   if (!k || !h) return;

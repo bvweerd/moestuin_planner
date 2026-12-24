@@ -6,7 +6,7 @@ import { dayOf, today } from '../core/dates.js';
 import { t, L, num, dayText, monthName } from './i18n.js';
 import { T } from '../core/text.js';
 import { CROP } from '../data/crops.js';
-import { esc, dot, options, dialog, toast } from './dom.js';
+import { esc, dot, options, dialog, toast, bedCodes, bedLinks } from './dom.js';
 import { storeDialog } from './pantry.js';
 
 const KIND = { main: T('Main dishes'), soup: T('Soups'), salad: T('Salads'), side: T('Side dishes'), sweet: T('Sweet'), bread: T('Bread and grain'), keep: T('For the store') };
@@ -29,11 +29,12 @@ function sourceText(x) {
   if (x.source === 'store') return `${L(m.name)} · ${t('best before {date}', { date: dayText(x.until) })}`;
   return t('if you kept it: {method}', { method: L(m.name) });
 }
-function card(r) {
+const codes = (p, x) => { const c = bedCodes(p, x?.spots); return c ? ` <small class="muted">${esc(c)}</small>` : ''; };
+function card(p, r) {
   const { recipe: c, items, missing, soon } = r;
   return `<button type="button" class="card recipe" data-act="recipe" data-id="${c.id}"><b>${ICON[c.kind]} ${esc(L(c.name))}</b>
     <span class="muted">${esc(t('{n} min', { n: c.minutes }))}${c.diet === 'all' ? '' : ` · ${esc(t(DIET[c.diet]))}`}</span>
-    <span>${items.filter((x) => x.have).map((x) => `${dot(x.have.crop)}${esc(L(x.have.crop.name))}`).join(' ')}</span>
+    <span>${items.filter((x) => x.have).map((x) => `${dot(x.have.crop)}${esc(L(x.have.crop.name))}${codes(p, x.have)}`).join(' ')}</span>
     ${soon.length ? `<span class="pill l-tight">${esc(t('uses up'))}: ${names(soon, ', ')}</span>` : ''}
     ${missing.length ? `<small class="muted">${esc(t('also needed'))}: ${missing.map((x) => orList(x.any)).join(', ')}</small>` : ''}</button>`;
 }
@@ -45,11 +46,12 @@ export default {
     const { project: p, a, ui } = ctx, day = dayFor(ctx), hand = onHand(p, a.climate, day), diet = p.settings.diet;
     const all = cookable(p, hand, { diet }), full = all.filter((r) => r.complete && r.recipe.kind !== 'keep'), almost = all.filter((r) => !r.complete && r.recipe.kind !== 'keep'), keep = all.filter((r) => r.recipe.kind === 'keep');
     const have = [...hand].map(([id, xs]) => ({ id, x: xs[0], fresh: xs.some((x) => x.source === 'garden') })), fresh = have.filter((h) => h.fresh), stored = have.filter((h) => !h.fresh);
-    const group = (title, list, hint = '') => (list.length ? `<section><h2>${esc(t(title))} <span class="muted">${list.length}</span></h2>${hint ? `<p class="hint">${esc(t(hint))}</p>` : ''}<div class="recipes">${list.map(card).join('')}</div></section>` : '');
+    const xsOf = (id) => hand.get(id).find((x) => x.source === 'garden').spots;
+    const group = (title, list, hint = '') => (list.length ? `<section><h2>${esc(t(title))} <span class="muted">${list.length}</span></h2>${hint ? `<p class="hint">${esc(t(hint))}</p>` : ''}<div class="recipes">${list.map((r) => card(p, r)).join('')}</div></section>` : '');
     return `<div class="page"><header class="pagehead"><h1>${esc(t('Recipes'))}</h1><p class="muted">${esc(t('What to cook with what is ripe and what is in store, for {n} eaters. What goes off first comes first.', { n: num(Math.max(1, eaters(p.settings))) }))}</p></header>
       <div class="filters"><label>${esc(t('When'))} <select data-set="cookMonth">${options([['', `${t('Now')} (${dayText(today())})`], ...Array.from({ length: 12 }, (_, i) => [i + 1, `${monthName(i, 'long')} ${p.year}`])], ui.cookMonth ?? '')}</select></label>
         <label>${esc(t('Diet'))} <select data-set="diet">${options(Object.entries(DIET).map(([k, v]) => [k, t(v)]), diet)}</select></label></div>
-      <section class="card"><p><b>${esc(t('Fresh'))}</b> ${fresh.map((h) => esc(cropName(h.id))).join(', ') || '–'}</p><p><b>${esc(t('From store'))}</b> ${stored.map((h) => esc(cropName(h.id))).join(', ') || '–'}</p>
+      <section class="card"><p><b>${esc(t('Fresh'))}</b> ${fresh.map((h) => { const b = bedLinks(p, xsOf(h.id)); return `${esc(cropName(h.id))}${b ? ` (${b})` : ''}`; }).join(', ') || '–'}</p><p><b>${esc(t('From store'))}</b> ${stored.map((h) => esc(cropName(h.id))).join(', ') || '–'}</p>
         <p class="hint">${esc(t('After the plan, the diary and the winter store. Something missing? Write the harvest in the diary, or put it in store.'))}</p>${avoided(ctx)}</section>
       ${RECIPE_KINDS.map((k) => group(KIND[k], full.filter((r) => r.recipe.kind === k))).join('')}
       ${group(T('Almost: one or two things to buy'), almost)}
@@ -68,7 +70,7 @@ async function recipeDialog(ctx, id) {
   const r = cookable(p, onHand(p, a.climate, day), { diet: 'all' }).find((x) => x.recipe.id === id);
   if (!r) return;
   const now = !ctx.ui.cookMonth, take = now ? takeFromStore(p, r.items, day) : [], main = r.items[0].have.crop;
-  const line = (x) => `<li class="${x.have ? '' : 'muted'}"><b>${esc(grams(x.grams))}</b> ${x.have ? `${dot(x.have.crop)}${esc(L(x.have.crop.name))} <small class="muted">${esc(sourceText(x.have))}</small>` : `${orList(x.any)} <small>${esc(t(x.optional ? 'may be left out' : 'to buy'))}</small>`}</li>`;
+  const line = (x) => `<li class="${x.have ? '' : 'muted'}"><b>${esc(grams(x.grams))}</b> ${x.have ? `${dot(x.have.crop)}${esc(L(x.have.crop.name))} <small class="muted">${esc(sourceText(x.have))}${x.have.spots?.length ? `: ${bedLinks(p, x.have.spots)}` : ''}</small>` : `${orList(x.any)} <small>${esc(t(x.optional ? 'may be left out' : 'to buy'))}</small>`}</li>`;
   const res = await dialog(`<h2>${ICON[c.kind]} ${esc(L(c.name))}</h2>
     <p class="muted">${esc(t('{n} min', { n: c.minutes }))} · ${esc(c.kind === 'keep' ? t('one batch') : t('for {n} eaters', { n: num(n) }))}${c.diet === 'all' ? '' : ` · ${esc(t(DIET[c.diet]))}`}</p>
     <h3>${esc(t('From the garden'))}</h3><ul class="ingredients">${r.items.map(line).join('')}</ul>

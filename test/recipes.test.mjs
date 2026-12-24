@@ -39,10 +39,12 @@ test('what is on hand follows the season, the diary and the store', () => {
   const p = garden({}, [[4, 5, 6, 8]]); p.plantings.push(planting('p1', 'courgette', { h: 2 }), planting('p2', 'potato', { y: 2, w: 6, h: 4 }));
   assert.equal(onHand(p, NL, dayOf(YEAR, 100)).has('courgette'), false);
   assert.equal(onHand(p, NL, dayOf(YEAR, 215)).get('courgette')[0].source, 'garden');
+  assert.deepEqual(onHand(p, NL, dayOf(YEAR, 215)).get('courgette')[0].spots.map((x) => [x.id, x.bed]), [['p1', p.plantings[0].bed]], 'with the bed it stands in');
   assert.deepEqual([onHand(p, NL, dayOf(YEAR, 350)).get('potato')[0]].map((x) => [x.source, x.method]), [['plan', 'cellar']]);
   assert.ok(onHand(p, NL, dayOf(YEAR + 1, 20)).has('potato'), 'last year’s potatoes in January');
-  p.journal.push({ id: 'j', date: `${YEAR}-04-08`, type: 'harvest', crop: 'spinach', kg: 1 });
+  p.journal.push({ id: 'j', date: `${YEAR}-04-08`, type: 'harvest', crop: 'spinach', kg: 1, bed: p.objects[0].id });
   assert.equal(onHand(p, NL, dayOf(YEAR, 100)).get('spinach')[0].source, 'garden');
+  assert.equal(onHand(p, NL, dayOf(YEAR, 100)).get('spinach')[0].spots[0].bed, p.objects[0].id);
   assert.equal(onHand(p, NL, dayOf(YEAR, 120)).has('spinach'), false);
 });
 test('frozen does not go into a salad, fresh cabbage is no sauerkraut', () => {

@@ -10,6 +10,12 @@ export const $ = (s, root = document) => root.querySelector(s);
 export const KIND_NAMES = { 'fruit-veg': 'Fruiting vegetables', legume: 'Peas and beans', cabbage: 'Cabbages and radish', onion: 'Onions and leek', root: 'Roots and potatoes', leaf: 'Leaves', herb: 'Herbs', flower: 'Flowers', berry: 'Berries and perennials', tree: 'Fruit trees', grain: 'Grain', oil: 'Oil and fibre', green: 'Green manure' };
 /** The number with the given name or the kind: “B3 · South side”, “Bed B3”. */
 export const bedName = (project, id) => { const o = project.objects.find((x) => x.id === id); return !o ? '' : o.name ? `${o.code} · ${o.name}` : `${t(OBJECTS[o.type].label)} ${o.code}`; };
+/** One spot per bed that still exists, in the order of the numbers. */
+const perBed = (project, spots) => [...new Map((spots ?? []).map((x) => [x.bed, { ...x, o: project.objects.find((o) => o.id === x.bed) }])).values()].filter((x) => x.o?.code).sort((x, y) => x.o.code.localeCompare(y.o.code, undefined, { numeric: true }));
+/** “B3, F1”: the numbers of the beds, at most `max` of them. */
+export function bedCodes(project, spots, max = 3) { const list = perBed(project, spots).map((x) => x.o.code); return list.slice(0, max).join(', ') + (list.length > max ? ` +${list.length - max}` : ''); }
+/** The same as links that show the planting in the garden. HTML. */
+export const bedLinks = (project, spots) => perBed(project, spots).map((x) => `<button type="button" class="link" data-act="show" data-id="${esc(x.id)}" title="${esc(t('Show in the garden'))}" aria-label="${esc(`${bedName(project, x.bed)}: ${t('Show in the garden')}`)}">${esc(x.o.code)}</button>`).join(', ');
 export const cropColor = (crop) => FAMILIES[crop.fam].color;
 export const dot = (crop) => `<i class="dot" style="background:${cropColor(crop)}"></i>`;
 

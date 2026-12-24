@@ -4,7 +4,7 @@ import { METHODS } from '../data/preserve.js';
 import { RECIPES } from '../data/recipes.js';
 import { schedule, inYear } from '../plan/schedule.js';
 import { eaters } from '../plan/needs.js';
-import { harvestPlan, pantryState } from './harvest.js';
+import { harvestPlan, ripeSpots, pantryState } from './harvest.js';
 import { fromIso, yearOf } from '../core/dates.js';
 
 const RAW = new Set(['cellar', 'clamp', 'ground', 'dry_store']);
@@ -21,7 +21,8 @@ export function usable(ingredient, crop, method) {
 }
 
 /**
- * crop id → the forms in which it is there on a day: { method, source, until, days, kg, id }, best first.
+ * crop id → the forms in which it is there on a day: { method, source, until, days, kg, id, spots }, best first.
+ * spots: from the garden, the plantings that are ripe that day, with their bed.
  * source: garden (ripe after the plan, or weighed in the last ten days) · store (in the winter store) ·
  * plan (not written down, but there when the surplus was kept as advised)
  */
@@ -33,13 +34,13 @@ export function onHand(project, climate, day) {
     for (const r of harvestPlan({ ...project, year }, plan)) {
       if (!r.expected) continue; // only weighed: see below
       const has = out.get(r.crop.id) ?? [];
-      if (r.from <= day && r.to >= day) { if (!has.some((x) => x.source === 'garden')) add(r.crop.id, { method: 'fresh', source: 'garden', until: r.to, days: r.to - day }); }
+      if (r.from <= day && r.to >= day) { if (!has.some((x) => x.source === 'garden')) add(r.crop.id, { method: 'fresh', source: 'garden', until: r.to, days: r.to - day, spots: ripeSpots(r, day) }); }
       else if (r.keep.length && r.to < day && r.stored >= day && !has.length) add(r.crop.id, { method: r.keep[0], source: 'plan', until: r.stored, days: r.stored - day });
     }
   }
   for (const j of project.journal) {
     const d = fromIso(j.date);
-    if (j.type === 'harvest' && j.crop && d <= day && d > day - 10 && !out.get(j.crop)?.some((x) => x.source === 'garden')) add(j.crop, { method: 'fresh', source: 'garden', until: d + 10, days: d + 10 - day });
+    if (j.type === 'harvest' && j.crop && d <= day && d > day - 10 && !out.get(j.crop)?.some((x) => x.source === 'garden')) add(j.crop, { method: 'fresh', source: 'garden', until: d + 10, days: d + 10 - day, spots: j.bed ? [{ id: j.bed, bed: j.bed }] : [] });
   }
   return out;
 }
