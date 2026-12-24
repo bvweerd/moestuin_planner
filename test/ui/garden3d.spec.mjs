@@ -1,5 +1,9 @@
 import { test, expect, start, project } from './helpers.mjs';
 
+// CI draws WebGL on the processor: a smaller picture is quicker, and the limit leaves room for a busy machine.
+test.use({ viewport: { width: 1000, height: 640 } });
+test.setTimeout(90_000);
+
 const plants = (page) => page.locator('#canvas3d').getAttribute('data-plants').then(Number);
 const colours = (page) => page.evaluate(async () => { // the number of different colours in the picture: is there something to see?
   const v = window.__view3d; v.renderer.render(v.scene, v.camera);
