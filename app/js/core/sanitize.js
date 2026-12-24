@@ -15,6 +15,7 @@ const date = (v) => (typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && Num
 const bool = (v) => (typeof v === 'boolean' ? v : undefined);
 const oneOf = (...a) => (v) => (a.includes(v) ? v : undefined);
 const crop = (v) => (CROP.has(v) ? v : undefined);
+const cropList = (v) => (Array.isArray(v) ? [...new Set(v.slice(0, 500).filter((x) => crop(x)))] : undefined);
 const nullable = (f) => (v) => (v === null ? null : f(v));
 const image = (v) => (typeof v === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/.test(v) ? v : undefined);
 /** The number of a bed: “B3”, “F12”. */
@@ -24,7 +25,7 @@ const pos = num(-1e4, 1e4), size = num(0.05, 1e4);
 const SPEC = {
   location: { station: id, offset: num(-5, 5), lastFrost: nullable(num(1, 200)), firstFrost: nullable(num(200, 365)), zone: nullable(num(1, 8)) },
   garden: { w: num(1, 2000), h: num(1, 2000), north: num(-360, 360) },
-  settings: { careful: bool, adults: num(0, 50), children: num(0, 50), share: num(1, 200), weather: bool, rest: bool, diet: oneOf('all', 'vegetarian', 'vegan') },
+  settings: { careful: bool, adults: num(0, 50), children: num(0, 50), share: num(1, 200), weather: bool, rest: bool, diet: oneOf('all', 'vegetarian', 'vegan'), avoid: cropList },
   background: { src: image, x: pos, y: pos, w: size, h: size, opacity: num(0.05, 1) },
 };
 const LISTS = {

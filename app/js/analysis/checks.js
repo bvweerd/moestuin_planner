@@ -53,6 +53,8 @@ export function checks(project, climate, plan, sunOf = () => null) {
   if ((crops.has('potato') || crops.has('potato-early')) && plan.some(({ p, s }) => p.crop.startsWith('tomato') && !COVERED.has(s.env))) msg('info', 'blight', T('Potatoes and outdoor tomatoes share late blight: keep them as far apart as you can.'), {}, null);
   if (crops.has('blueberry') && !beds(project).some((b) => b.ph && b.ph <= 5.5)) msg('info', 'acid', T('Blueberries need acid soil (pH 4–5): give them a bed of their own and enter its pH.'), {}, null);
 
+  for (const id of new Set(current.map(({ p }) => p.crop))) if (project.settings.avoid.includes(id)) msg('info', 'avoid', T('{crop} is in the plan, but on the list of what you do not eat.'), { crop: id }, current.find(({ p }) => p.crop === id).p.id);
+
   // apples, pears and others set fruit with the pollen of another variety
   for (const id of crops) {
     if (!CROP.get(id).pollen) continue;

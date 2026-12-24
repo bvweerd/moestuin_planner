@@ -26,6 +26,8 @@ Begin je midden in het seizoen, dan plant de app vanaf vandaag: koop plantjes wa
   en druk op *Opnieuw nummeren*: F1, F2, F3 …
 - **Fruitbomen**: teken een akker en voeg een fruitboom toe, of kies bij een getekende boom welke vrucht het is. Staat hij er al, vul
   dan het jaar in waarin hij geplant is: dan klopt de oogst.
+- **Dit eten we niet**: laat bij *Zelfvoorzienend* gewassen weg, bijvoorbeeld alle bonen. De planner kiest vervangers en berekent de
+  oppervlakte opnieuw. Druk daarna op *Als mijn wensenlijst gebruiken* en vul de bedden.
 - **Google Drive**: bewaar de tuin in je eigen Drive en werk er samen aan. De knop verschijnt als de site is ingesteld
   ([docs/drive.md](docs/drive.md)).
 

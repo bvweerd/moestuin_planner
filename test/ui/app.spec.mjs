@@ -272,3 +272,17 @@ test('numbers of beds, and a drawn tree becomes a fruit tree', async ({ page }) 
   expect(p.plantings.at(-1)).toMatchObject({ crop: 'apple', year: 2015 });
   await expect(page.locator('#sideBody')).toContainText('First harvest');
 });
+test('we do not eat this: beans leave the wish list, peas come instead, and can return', async ({ page }) => {
+  await start(page, { template: 'homestead', station: 'se-karlstad' });
+  await go(page, 'self');
+  await page.selectOption('[data-set=avoid]', '@beans');
+  await expect(page.locator('.chips li')).toHaveCount(4);
+  await expect(page.locator('.swaps')).toContainText('Dry bean → Dry field pea');
+  const p = await project(page);
+  expect(p.wishes.some((w) => /bean/.test(w.crop))).toBe(false);
+  await page.click('[data-act=useWishes]'); await page.click('[data-act=suggest]');
+  expect((await project(page)).plantings.some((q) => /bean/.test(q.crop))).toBe(false);
+  await go(page, 'recipes'); await expect(page.locator('#view')).toContainText('With an allergy');
+  await go(page, 'self'); await page.locator('[data-act=eatAgain]').first().click();
+  await expect(page.locator('.chips li')).toHaveCount(3);
+});

@@ -18,7 +18,7 @@ crops, dates, diary and winter store. Runs in the browser, without an account; i
 | **Winter store** | What is left over after eating fresh, twelve ways to keep it, and what to eat first. |
 | **Recipes** | 60 recipes that fit what is ripe and in store now, or in a month to come; what goes off first comes first. |
 | **Shopping** | Seed, plants and materials, minus what is in the seed box. |
-| **Self-sufficiency** | How far the plan feeds your household (energy, protein, food groups) and how much land the rest takes, with grain, pulses and oil. |
+| **Self-sufficiency** | How far the plan feeds your household (energy, protein, food groups) and how much land the rest takes, with grain, pulses and oil. *We do not eat this* leaves crops out, picks replacements and works the areas out again. |
 
 One button fills the beds from a wish list, with rotation, season, sun, neighbours and greenhouse taken into account. What
 you change yourself stays. In autumn the next year starts with the same wishes in new places.

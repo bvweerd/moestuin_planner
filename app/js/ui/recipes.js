@@ -16,6 +16,8 @@ const ICON = { main: '🍲', soup: '🥣', salad: '🥗', side: '🥘', sweet: '
 /** The day to cook for: today, or the middle of the chosen month of the plan year. */
 const dayFor = (ctx) => (ctx.ui.cookMonth ? dayOf(ctx.project.year, 15) + Math.round((ctx.ui.cookMonth - 1) * 30.4) : today());
 const grams = (g) => (g >= 1000 ? `${num(g / 1000, 1)} kg` : g < 10 ? `${num(Math.max(1, Math.round(g)), 0)} g` : `${num(Math.round(g / 5) * 5, 0)} g`);
+/** What the household does not eat is only looked up in the garden ingredients. */
+const avoided = ({ project: p }) => (p.settings.avoid.length ? `<p class="hint">${esc(t('Without what you do not eat: {crops}. This looks only at what comes from the garden, not at flour, nuts and other things you buy. With an allergy, read every recipe and label.', { crops: p.settings.avoid.map((id) => L(CROP.get(id).name)).join(', ') }))}</p>` : '');
 /** “{50} ml milk” for the whole household. */
 const scaled = (text, n) => text.replace(/\{([\d.]+)\}/g, (m, v) => { const x = Number(v) * n; return num(x >= 20 ? Math.round(x / 5) * 5 : Math.max(0.5, Math.round(x * 2) / 2), 1); });
 const cropName = (id) => L(CROP.get(id).name);
@@ -48,7 +50,7 @@ export default {
       <div class="filters"><label>${esc(t('When'))} <select data-set="cookMonth">${options([['', `${t('Now')} (${dayText(today())})`], ...Array.from({ length: 12 }, (_, i) => [i + 1, `${monthName(i, 'long')} ${p.year}`])], ui.cookMonth ?? '')}</select></label>
         <label>${esc(t('Diet'))} <select data-set="diet">${options(Object.entries(DIET).map(([k, v]) => [k, t(v)]), diet)}</select></label></div>
       <section class="card"><p><b>${esc(t('Fresh'))}</b> ${fresh.map((h) => esc(cropName(h.id))).join(', ') || '–'}</p><p><b>${esc(t('From store'))}</b> ${stored.map((h) => esc(cropName(h.id))).join(', ') || '–'}</p>
-        <p class="hint">${esc(t('After the plan, the diary and the winter store. Something missing? Write the harvest in the diary, or put it in store.'))}</p></section>
+        <p class="hint">${esc(t('After the plan, the diary and the winter store. Something missing? Write the harvest in the diary, or put it in store.'))}</p>${avoided(ctx)}</section>
       ${RECIPE_KINDS.map((k) => group(KIND[k], full.filter((r) => r.recipe.kind === k))).join('')}
       ${group(T('Almost: one or two things to buy'), almost)}
       ${group(T('To preserve now'), keep, T('The amounts are for one batch.'))}

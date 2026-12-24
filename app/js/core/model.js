@@ -35,7 +35,7 @@ export const DEFAULTS = {
   version: VERSION, id: '', name: '', year: 0,
   location: { station: 'nl-de-bilt', offset: 0, lastFrost: null, firstFrost: null, zone: null },
   garden: { w: 12, h: 10, north: 0 },
-  settings: { careful: true, adults: 2, children: 0, share: 25, weather: false, rest: true, diet: 'all' },
+  settings: { careful: true, adults: 2, children: 0, share: 25, weather: false, rest: true, diet: 'all', avoid: [] },
   objects: [], plantings: [], wishes: [], seeds: [], journal: [], pantry: [], done: {}, background: null,
 };
 

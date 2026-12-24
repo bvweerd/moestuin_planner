@@ -99,3 +99,8 @@ test('beds have numbers that stay; numbering anew goes row by row; a taken numbe
   assert.equal(renumber(p, p.objects[0], '<b>'), false);
   assert.deepEqual(normalise(JSON.parse(JSON.stringify(p))).objects, p.objects);
 });
+test('the list of what is not eaten survives saving, without strange values', async () => {
+  const { normalise } = await import('../app/js/core/model.js');
+  assert.deepEqual(normalise({ garden: { w: 5, h: 5 }, settings: { avoid: ['pea', '<b>', 'pea', 3] } }).settings.avoid, ['pea']);
+  assert.deepEqual(normalise({ garden: { w: 5, h: 5 }, settings: {} }).settings.avoid, []);
+});

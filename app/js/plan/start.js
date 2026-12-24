@@ -13,7 +13,7 @@ export function fromTemplate(key, over = {}, sunOf, from) {
   const self = t.wishes === 'self';
   if (self) p.wishes = selfSufficiency(p.settings, climate, { covered }).wishes.map(({ crop, area }) => ({ crop, area }));
   for (const [id, area] of self ? t.extra : t.wishes) {
-    const c = fitting(id, climate, covered);
+    const c = fitting(id, climate, covered, p.settings.avoid);
     const same = c && p.wishes.find((w) => w.crop === c.id);
     if (same) same.area += area; else if (c) p.wishes.push({ crop: c.id, area });
   }

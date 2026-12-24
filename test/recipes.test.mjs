@@ -73,3 +73,11 @@ test('diet, and recipes from the first July until spring on a homestead', () => 
   assert.equal(normalise({ ...p, settings: { ...p.settings, diet: 'vegan' } }).settings.diet, 'vegan');
   assert.equal(normalise({ ...p, settings: { ...p.settings, diet: '<b>' } }).settings.diet, 'all');
 });
+test('no recipe that needs something the household does not eat', () => {
+  const { project: p } = fromTemplate('homestead', { year: YEAR }, sunCache), hand = onHand(p, NL, dayOf(YEAR, 250));
+  assert.ok(cookable(p, hand).some((r) => r.items.some((x) => x.have?.crop.id === 'onion')));
+  p.settings.avoid = ['onion', 'tomato', 'potato'];
+  const list = cookable(p, hand);
+  assert.ok(list.length > 3 && !list.some((r) => r.items.some((x) => p.settings.avoid.includes(x.have?.crop.id))));
+  assert.ok(!list.some((r) => r.recipe.garden.some((g) => !g.optional && g.any.every((id) => p.settings.avoid.includes(id)))));
+});

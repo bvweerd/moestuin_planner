@@ -1,6 +1,6 @@
 // Self-sufficiency: how much a household eats in a year, and how many square metres that takes at this place.
-import { GROUPS, INSTEAD, CHILD, KCAL_YEAR, PROTEIN_YEAR } from '../data/needs.js';
-import { CROP } from '../data/crops.js';
+import { GROUPS, INSTEAD, CHILD, KCAL_YEAR, PROTEIN_YEAR, OIL_KCAL } from '../data/needs.js';
+import { CROP, CROPS } from '../data/crops.js';
 import { suitability } from './timing.js';
 import { yieldFactor } from './schedule.js';
 
@@ -15,25 +15,63 @@ export function groupOf(crop) {
   return null;
 }
 
-/** The crop itself, or the first replacement that ripens here with what the garden has. */
-export function fitting(id, climate, covered) {
-  for (const c of [id, ...(INSTEAD[id] ?? [])]) {
-    const s = suitability(CROP.get(c), climate).level;
-    if (s === 'good' || s === 'tight' || s === 'cover' || (s === 'greenhouse' && covered)) return CROP.get(c);
-  }
+const LEVEL = { good: 0, tight: 1, cover: 1 };
+const fits = (crop, climate, covered) => { const s = suitability(crop, climate).level; return s in LEVEL || (s === 'greenhouse' && covered); };
+
+/** The crop itself, or the first replacement that ripens here with what the garden has and that the household eats. */
+export function fitting(id, climate, covered, avoid = []) {
+  for (const c of [id, ...(INSTEAD[id] ?? [])]) if (!avoid.includes(c) && fits(CROP.get(c), climate, covered)) return CROP.get(c);
   return null;
 }
 
-/** Square metres per crop to feed the household for `share` percent, for the chosen groups. */
+/** For a crop that is not eaten: its replacement, else another crop from the same food group. */
+function instead(id, group, climate, covered, avoid) {
+  const c = fitting(id, climate, covered, avoid);
+  if (c || !avoid.length || !group) return c;
+  const same = Object.keys(GROUPS[group].crops).filter((x) => !avoid.includes(x) && fits(CROP.get(x), climate, covered)).sort((a, b) => GROUPS[group].crops[b] - GROUPS[group].crops[a])[0];
+  if (same) return CROP.get(same);
+  return CROPS.filter((x) => groupOf(x) === group && !avoid.includes(x.id) && x.yield > 0 && fits(x, climate, covered))
+    .sort((a, b) => LEVEL[suitability(a, climate).level] - LEVEL[suitability(b, climate).level] || b.yield - a.yield)[0] ?? null;
+}
+const energy = (crop) => (crop.kind === 'oil' ? OIL_KCAL : crop.kcal) * 10; // kcal per kg
+
+/**
+ * Square metres per crop to feed the household for `share` percent, for the chosen groups. What is not eaten
+ * (settings.avoid) is replaced within its food group; when nothing of a group is left, more potatoes, grain and pulses
+ * bring the same energy. swaps: [{ from, to }]; without: not possible here; gone: groups of which nothing is eaten.
+ */
 export function selfSufficiency(settings, climate, { share = settings.share, covered = false, groups = Object.keys(GROUPS) } = {}) {
-  const need = needOf(settings), wishes = new Map(), without = [];
-  for (const g of groups) for (const [id, part] of Object.entries(GROUPS[g].crops)) {
-    const kg = need.groups[g] * part * (share / 100) * LOSS, crop = fitting(id, climate, covered);
-    if (!crop) { without.push(id); continue; }
-    const m2 = kg / (crop.yield * yieldFactor(crop, covered && crop.gh >= 2 ? 'greenhouse' : 'open'));
-    const w = wishes.get(crop.id) ?? { crop: crop.id, area: 0, kg: 0, group: g };
-    w.area += m2; w.kg += kg / LOSS; wishes.set(crop.id, w);
+  const need = needOf(settings), avoid = settings.avoid ?? [], wishes = new Map(), without = [], swaps = [], gone = [];
+  let lost = 0;
+  const add = (crop, kg, g) => { const w = wishes.get(crop.id) ?? { crop: crop.id, kg: 0, group: g }; w.kg += kg; wishes.set(crop.id, w); };
+  for (const g of groups) {
+    let left = 0, out = 0;
+    for (const [id, part] of Object.entries(GROUPS[g].crops)) {
+      const kg = need.groups[g] * part * (share / 100), plain = fitting(id, climate, covered), crop = instead(id, g, climate, covered, avoid);
+      if (crop) { add(crop, kg, g); left++; if (plain && avoid.includes(plain.id)) swaps.push({ from: plain.id, to: crop.id }); }
+      else if (plain) { lost += kg * energy(plain); out++; swaps.push({ from: plain.id, to: null }); }
+      else without.push(id);
+    }
+    if (out && !left) gone.push(g);
   }
-  const list = [...wishes.values()].map((w) => ({ ...w, area: Math.max(0.5, Math.round(w.area * 2) / 2), kg: Math.round(w.kg) }));
-  return { wishes: list, area: list.reduce((s, w) => s + w.area, 0), without };
+  // the energy of a group that is not eaten comes from the staples
+  const staples = [...wishes.values()].filter((w) => ['starch', 'grain', 'pulses'].includes(w.group)), sum = staples.reduce((s, w) => s + w.kg * energy(CROP.get(w.crop)), 0);
+  if (lost && sum) for (const w of staples) w.kg *= 1 + lost / sum;
+  const list = [...wishes.values()].map((w) => {
+    const crop = CROP.get(w.crop), m2 = (w.kg * LOSS) / (crop.yield * yieldFactor(crop, covered && crop.gh >= 2 ? 'greenhouse' : 'open'));
+    return { ...w, area: Math.max(0.5, Math.round(m2 * 2) / 2), kg: Math.round(w.kg) };
+  });
+  return { wishes: list, area: list.reduce((s, w) => s + w.area, 0), without, swaps, gone, short: Boolean(lost && !sum) };
+}
+
+/** Take what is not eaten off the wish list; a replacement from the same food group gets the space for the same kilograms. */
+export function replaceWishes(project, climate, covered) {
+  const { avoid } = project.settings, old = project.wishes.filter((w) => avoid.includes(w.crop));
+  project.wishes = project.wishes.filter((w) => !avoid.includes(w.crop));
+  for (const { crop: id, area } of old) {
+    const from = CROP.get(id), g = groupOf(from), to = g && instead(id, g, climate, covered, avoid);
+    if (!to || !area) continue;
+    const m2 = Math.max(0.5, Math.round(((area * from.yield) / to.yield) * 2) / 2), w = project.wishes.find((x) => x.crop === to.id);
+    if (w) w.area = Math.round((w.area + m2) * 10) / 10; else project.wishes.push({ crop: to.id, area: m2 });
+  }
 }

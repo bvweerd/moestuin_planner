@@ -24,7 +24,7 @@ after each change (about 15 ms for a homestead) and nothing of it is stored.
 { "version": 1, "id": "g…", "name": "", "year": 2027,
   "location": { "station": "se-umea", "offset": 0, "lastFrost": null, "firstFrost": null, "zone": null }, // own values or null
   "garden": { "w": 12, "h": 10, "north": 0 },              // metres; north: degrees clockwise from up
-  "settings": { "careful": true, "adults": 2, "children": 0, "share": 25, "weather": false, "rest": true, "diet": "all" },
+  "settings": { "careful": true, "adults": 2, "children": 0, "share": 25, "weather": false, "rest": true, "diet": "all", "avoid": ["dry-bean"] },
   "objects":   [{ "id", "type", "x", "y", "w", "h", "rot", "height", "name", "ph", "soil", "raised", "heated", "code" }], // x, y: centre
   "plantings": [{ "id", "crop", "bed", "year", "x", "y", "w", "h", "method", "variety", "cover", "start", "pinned" }], // x, y: corner, in the bed
   "wishes":  [{ "crop", "area" }], "seeds": [], "journal": [], "pantry": [],

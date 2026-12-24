@@ -184,3 +184,25 @@ test('what a plan delivers is counted after losses, and of oil seeds only the oi
   assert.ok(Math.abs(of('winter-rape', 120).kcal - 270000) < 1); assert.equal(of('winter-rape', 120).protein, 0);
   assert.ok(Math.abs(of('winter-wheat', 120).kcal - 1000 * CROP.get('winter-wheat').kcal) < 1);
 });
+test('what is not eaten is replaced in its food group; without the whole group the staples bring the energy', async () => {
+  const { CROP } = await import('../app/js/data/crops.js'), { TOGETHER, OIL_KCAL } = await import('../app/js/data/needs.js'), { replaceWishes } = await import('../app/js/plan/needs.js');
+  for (const g of Object.values(TOGETHER)) assert.ok(g.crops.every((id) => CROP.has(id)));
+  const s = (avoid, place = NL) => selfSufficiency({ adults: 2, children: 0, share: 100, avoid }, at(place), { covered: true });
+  const kcal = (r) => r.wishes.reduce((n, w) => n + w.kg * 10 * (w.group === 'oil' ? OIL_KCAL : CROP.get(w.crop).kcal), 0), of = (r, id) => r.wishes.find((w) => w.crop === id);
+  const all = s([]);
+  for (const place of [NL, 'se-karlstad', KIR]) for (const { crops } of Object.values(TOGETHER)) assert.ok(!s(crops, place).wishes.some((w) => crops.includes(w.crop)), place);
+  const peas = s(TOGETHER.beans.crops);
+  assert.equal(of(peas, 'dry-pea').kg, of(all, 'dry-pea').kg + of(all, 'dry-bean').kg);
+  assert.ok(peas.swaps.some((x) => x.from === 'dry-bean' && x.to === 'dry-pea')); assert.deepEqual(peas.gone, []);
+  const none = s(TOGETHER.pulses.crops);
+  assert.deepEqual(none.gone, ['pulses']); assert.ok(Math.abs(kcal(none) / kcal(all) - 1) < 0.02, `${kcal(none) / kcal(all)}`);
+  assert.ok(of(none, 'potato').area > of(all, 'potato').area);
+
+  const p = garden({ settings: { avoid: ['dry-bean', 'basil'] } }); p.wishes = [{ crop: 'dry-bean', area: 90 }, { crop: 'basil', area: 1 }, { crop: 'dry-pea', area: 10 }];
+  replaceWishes(p, at(NL), false);
+  assert.deepEqual(p.wishes, [{ crop: 'dry-pea', area: 10 + Math.round((90 * CROP.get('dry-bean').yield / CROP.get('dry-pea').yield) * 2) / 2 }]);
+  const { project: h } = fromTemplate('homestead', { year: YEAR, location: { station: 'se-karlstad' }, settings: { avoid: TOGETHER.beans.crops } }, sunCache);
+  assert.ok(!h.plantings.some((q) => TOGETHER.beans.crops.includes(q.crop)));
+  h.plantings.push(planting('zz', 'dry-bean', { bed: h.plantings[0].bed, pinned: true }));
+  assert.ok(analyse(h).checks.some((c) => c.code === 'avoid'));
+});

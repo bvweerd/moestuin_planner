@@ -64,10 +64,11 @@ const allowed = { all: () => true, vegetarian: (d) => d !== 'all', vegan: (d) =>
  * use (have, or null) and how many grams for the household. The main ingredient must be there, and at least half of the rest.
  */
 export function cookable(project, hand, { diet = 'all' } = {}) {
-  const n = Math.max(1, eaters(project.settings)), out = [];
+  const n = Math.max(1, eaters(project.settings)), out = [], eats = (id) => !project.settings.avoid.includes(id);
   for (const recipe of RECIPES) {
     if (!allowed[diet](recipe.diet)) continue;
-    const keep = recipe.kind === 'keep', items = recipe.garden.map((g) => ({ ...g, grams: g.g * (keep ? 1 : n), have: pick(g, hand) }));
+    if (recipe.garden.some((g) => !g.optional && !g.any.some(eats))) continue; // needs something that is not eaten
+    const keep = recipe.kind === 'keep', items = recipe.garden.map((g) => ({ ...g, any: g.any.filter(eats) })).filter((g) => g.any.length).map((g) => ({ ...g, grams: g.g * (keep ? 1 : n), have: pick(g, hand) }));
     const main = items[0].have, must = items.filter((x) => !x.optional), missing = must.filter((x) => !x.have);
     if (!main || (keep && main.source !== 'garden') || missing.length > must.length / 2) continue;
     const used = items.filter((x) => x.have), soon = used.filter((x) => x.have.source === 'store' && x.have.days <= SOON).map((x) => x.have.crop);
