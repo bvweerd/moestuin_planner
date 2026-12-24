@@ -69,6 +69,7 @@ keeping counts only where it fits (`usable()`): nothing frozen in a salad, only 
   crop with those days, only for timing; `s.crop` stays the crop itself.
 - **Learning** (`analysis/learn.js`): weighed against expected in earlier years gives a factor per crop, `s.learned`.
 - **Animals, compost and manure**: `data/animals.js`, `analysis/balance.js`; the shopping list buys only the rest.
+  Their feed from the own land is `plan/feed.js`: crops that ripen here, and a mixture for poultry with its limits.
 - **Photos** (`ui/photos.js`) are in IndexedDB; the diary holds their ids. A saved file has them in `photos`.
 
 ## Where it runs
