@@ -7,9 +7,10 @@ const DAYS = 425; // to the end of February: winter vegetables
 export function calendarHtml(ctx, { sort = 'start' } = {}) {
   const { project: p, a } = ctx, start = dayOf(p.year, 1), pct = (d) => `${((Math.max(0, Math.min(DAYS, d - start)) / DAYS) * 100).toFixed(2)}%`;
   const wide = (x, y) => `left:${pct(x)};width:calc(${((Math.max(0, Math.min(DAYS, y + 1 - start) - Math.max(0, x - start)) / DAYS) * 100).toFixed(2)}% - 1px)`;
+  const code = (x) => p.objects.find((o) => o.id === x.p.bed).code;
   const bed = (x) => bedName(p, x.p.bed);
   const first = (x) => (x.s.crop.perennial ? x.s.harvest ?? x.s.from : x.s.sow ?? x.s.from);
-  const list = [...a.plan].sort(sort === 'bed' ? (x, y) => p.objects.findIndex((o) => o.id === x.p.bed) - p.objects.findIndex((o) => o.id === y.p.bed) || first(x) - first(y) : sort === 'harvest' ? (x, y) => (x.s.harvest ?? 1e9) - (y.s.harvest ?? 1e9) : (x, y) => first(x) - first(y));
+  const list = [...a.plan].sort(sort === 'bed' ? (x, y) => code(x).localeCompare(code(y), undefined, { numeric: true }) || first(x) - first(y) : sort === 'harvest' ? (x, y) => (x.s.harvest ?? 1e9) - (y.s.harvest ?? 1e9) : (x, y) => first(x) - first(y));
   const months = Array.from({ length: 14 }, (_, i) => [dayOf(p.year + Math.floor(i / 12), 1) + [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334][i % 12], i % 12]);
   const now = today(), inRange = now >= start && now < start + DAYS, c = a.climate;
   const grid = `<div class="calgrid" aria-hidden="true"><i class="cold" style="left:0;width:${pct(start + c.last[0][c.careful ? 1 : 0])}"></i><i class="cold" style="left:${pct(start + c.first[0][0])};right:0"></i>${months.map(([d]) => `<i class="m" style="left:${pct(d)}"></i>`).join('')}${inRange ? `<i class="today" style="left:${pct(now)}"></i>` : ''}</div>`;
@@ -38,6 +39,6 @@ export default {
 };
 export function table({ a, project }, open = false) {
   const d = (x) => (x == null ? '–' : `${dayText(x)}${yearOf(x) !== project.year ? ` ${yearOf(x)}` : ''}`);
-  return `<details class="tableview"${open ? ' open' : ''}><summary>${esc(t('As a table'))}</summary><div class="scroll"><table><thead><tr>${['Crop', 'Variety', 'Sow indoors', 'In the bed', 'First harvest', 'Last harvest', 'Bed free'].map((h) => `<th>${esc(t(h))}</th>`).join('')}</tr></thead><tbody>
-    ${a.plan.filter(({ p }) => p.year === project.year).sort((x, y) => (x.s.sow ?? x.s.from) - (y.s.sow ?? y.s.from)).map(({ p, s }) => `<tr><td>${esc(L(s.crop.name))}</td><td>${esc(p.variety ?? '')}</td><td>${d(s.sow)}</td><td>${d(s.from)}</td><td>${d(s.harvest)}</td><td>${d(s.end)}</td><td>${s.crop.perennial ? '–' : d(s.to)}</td></tr>`).join('')}</tbody></table></div></details>`;
+  return `<details class="tableview"${open ? ' open' : ''}><summary>${esc(t('As a table'))}</summary><div class="scroll"><table><thead><tr>${['Crop', 'Number', 'Variety', 'Sow indoors', 'In the bed', 'First harvest', 'Last harvest', 'Bed free'].map((h) => `<th>${esc(t(h))}</th>`).join('')}</tr></thead><tbody>
+    ${a.plan.filter(({ p }) => p.year === project.year).sort((x, y) => (x.s.sow ?? x.s.from) - (y.s.sow ?? y.s.from)).map(({ p, s }) => `<tr><td>${esc(L(s.crop.name))}</td><td>${esc(project.objects.find((o) => o.id === p.bed).code)}</td><td>${esc(p.variety ?? '')}</td><td>${d(s.sow)}</td><td>${d(s.from)}</td><td>${d(s.harvest)}</td><td>${d(s.end)}</td><td>${s.crop.perennial ? '–' : d(s.to)}</td></tr>`).join('')}</tbody></table></div></details>`;
 }

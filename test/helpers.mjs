@@ -1,4 +1,4 @@
-import { newProject, newObject } from '../app/js/core/model.js';
+import { newProject, newObject, number } from '../app/js/core/model.js';
 import { climateOf } from '../app/js/plan/climate.js';
 import { dayOf } from '../app/js/core/dates.js';
 
@@ -10,6 +10,7 @@ export const doy = (s) => dayOf(YEAR, 1) && Math.round((Date.UTC(YEAR, +s.slice(
 export function garden(over = {}, beds = [[2, 3, 1.2, 4]]) {
   const p = newProject({ id: 'g1', year: YEAR, garden: { w: 12, h: 10 }, ...over });
   beds.forEach(([x, y, w, h, type = 'bed', extra = {}], i) => p.objects.push(newObject(type, x, y, { id: `b${i + 1}`, w, h, ...extra })));
+  number(p);
   return p;
 }
 export const planting = (id, crop, over = {}) => ({ id, crop, bed: 'b1', year: YEAR, x: 0, y: 0, w: 1.2, h: 1, ...over });

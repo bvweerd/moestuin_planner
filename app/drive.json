@@ -1,0 +1,6 @@
+{
+  "//": "Keys of the Google Cloud project for this site; empty: no Drive button. Not secret. See docs/drive.md, then npm run sw.",
+  "clientId": "",
+  "apiKey": "",
+  "appId": ""
+}

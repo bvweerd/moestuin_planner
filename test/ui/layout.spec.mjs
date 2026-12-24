@@ -2,7 +2,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, start, go } from './helpers.mjs';
 
-const VIEWS = ['garden', 'crops', 'calendar', 'tasks', 'diary', 'pantry', 'shop', 'self'];
+const VIEWS = ['garden', 'crops', 'calendar', 'tasks', 'diary', 'pantry', 'recipes', 'shop', 'self'];
 async function fits(page, where) {
   const over = await page.evaluate(() => { const v = document.querySelector('#view'); return [document.documentElement.scrollWidth - innerWidth, v.scrollWidth - v.clientWidth]; });
   expect(Math.max(...over), where).toBeLessThanOrEqual(1);

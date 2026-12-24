@@ -1,5 +1,5 @@
 // Tasks as an iCalendar file (RFC 5545) for the calendar on a phone.
-const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/\n/g, '\\n').replace(/([,;])/g, '\\$1');
+const esc = (s) => String(s).replace(/\\/g, '\\\\').replace(/\r\n?|\n/g, '\\n').replace(/([,;])/g, '\\$1');
 const fold = (line) => { // lines of at most 75 bytes, never cut inside a character
   const out = []; let cur = '', size = 0;
   for (const ch of line) { const b = new TextEncoder().encode(ch).length; if (size + b > 73) { out.push(cur); cur = ''; size = 0; } cur += ch; size += b; }

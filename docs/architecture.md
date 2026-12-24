@@ -4,9 +4,9 @@
 
 ```
 app/js/core      dates, geometry, project format, cleaning of outside data
-app/js/data      crops, families and pests, ways to preserve, food needs, templates, climate (generated)
+app/js/data      crops, families and pests, ways to preserve, recipes, food needs, templates, climate (generated)
 app/js/plan      climate → timing → schedule → suggest, rotation, self-sufficiency, start from a template
-app/js/analysis  sun, water, tasks and chores, harvest and store, shopping, checks; analyse() runs them all
+app/js/analysis  sun, water, tasks and chores, harvest and store, recipes, shopping, checks; analyse() runs them all
 app/js/output    drawing (SVG markup) and calendar file
 app/js/ui        screens, editor, store, languages; the only layer with a DOM
 ```
@@ -24,14 +24,15 @@ after each change (about 15 ms for a homestead) and nothing of it is stored.
 { "version": 1, "id": "g…", "name": "", "year": 2027,
   "location": { "station": "se-umea", "offset": 0, "lastFrost": null, "firstFrost": null, "zone": null }, // own values or null
   "garden": { "w": 12, "h": 10, "north": 0 },              // metres; north: degrees clockwise from up
-  "settings": { "careful": true, "adults": 2, "children": 0, "share": 25, "weather": false, "rest": true },
-  "objects":   [{ "id", "type", "x", "y", "w", "h", "rot", "height", "name", "ph", "soil", "raised", "heated" }], // x, y: centre
+  "settings": { "careful": true, "adults": 2, "children": 0, "share": 25, "weather": false, "rest": true, "diet": "all" },
+  "objects":   [{ "id", "type", "x", "y", "w", "h", "rot", "height", "name", "ph", "soil", "raised", "heated", "code" }], // x, y: centre
   "plantings": [{ "id", "crop", "bed", "year", "x", "y", "w", "h", "method", "variety", "cover", "start", "pinned" }], // x, y: corner, in the bed
   "wishes":  [{ "crop", "area" }], "seeds": [], "journal": [], "pantry": [],
   "done": { "<planting>.sow": "2027-03-20" }, "background": null }
 ```
 
 `normalise()` opens every document: `sanitize()` keeps only known fields of the right type, then defaults fill the rest.
+`number()` gives every bed a `code` of its own (B1, F1, C1) after each change; it stays when other beds go.
 Share links hold the plan without diary, store, seed box, ticks, notes and picture (deflate + base64url after `#p=`).
 
 ## Timing
@@ -50,6 +51,15 @@ Share links hold the plan without diary, store, seed box, ticks, notes and pictu
 `suggest()` places wish after wish, the hardest first (perennials, greenhouse crops, large areas). Every free stretch of every
 bed gets a score: fit, season, right cover, sun, neighbours, pH, field or bed. Rotation is a hard rule in open ground and a
 penalty in greenhouses, which have few beds. `from` keeps everything after today.
+
+What should be in the ground by then stays, also without a tick.
+
+## Recipes
+
+`onHand()` collects what there is on a day: ripe after the plan or weighed lately, in the winter store, and what should be in
+store when the surplus was kept as advised. It looks at two years, so that January still has the potatoes of last summer.
+`cookable()` keeps recipes whose main ingredient is there and orders them: complete, using up what goes off, fresh. A way of
+keeping counts only where it fits (`usable()`): nothing frozen in a salad, only fermented cabbage as sauerkraut.
 
 ## Tools
 

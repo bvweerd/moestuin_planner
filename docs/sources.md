@@ -13,7 +13,8 @@
 
 Written from general growing knowledge as found on Dutch and Swedish seed packets and in extension leaflets; not copied from
 one source, and **not checked crop by crop against a publication**. The dates that follow for common crops are tested against
-ranges from ordinary sowing calendars. Energy and protein are rounded values as in food tables. Yields are for an ordinary
+ranges from ordinary sowing calendars. Energy and protein are rounded values as in food tables. Zones and years to the first
+fruit of trees differ per variety and rootstock: ask the nursery. Yields are for an ordinary
 home garden, not for a professional.
 
 ## Food needs (`needs.js`)
@@ -33,6 +34,11 @@ Rules of practice. These safety limits were compared on 2026-12-23 with publishe
   also for vegetables in oil.
 
 The comparison used search summaries of these pages, not a full reading. Follow the authority in your country when in doubt.
+
+## Recipes (`recipes.js`)
+
+Written for this app from general knowledge of Dutch and Swedish home cooking, **not cooked and tested one by one**. The texts on
+beans, jars and oil follow the safety limits above; bitter squash, ergot and rhubarb leaves are common food-safety advice.
 
 ## Forecast
 

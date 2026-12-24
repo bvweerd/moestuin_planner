@@ -1,5 +1,5 @@
 // The garden screen: tools, plan, time slider and the panel with what is selected, the wish list and the checks.
-import { OBJECTS, SOILS, envOf, beds, area, newId, clone, COVERED } from '../core/model.js';
+import { OBJECTS, SOILS, envOf, beds, area, newId, newObject, clone, COVERED, number as numberBeds, renumber } from '../core/model.js';
 import { CROP } from '../data/crops.js';
 import { FAMILIES } from '../data/families.js';
 import { ENVS } from '../plan/climate.js';
@@ -86,6 +86,11 @@ export default {
       toast(r.missing.length ? t('Beds filled; not everything fitted, see the wish list.') : t('Beds filled. Move or change anything: your own changes stay.'));
     },
     clearPlan: (el, ctx) => ctx.store.commit((p) => { p.plantings = p.plantings.filter((x) => !replaceable(p, x)); }),
+    numberBeds: (el, ctx) => {
+      const letter = $('#codeLetter').value.trim();
+      if (!/^\p{L}{0,3}$/u.test(letter)) { toast(t('Use one to three letters, or nothing.')); return; }
+      ctx.store.commit((p) => numberBeds(p, letter));
+    },
     picture: () => $('#filePicture').click(),
     removePicture: (el, ctx) => ctx.store.commit((p) => { p.background = null; }),
   },
@@ -94,6 +99,7 @@ export default {
     grid: (el, ctx) => { ctx.ui.grid = el.checked; canvas.draw(); },
     wholeYear: (el, ctx) => { ctx.ui.wholeYear = el.checked; ctx.render(); },
     addCrop: (el, ctx) => { if (el.value) addCrop(ctx, sel(ctx), el.value); },
+    fruitTree: (el, ctx) => { if (el.value) fruitTree(ctx, sel(ctx), el.value); },
     wishArea: (el, ctx) => ctx.store.commit((p) => { const w = p.wishes.find((x) => x.crop === el.dataset.crop); if (Number(el.value) >= 0) w.area = Number(el.value); }),
     gardenW: (el, ctx) => plot(ctx, 'w', el), gardenH: (el, ctx) => plot(ctx, 'h', el),
     north: (el, ctx) => ctx.store.commit((p) => { p.garden.north = clamp(Number(el.value) || 0, -360, 360); }),
@@ -130,6 +136,7 @@ function duplicate(ctx) {
   const o = sel(ctx);
   if (!o) return;
   const copy = { ...clone(o), id: newId(o.type ? 'o' : 'p') };
+  delete copy.code; // a number of its own
   if (o.type) { copy.x = round(o.x + (o.w <= o.h ? o.w + 0.5 : 0)); copy.y = round(o.y + (o.w <= o.h ? 0 : o.h + 0.5)); } else { copy.pinned = true; const bed = ctx.store.find(o.bed); if (bed.w >= bed.h) copy.x = round(clamp(o.x + o.w, 0, bed.w - o.w)); else copy.y = round(clamp(o.y + o.h, 0, bed.h - o.h)); }
   ctx.store.commit((p) => (o.type ? p.objects : p.plantings).push(copy));
   ctx.store.select(copy.id);
@@ -153,6 +160,15 @@ export function addCrop(ctx, bed, id) {
   ctx.store.select(q.id);
 }
 
+/** A drawn tree becomes a small orchard with that fruit in it. */
+function fruitTree(ctx, tree, crop) {
+  const field_ = newObject('field', tree.x, tree.y, { w: Math.max(3, tree.w), h: Math.max(3, tree.h), rot: tree.rot ?? 0, ...(tree.name ? { name: tree.name } : {}), ...(tree.note ? { note: tree.note } : {}) });
+  const q = { id: newId('p'), crop, bed: field_.id, year: ctx.project.year, x: 0, y: 0, w: field_.w, h: field_.h, method: defaultMethod(CROP.get(crop)), pinned: true };
+  ctx.ui.wholeYear = true; ctx.store.selected = null;
+  ctx.store.commit((p) => { p.objects = p.objects.filter((o) => o.id !== tree.id); p.objects.push(field_); p.plantings.push(q); });
+  ctx.store.select(q.id);
+}
+
 function setField(ctx, key, el) {
   const o = sel(ctx), v = el.type === 'checkbox' ? el.checked : el.value, n = Number(v);
   ctx.store.commit((p) => {
@@ -162,11 +178,12 @@ function setField(ctx, key, el) {
       if (o.type) { o[key] = n; canvas.shrink(o); } else { const bed = ctx.store.find(o.bed); o[key] = Math.min(n, bed[key]); const c = key === 'w' ? 'x' : 'y'; o[c] = round(clamp(o[c], 0, bed[key] - o[key])); }
     } else if (['height', 'ph', 'rot'].includes(key)) { if (v === '') delete o[key]; else if (Number.isFinite(n)) o[key] = key === 'height' ? clamp(n, 0, 60) : key === 'ph' ? clamp(n, 3, 10) : clamp(n, -360, 360); }
     else if (key === 'crop') { o.crop = v; o.method = defaultMethod(CROP.get(v)); delete o.start; delete o.variety; }
+    else if (key === 'code') { if (!renumber(p, o, v.trim())) toast(t('Use at most 6 letters and digits, such as F12.')); }
+    else if (key === 'year') { if (n >= 1990 && n <= p.year) { o.year = Math.round(n); delete o.start; } }
     else if (key === 'start') { const d = fromIso(v); if (d) o.start = v; else delete o.start; }
     else if (key === 'fleece') { if (v) o.cover = 'fleece'; else delete o.cover; }
     else if (v === '' || v === false) delete o[key]; else o[key] = v;
     if (!o.type) o.pinned = true;
-    void p;
   });
 }
 
@@ -177,6 +194,8 @@ function side(ctx) {
   const o = sel(ctx);
   return !o ? plotPanel(ctx) : o.type ? objectPanel(ctx, o) : plantingPanel(ctx, o);
 }
+/** The letter all beds share, or nothing. */
+const letterOf = (list) => { const s = new Set(list.map((b) => b.code.replace(/\d+$/, ''))); return s.size === 1 && list.some((b) => b.type !== 'bed') || (s.size === 1 && ![...s].includes('B')) ? [...s][0] : ''; };
 function plotPanel(ctx) {
   const { project: p, a } = ctx, c = a.climate, list = beds(p), m2 = list.reduce((s, b) => s + area(b), 0), y = p.year;
   const kg = a.harvest.reduce((s, r) => s + r.expected, 0), bg = p.background;
@@ -192,7 +211,8 @@ function plotPanel(ctx) {
     ${bg ? `${field('Width of the picture (m)', number('bgW', bg.w, { min: 0.5 }))}${field('From the left (m)', number('bgX', bg.x))}${field('From the top (m)', number('bgY', bg.y))}${field('Visibility (%)', number('bgO', Math.round((bg.opacity ?? 0.5) * 100), { min: 5, max: 100, step: 5 }))}<div class="row">${button('removePicture', 'Remove picture')}</div>`
     : `<p class="hint">${esc(t('Use a map, sketch or aerial photo as a base and draw over it. The picture stays in this browser.'))}</p><div class="row">${button('picture', 'Choose picture…')}</div>`}
     <h3>${esc(t('Beds'))} <span class="muted">${list.length}</span></h3>
-    ${list.map((b) => { const in_ = a.plan.filter((x) => x.p.bed === b.id); return `<button type="button" class="listrow" data-act="pick" data-id="${esc(b.id)}"><b>${esc(bedName(p, b.id))}</b> <span class="muted">${esc(areaText(area(b)))}</span><small>${in_.length ? in_.map((x) => esc(L(x.s.crop.name))).filter((v, i, l) => l.indexOf(v) === i).slice(0, 6).join(', ') : esc(t('empty'))}</small></button>`; }).join('') || `<p class="muted">${esc(t('No beds yet.'))}</p>`}`;
+    ${list.length > 1 ? `<div class="row"><label for="codeLetter">${esc(t('Letter'))}</label> <input id="codeLetter" class="letter" maxlength="3" value="${esc(letterOf(list))}">${button('numberBeds', 'Number again')}</div><p class="hint">${esc(t('From top left to bottom right. Without a letter: B for beds, F for fields, C for cold frames.'))}</p>` : ''}
+    ${[...list].sort((x, y) => x.code.localeCompare(y.code, undefined, { numeric: true })).map((b) => { const in_ = a.plan.filter((x) => x.p.bed === b.id); return `<button type="button" class="listrow" data-act="pick" data-id="${esc(b.id)}"><b>${esc(bedName(p, b.id))}</b> <span class="muted">${esc(areaText(area(b)))}</span><small>${in_.length ? in_.map((x) => esc(L(x.s.crop.name))).filter((v, i, l) => l.indexOf(v) === i).slice(0, 6).join(', ') : esc(t('empty'))}</small></button>`; }).join('') || `<p class="muted">${esc(t('No beds yet.'))}</p>`}`;
 }
 function objectPanel(ctx, o) {
   const def = OBJECTS[o.type], { a, project: p } = ctx, env = def.plant ? envOf(p, o) : null;
@@ -203,6 +223,8 @@ function objectPanel(ctx, o) {
       <div class="plantlist">${plants.map((x) => row(x)).join('') || `<p class="muted">${esc(t('Nothing planned in {year} yet.', { year: p.year }))}</p>`}</div>
       <p class="hint">${esc(t(ENVS[env].label))} · ${esc(t('about {n} hours of sun a day', { n: num(a.sunOf(o), 0) }))}${hist.length ? `<br>${esc(t('Before'))}: ${hist.slice(0, 4).map((h) => `${h.year} ${h.fams.map((f) => esc(L(FAMILIES[f].name))).join(', ')}`).join(' · ')}` : ''}</p>` : ''}
     ${def.container ? `<p class="hint">${esc(t('Draw beds inside it: they move along and get its climate.'))}</p>` : ''}
+    ${o.type === 'tree' ? `<label class="add"><span>${esc(t('Is it a fruit tree? Which one'))}</span><select data-set="fruitTree">${cropOptions('', (c) => c.kind === 'tree', 'Choose…')}</select></label><p class="hint">${esc(t('It then gets its harvest, jobs and shade by age.'))}</p>` : ''}
+    ${def.plant ? field('Number', input('o.code', o.code, { maxlength: 6 })) : ''}
     ${field('Name', input('o.name', o.name, { maxlength: 80 }))}
     <div class="pair">${field('Width (m)', number('o.w', o.w, { min: 0.05, max: 2000 }))}${field('Length (m)', number('o.h', o.h, { min: 0.05, max: 2000 }))}</div>
     <div class="pair">${field('From the left (m)', number('o.left', round(o.x - o.w / 2)))}${field('From the top (m)', number('o.top', round(o.y - o.h / 2)))}</div>
@@ -220,7 +242,7 @@ function plantingPanel(ctx, p) {
   const w = s.window, own = a.checks.filter((m) => m.ref === p.id), others = a.plan.filter((x) => x.p.bed === p.bed && x.p.id !== p.id).map((x) => x.s.crop);
   const good = [...new Set(others.filter((o) => c.good.includes(o.id) || o.good.includes(c.id)))];
   const line = (label, day) => (day == null ? '' : `<div><dt>${esc(t(label))}</dt><dd>${esc(dayText(day))}</dd></div>`);
-  return `<button type="button" class="link back" data-act="pick" data-id="${esc(p.bed)}">← ${esc(ctx.store.find(p.bed).name || t('Bed'))}</button>
+  return `<button type="button" class="link back" data-act="pick" data-id="${esc(p.bed)}">← ${esc(bedName(project, p.bed))}</button>
     <h2>${dot(c)}${esc(L(c.name))} <button type="button" class="link" data-act="cropInfo" data-crop="${c.id}">${esc(t('About this crop'))}</button></h2>
     ${own.map(message).join('')}
     <dl class="facts">${line('Sow indoors', s.sow)}${line(s.method === 'direct' && !c.sets ? 'Sow outside' : 'Plant out', s.from)}${line('First harvest', s.harvest)}${line('Bed free', c.perennial ? null : s.to)}
@@ -230,7 +252,8 @@ function plantingPanel(ctx, p) {
     ${field('How', select('o.method', methodsOf(c).map((m) => [m, t(c.sets && m !== 'indoor' ? 'Plant sets or tubers' : METHOD[m])]), s.method))}
     ${field(s.method === 'direct' && !c.sets ? 'Sow outside on' : 'Plant out on', input('o.start', p.start ?? toIso(s.from), { type: 'date' }))}
     ${w.start != null && w.last != null && !c.perennial ? `<p class="hint">${esc(t('Possible here from {a} to {b}.', { a: dayText(dayOf(p.year, w.start)), b: dayText(dayOf(p.year, w.last)) }))}</p>` : ''}
-    ${COVERED.has(s.env) || s.env === 'frame' ? '' : field('Under fleece at first', check('o.fleece', p.cover === 'fleece'))}
+    ${c.perennial ? field('Planted in (year)', number('o.year', p.year, { min: 1990, max: project.year, step: 1 })) + `<p class="hint">${esc(t('First harvest in {year}. Is it in the garden already? Enter the year it was planted.', { year: p.year + c.perennial.first }))}</p>` : ''}
+    ${COVERED.has(s.env) || s.env === 'frame' || c.perennial ? '' : field('Under fleece at first', check('o.fleece', p.cover === 'fleece'))}
     <div class="pair">${field('Width (m)', number('o.w', p.w, { min: 0.05 }))}${field('Length (m)', number('o.h', p.h, { min: 0.05 }))}</div>
     ${field('Note', `<textarea data-set="o.note" rows="2" maxlength="2000">${esc(p.note)}</textarea>`)}
     <p class="tip">${esc(L(c.tip))}</p>

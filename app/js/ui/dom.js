@@ -8,8 +8,8 @@ export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&a
 export const $ = (s, root = document) => root.querySelector(s);
 
 export const KIND_NAMES = { 'fruit-veg': 'Fruiting vegetables', legume: 'Peas and beans', cabbage: 'Cabbages and radish', onion: 'Onions and leek', root: 'Roots and potatoes', leaf: 'Leaves', herb: 'Herbs', flower: 'Flowers', berry: 'Berries and perennials', tree: 'Fruit trees', grain: 'Grain', oil: 'Oil and fibre', green: 'Green manure' };
-/** The given name, or the kind with a number: “Bed 3”. */
-export const bedName = (project, id) => { const o = project.objects.find((x) => x.id === id); return o ? o.name || `${t(OBJECTS[o.type].label)} ${1 + project.objects.filter((q) => q.type === o.type).indexOf(o)}` : ''; };
+/** The number with the given name or the kind: “B3 · South side”, “Bed B3”. */
+export const bedName = (project, id) => { const o = project.objects.find((x) => x.id === id); return !o ? '' : o.name ? `${o.code} · ${o.name}` : `${t(OBJECTS[o.type].label)} ${o.code}`; };
 export const cropColor = (crop) => FAMILIES[crop.fam].color;
 export const dot = (crop) => `<i class="dot" style="background:${cropColor(crop)}"></i>`;
 
@@ -46,15 +46,22 @@ export function toast(text) {
   clearTimeout(timer); timer = setTimeout(() => el.classList.remove('on'), 3500);
 }
 
+let pending = null;
 /** Show a dialog; the promise gives { action, data } when a button with a value is pressed, null when dismissed. */
 export function dialog(html, { onReady, cls = '' } = {}) {
   const d = $('#dlg'), f = $('#dlgForm');
+  pending?.(null); // a dialog that is still open gives way
   if (d.open) d.close();
   f.innerHTML = html; d.className = cls; d.returnValue = '';
   d.showModal(); scrollable(f);
   onReady?.(f);
+  // Enter presses the main button; the browser would take the first one, and that is often Cancel
+  f.onkeydown = (e) => { if (e.key === 'Enter' && e.target.matches('input:not([type=button])')) { e.preventDefault(); f.querySelector('.buttons .primary')?.click(); } };
   return new Promise((done) => {
-    d.addEventListener('close', () => done(d.returnValue ? { action: d.returnValue, data: Object.fromEntries(new FormData(f)) } : null), { once: true });
+    const end = (r) => { d.removeEventListener('close', closed); pending = null; done(r); };
+    // the close event of an earlier dialog may still come in while this one is open
+    const closed = () => { if (!d.open) end(d.returnValue ? { action: d.returnValue, data: Object.fromEntries(new FormData(f)) } : null); };
+    pending = end; d.addEventListener('close', closed);
   });
 }
 export async function confirmBox(text, yes) {

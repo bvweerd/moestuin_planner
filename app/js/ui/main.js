@@ -12,17 +12,19 @@ import { doyOf, today } from '../core/dates.js';
 import { NotAProject } from '../core/sanitize.js';
 import { newId } from '../core/model.js';
 import { forecast } from './weather.js';
+import { driveMenu } from './drivemenu.js';
 import garden, { loadPicture } from './garden.js';
 import crops from './crops.js';
 import calendar from './calendar.js';
 import tasks from './tasks.js';
 import diary from './diary.js';
 import pantry from './pantry.js';
+import recipes from './recipes.js';
 import shop from './shop.js';
 import self from './self.js';
 
-const VIEWS = [garden, crops, calendar, tasks, diary, pantry, shop, self];
-const NAV_ICON = { garden: '🗺️', crops: '🥕', calendar: '📅', tasks: '✅', diary: '📓', pantry: '🫙', shop: '🛒', self: '🌾' };
+const VIEWS = [garden, crops, calendar, tasks, diary, pantry, recipes, shop, self];
+const NAV_ICON = { garden: '🗺️', crops: '🥕', calendar: '📅', tasks: '✅', diary: '📓', pantry: '🫙', recipes: '🍲', shop: '🛒', self: '🌾' };
 const store = new Store(), root = $('#view');
 const ctx = {
   store, root, view: garden, weather: null, weatherError: false,
@@ -77,7 +79,11 @@ store.on((what) => {
 async function loadWeather(fresh = false) {
   if (!store.project?.settings.weather) return;
   ctx.weatherError = false;
-  try { ctx.weather = await forecast(store.a.climate.station, fresh); } catch { ctx.weather = null; ctx.weatherError = true; }
+  const { station } = store.a.climate;
+  let weather = null, failed = false;
+  try { weather = await forecast(station, fresh); } catch { failed = true; }
+  if (store.a.climate.station !== station) return; // another place in the meantime
+  ctx.weather = weather; ctx.weatherError = failed;
   if (ctx.view === tasks) render();
 }
 
@@ -105,11 +111,13 @@ document.addEventListener('keydown', (e) => {
 });
 window.addEventListener('popstate', () => { const id = location.hash.slice(1); if (id.startsWith('p=')) boot(); else if (VIEWS.some((v) => v.id === id)) { ctx.view = VIEWS.find((v) => v.id === id); render(); } });
 window.addEventListener('pagehide', () => store.flush());
+window.addEventListener('storage', (e) => store.elsewhere(e.key, e.newValue));
 document.addEventListener('visibilitychange', () => { if (document.hidden) store.flush(); });
 
 $('#nav').addEventListener('click', (e) => { const a = e.target.closest('a'); if (a) { e.preventDefault(); goto(a.dataset.to); } });
 $('#name').addEventListener('change', (e) => store.commit((p) => { p.name = e.target.value.trim(); }));
-const saveFile = () => { download(`${(store.project.name || 'moestuin').replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}-${store.project.year}.json`, JSON.stringify(store.project, null, 1)); toast(t('Saved as a file in your downloads.')); };
+const saveFile = () => { document.activeElement?.blur(); // a field that is being typed in counts too
+  download(`${(store.project.name || 'moestuin').replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}-${store.project.year}.json`, JSON.stringify(store.project, null, 1)); toast(t('Saved as a file in your downloads.')); };
 const on = (id, fn) => $(id).addEventListener('click', fn);
 on('#undo', () => store.undo()); on('#redo', () => store.redo());
 on('#gardens', () => gardenList(ctx)); on('#settings', () => settings(ctx)); on('#help', () => help()); on('#printBtn', () => print(ctx)); on('#save', saveFile);
@@ -130,7 +138,8 @@ on('#next', () => {
 $('#fileOpen').addEventListener('change', async (e) => {
   const f = e.target.files[0]; e.target.value = '';
   if (!f) return;
-  try { const p = JSON.parse(await f.text()); if (store.gardens().some((g) => g.id === p.id) && p.id !== store.project?.id) p.id = newId('g'); store.open(p); goto('garden'); toast(t('Garden opened.')); } catch (err) { toast(t(err instanceof NotAProject || err instanceof SyntaxError ? 'This file is not a garden plan.' : 'The file cannot be opened.')); }
+  try { const p = JSON.parse(await f.text()); if (store.gardens().some((g) => g.id === p.id)) p.id = newId('g'); // never over a garden that is already here, also not the open one
+    store.open(p); goto('garden'); toast(t('Garden opened.')); } catch (err) { toast(t(err instanceof NotAProject || err instanceof SyntaxError ? 'This file is not a garden plan.' : 'The file cannot be opened.')); }
 });
 $('#filePicture').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) loadPicture(ctx, f); });
 
@@ -162,6 +171,7 @@ try { saved = localStorage.getItem('mp.lang'); } catch { /* private window */ }
 await useLanguage(chooseLanguage(new URLSearchParams(location.search).get('lang'), saved, navigator.languages));
 window.__app = { store, ctx, missing, language };
 await boot();
+window.__app.drive = driveMenu({ store, goto }); // hidden when this site has no keys (app/drive.json)
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   const had = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.register('sw.js').catch(() => {});

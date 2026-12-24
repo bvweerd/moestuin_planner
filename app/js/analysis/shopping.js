@@ -10,7 +10,7 @@ export const seedState = (seed, year) => { const age = year - (seed.year ?? year
 export function shopping(project, plan) {
   const year = project.year, seeds = new Map(), out = { seeds: [], materials: [] };
   for (const { p, s } of plan) {
-    if (p.year !== year || project.done[`${p.id}.plant`]) continue;
+    if (p.year !== year || project.done[`${p.id}.plant`] || project.done[`${p.id}.sow`]) continue;
     const n = seedNeed(p, s.crop, s.method), key = `${p.crop}|${p.variety ?? ''}|${Object.keys(n)[0]}`;
     const r = seeds.get(key) ?? { crop: s.crop, variety: p.variety, seeds: 0, plants: 0, grams: 0, m2: 0 };
     for (const [k, v] of Object.entries(n)) r[k] += v;

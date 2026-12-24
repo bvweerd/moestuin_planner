@@ -35,10 +35,14 @@ function batches(w) {
   return days.length < 2 ? [w] : days.map((d) => ({ ...w, left: left / days.length, day: d }));
 }
 
-/** from: do not plan jobs before this day (someone who starts in May has missed the sowing indoors: buy plants instead). */
+/**
+ * from: today. No jobs are planned before it (someone who starts in May has missed the sowing indoors: buy plants
+ * instead), and what should be sown or planted by now stays: it is probably in the ground without a tick.
+ */
 export function suggest(project, climate, { sunOf = () => null, from = 0 } = {}) {
   const year = project.year;
-  project.plantings = project.plantings.filter((p) => !replaceable(project, p));
+  const started = (p) => { const s = schedule(project, climate, p, year); return (s.sow ?? s.from) < from; };
+  project.plantings = project.plantings.filter((p) => !replaceable(project, p) || started(p));
   const list = beds(project), covered = project.objects.some((o) => o.type === 'greenhouse' || o.type === 'tunnel');
   const taken = new Map(list.map((b) => [b.id, project.plantings.filter((p) => p.bed === b.id).map((p) => ({ p, s: schedule(project, climate, p, year) }))]));
   const have = (id) => project.plantings.filter((p) => p.crop === id && (p.year === year || CROP.get(id).perennial)).reduce((s, p) => s + p.w * p.h, 0);

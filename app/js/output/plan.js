@@ -84,9 +84,15 @@ export function planMarkup(project, plan, day, { nameOf, labelOf, k = 40, select
     const label = o.name || (['building', 'compost', 'lawn', 'coop', 'water'].includes(o.type) || (OBJECTS[o.type].container && !plants) ? labelOf(o.type) : '');
     const sun = sunOf && OBJECTS[o.type].plant ? sunOf(o) : null;
     const text = plants && OBJECTS[o.type].plant ? '' : label && fitText(label, 0, OBJECTS[o.type].container ? (o.y - o.h / 2 < 0.8 ? 1 : -1) * (o.h / 2 + 0.3) : 0, o.w, OBJECTS[o.type].container ? Math.max(0.6, 24 / k) : o.h, k, 'lbl obl');
-    return `<g class="object${o.id === selected ? ' selected' : ''}" data-id="${esc(o.id)}" transform="translate(${n(o.x)} ${n(o.y)}) rotate(${n(o.rot || 0)})"><title>${esc(o.name || labelOf(o.type))}</title>${shape(o)}${plants}${text}`
-      + `${sun != null ? `<g class="sun" pointer-events="none"><rect class="s${Math.min(4, Math.floor(sun / 2.5))}" x="${n(-o.w / 2)}" y="${n(-o.h / 2)}" width="${n(o.w)}" height="${n(o.h)}"/>${fitText(`${sun.toFixed(0)} h`, 0, 0, o.w, o.h, k)}</g>` : ''}</g>`;
+    return `<g class="object${o.id === selected ? ' selected' : ''}" data-id="${esc(o.id)}" transform="translate(${n(o.x)} ${n(o.y)}) rotate(${n(o.rot || 0)})"><title>${esc([o.code, o.name || labelOf(o.type)].filter(Boolean).join(' · '))}</title>${shape(o)}${plants}${text}`
+      + `${sun != null ? `<g class="sun" pointer-events="none"><rect class="s${Math.min(4, Math.floor(sun / 2.5))}" x="${n(-o.w / 2)}" y="${n(-o.h / 2)}" width="${n(o.w)}" height="${n(o.h)}"/>${fitText(`${sun.toFixed(0)} h`, 0, 0, o.w, o.h, k)}</g>` : ''}${o.code && OBJECTS[o.type].plant ? badge(o, k) : ''}</g>`;
   }).join('');
+}
+/** The number of a bed in its corner. */
+function badge(o, k) {
+  const size = Math.min(11 / k, o.w / (o.code.length * 0.66 + 0.8), o.h * 0.6), w = size * (o.code.length * 0.66 + 0.7);
+  if (size * k < 5) return '';
+  return `<g class="code" pointer-events="none" transform="translate(${n(-o.w / 2)} ${n(-o.h / 2)})"><rect width="${n(w)}" height="${n(size * 1.35)}" rx="${n(size * 0.25)}"/><text x="${n(w / 2)}" y="${n(size * 0.7)}" font-size="${n(size)}">${esc(o.code)}</text></g>`;
 }
 export function northArrow(x, y, size, north) {
   return `<g class="north" transform="translate(${n(x)} ${n(y)}) rotate(${n(north)}) scale(${n(size)})"><path d="M0 -1L0.45 0.7L0 0.35L-0.45 0.7Z"/><text y="-1.15" font-size="0.8">N</text></g>`;

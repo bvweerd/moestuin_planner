@@ -11,7 +11,7 @@ export const GROUPS = {
   starch: { label: T('Potatoes'), kg: 90, crops: { potato: 0.85, 'potato-early': 0.15 }, count: ['potato', 'potato-early', 'sweet-potato', 'jerusalem-artichoke'] },
   grain: { label: T('Grain'), kg: 110, crops: { 'winter-wheat': 0.45, 'winter-rye': 0.25, oats: 0.2, barley: 0.1 }, kinds: ['grain'] },
   pulses: { label: T('Dry beans and peas'), kg: 18, crops: { 'dry-pea': 0.5, 'dry-bean': 0.5 }, count: ['dry-pea', 'dry-bean'] },
-  oil: { label: T('Oil seeds'), kg: 40, crops: { 'winter-rape': 0.7, sunflower: 0.3 }, kinds: ['oil'] },
+  oil: { label: T('Oil seeds and nuts'), kg: 40, crops: { 'winter-rape': 0.7, sunflower: 0.3 }, count: ['hazelnut', 'walnut'], kinds: ['oil'] },
   vegetables: { label: T('Vegetables'), kg: 130, crops: { carrot: 0.14, onion: 0.14, cabbage: 0.13, beetroot: 0.07, leek: 0.08, kale: 0.05, pumpkin: 0.1, tomato: 0.13, bean: 0.06, pea: 0.02, courgette: 0.04, swede: 0.04 }, kinds: ['fruit-veg', 'legume', 'cabbage', 'onion', 'root', 'leaf'] },
   fruit: { label: T('Fruit'), kg: 70, crops: { apple: 0.6, strawberry: 0.1, raspberry: 0.08, blackcurrant: 0.12, rhubarb: 0.1 }, kinds: ['berry', 'tree'] },
 };

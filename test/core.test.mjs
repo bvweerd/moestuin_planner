@@ -84,3 +84,18 @@ test('language: the address first, then the last choice, then the browser; se me
   assert.equal(chooseLanguage(null, null, ['fr-FR', 'sv-SE']), 'sv');
   assert.equal(chooseLanguage('xx', null, ['fr']), 'en');
 });
+test('beds have numbers that stay; numbering anew goes row by row; a taken number is swapped', async () => {
+  const { number, renumber, normalise, newObject } = await import('../app/js/core/model.js');
+  const o = (id, x, y, type = 'bed') => newObject(type, x, y, { id, w: 1, h: 2 });
+  const p = normalise({ garden: { w: 12, h: 10 }, objects: [o('c', 2, 7), o('b', 5, 2), o('a', 2, 2.3), o('f', 8, 7, 'field'), o('t', 9, 1, 'tree')] });
+  const codes = () => p.objects.map((x) => x.code);
+  assert.deepEqual(codes(), ['B3', 'B2', 'B1', 'F1', undefined]);
+  p.objects.splice(2, 1); p.objects.push(o('n', 10, 7)); number(p);
+  assert.deepEqual(codes(), ['B3', 'B2', 'F1', undefined, 'B1'], 'the others keep theirs');
+  number(p, 'F');
+  assert.deepEqual(codes(), ['F2', 'F1', 'F3', undefined, 'F4']);
+  assert.equal(renumber(p, p.objects[0], 'F1'), true);
+  assert.deepEqual(codes().slice(0, 2), ['F1', 'F2']);
+  assert.equal(renumber(p, p.objects[0], '<b>'), false);
+  assert.deepEqual(normalise(JSON.parse(JSON.stringify(p))).objects, p.objects);
+});

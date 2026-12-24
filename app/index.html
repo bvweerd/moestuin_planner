@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Moestuin planner</title>
   <meta name="description" content="Plan a kitchen garden or homestead in the Netherlands or Sweden: floor plan, crops that suit the place, sowing calendar, greenhouse, diary and winter store.">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' https://api.open-meteo.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://accounts.google.com/gsi/client https://apis.google.com; connect-src 'self' https://api.open-meteo.com https://www.googleapis.com https://accounts.google.com/gsi/; frame-src https://accounts.google.com https://docs.google.com; img-src 'self' data: blob: https://*.googleusercontent.com https://ssl.gstatic.com https://www.gstatic.com; style-src 'self' 'unsafe-inline' https://accounts.google.com https://apis.google.com; object-src 'none'; base-uri 'self'; form-action 'self'">
   <meta name="theme-color" content="#2f6b3a">
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
@@ -20,7 +20,7 @@
     <div class="years" role="group"><button id="prev" class="btn icon" data-t-title title="Previous year">‹</button><b id="year"></b><button id="next" class="btn icon" data-t-title title="Next year">›</button></div>
     <button id="undo" class="btn icon" data-t-title title="Undo (Ctrl+Z)">↶</button><button id="redo" class="btn icon" data-t-title title="Redo (Ctrl+Y)">↷</button>
     <div class="actions">
-      <button id="openBtn" class="btn" data-t>Open</button><button id="save" class="btn" data-t>Save</button><button id="share" class="btn" data-t>Share</button><button id="printBtn" class="btn" data-t>Print</button>
+      <button id="openBtn" class="btn" data-t>Open</button><button id="save" class="btn" data-t>Save</button><button id="share" class="btn" data-t>Share</button><button id="drive" class="btn" hidden>Drive</button><button id="printBtn" class="btn" data-t>Print</button>
       <button id="settings" class="btn" data-t>Place</button><button id="help" class="btn icon" data-t-title title="Help">?</button>
       <div id="lang" class="seg" role="group" aria-label="Taal · Language · Språk"></div>
     </div>

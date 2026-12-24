@@ -5,6 +5,7 @@ import { TEMPLATES } from '../data/templates.js';
 import { sunCache } from '../analysis/index.js';
 import { PERIOD } from '../data/climate.js';
 import { beds } from '../core/model.js';
+import { clamp } from '../core/geom.js';
 import { dayOf, toIso, fromIso, doyOf, today } from '../core/dates.js';
 import { planMarkup, northArrow } from '../output/plan.js';
 import { OBJECTS } from '../core/model.js';
@@ -64,10 +65,10 @@ export async function settings(ctx) {
     <div class="buttons"><button class="btn" value="" formnovalidate>${esc(t('Cancel'))}</button><button class="btn primary" value="ok">${esc(t('Save'))}</button></div>`, { cls: 'wide', onReady: (f) => { wireNear(f); summary(f); f.oninput = f.onchange = () => { if (f.elements.station) summary(f); }; } });
   $('#dlgForm').oninput = $('#dlgForm').onchange = null;
   if (r?.action !== 'ok') return;
-  const d = r.data, day = (s) => { const x = fromIso(s); return x == null ? null : doyOf(x); };
+  const d = r.data, day = (s, a, b) => { const x = fromIso(s); return x == null ? null : clamp(doyOf(x), a, b); };
   const moved = d.station !== loc.station;
   ctx.store.commit((q) => {
-    q.location = { station: d.station, offset: Number(d.offset) || 0, lastFrost: day(d.last), firstFrost: day(d.first), zone: d.zone ? Number(d.zone) : null };
+    q.location = { station: d.station, offset: Number(d.offset) || 0, lastFrost: day(d.last, 1, 200), firstFrost: day(d.first, 200, 365), zone: d.zone ? Number(d.zone) : null };
     Object.assign(q.settings, { careful: d.careful === 'on', rest: d.rest === 'on', weather: d.weather === 'on' });
   });
   if (moved) toast(t('All dates are now for {place}. Look at the checks and press “Fill the beds” for crops that fit.', { place: ctx.a.climate.station.name }));
@@ -91,7 +92,7 @@ export function help() {
     <li>${esc(t('To do: tick off what you did. The dates that follow move along.'))}</li><li>${esc(t('Diary and Winter store: weigh the harvest and see what to preserve, how, and until when it keeps.'))}</li><li>${esc(t('In autumn go to the next year with ›: the rotation remembers what grew where.'))}</li></ol>
     <h3>${esc(t('Keys on the plan'))}</h3><table><tbody>${keys.map(([k, x]) => `<tr><th>${esc(k)}</th><td>${esc(x)}</td></tr>`).join('')}</tbody></table>
     <h3>${esc(t('About the dates'))}</h3><p>${esc(t('They follow from 30 years of measurements near you: when the soil is warm enough, when the frost is over and how much warmth and light a crop needs. Two weeks earlier or later is normal. Your own experience and the seed packet come first.'))}</p>
-    <h3>${esc(t('Your data'))}</h3><p>${esc(t('Everything stays in this browser. A share link holds the plan, without diary, store, notes and picture.'))}</p><div class="buttons"><button class="btn primary" value="">${esc(t('Close'))}</button></div>`, { cls: 'wide' });
+    <h3>${esc(t('Your data'))}</h3><p>${esc(t('Everything stays in this browser, unless you save it in Google Drive yourself. A share link holds the plan, without diary, store, notes and picture.'))}</p><div class="buttons"><button class="btn primary" value="">${esc(t('Close'))}</button></div>`, { cls: 'wide' });
 }
 
 export function print(ctx) {

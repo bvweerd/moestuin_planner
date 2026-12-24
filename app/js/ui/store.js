@@ -1,9 +1,9 @@
 // Editor state: the gardens in this browser, the open one, undo and redo, autosave and share links.
 // Every change goes through commit(), so that it can be undone and is saved.
-import { normalise, clone, forLink, newId } from '../core/model.js';
+import { normalise, clone, forLink, newId, number } from '../core/model.js';
 import { analyse } from '../analysis/index.js';
 
-const INDEX = 'mp.gardens', CURRENT = 'mp.current', DOC = 'mp.garden.';
+const INDEX = 'mp.gardens', CURRENT = 'mp.current', DOC = 'mp.garden.', DRIVE = 'mp.drive.';
 const MAX_HISTORY = 80, MAX_SHARE = 5e6;
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 
@@ -24,12 +24,13 @@ export class Store {
   openId(id) { const p = read(DOC + id); if (p) this.open(p); return !!p; }
   static restore() { try { const id = localStorage.getItem(CURRENT); return id ? read(DOC + id) : null; } catch { return null; } }
   remove(id) {
-    localStorage.removeItem(DOC + id);
+    localStorage.removeItem(DOC + id); localStorage.removeItem(DRIVE + id);
     localStorage.setItem(INDEX, JSON.stringify(this.gardens().filter((g) => g.id !== id)));
   }
 
   commit(fn) {
     const before = JSON.stringify(this.project), res = fn(this.project);
+    number(this.project);
     this.record(before);
     return res;
   }
@@ -55,6 +56,22 @@ export class Store {
   }
   find(id) { return this.project.objects.find((o) => o.id === id) ?? this.project.plantings.find((p) => p.id === id) ?? null; }
   select(id) { this.selected = id; this.emit('select'); }
+
+  /** The same garden was changed in another tab: take that over, or the last tab to save would undo the other. */
+  elsewhere(key, value) {
+    if (!this.project || key !== DOC + this.project.id || !value || this.gesture != null) return;
+    try { this.take(JSON.parse(value)); } catch { /* damaged: keep ours */ }
+  }
+  /** Another version of the open garden (another tab, Google Drive) comes in its place. */
+  take(project) {
+    this.project = normalise({ ...project, id: this.project.id });
+    clearTimeout(this.timer); this.timer = null; this.undoStack = []; this.redoStack = []; this.result = null;
+    if (this.selected && !this.find(this.selected)) this.selected = null;
+    this.emit('load');
+  }
+  /** Which file in Google Drive belongs to a garden: { id, rev, name, view, saved }. Not in the project itself. */
+  static drive(id) { return read(DRIVE + id); }
+  static setDrive(id, link) { if (link) localStorage.setItem(DRIVE + id, JSON.stringify(link)); else localStorage.removeItem(DRIVE + id); }
 
   save() { clearTimeout(this.timer); this.timer = setTimeout(() => this.saveNow(), 300); }
   flush() { if (this.timer) this.saveNow(); }

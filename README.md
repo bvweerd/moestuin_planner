@@ -10,17 +10,21 @@ crops, dates, diary and winter store. Runs in the browser, without an account; i
 
 | Screen | |
 |---|---|
-| **Garden** | Draw beds, fields, cold frame, greenhouse, polytunnel, trees, hedges and buildings in metres, over a map or photo if you like. Hours of sun per bed. See what stands where on any day. |
-| **Crops** | 91 crops judged for your place: grows well · only in a good summer · with fleece · greenhouse · not here. Dates, distances, neighbours, pests and storage per crop. |
+| **Garden** | Draw beds, fields, cold frame, greenhouse, polytunnel, trees, hedges and buildings in metres, over a map or photo if you like. Hours of sun per bed. Every bed has a number (B3, or F1–F14) that comes back in calendar, jobs and print. |
+| **Crops** | 95 crops judged for your place: grows well · only in a good summer · with fleece · greenhouse · not here. Dates, distances, neighbours, pests and storage per crop. |
 | **Calendar** | A line per planting: indoors, in the bed, harvest. Prints on A4. |
 | **To do** | What to do this week, what is late, how much to water. Ticking off moves the later dates. To your phone as `.ics`; an optional frost and rain forecast. |
 | **Diary** | Notes and weighed harvests against the expectation. |
 | **Winter store** | What is left over after eating fresh, twelve ways to keep it, and what to eat first. |
+| **Recipes** | 60 recipes that fit what is ripe and in store now, or in a month to come; what goes off first comes first. |
 | **Shopping** | Seed, plants and materials, minus what is in the seed box. |
 | **Self-sufficiency** | How far the plan feeds your household (energy, protein, food groups) and how much land the rest takes, with grain, pulses and oil. |
 
 One button fills the beds from a wish list, with rotation, season, sun, neighbours and greenhouse taken into account. What
 you change yourself stays. In autumn the next year starts with the same wishes in new places.
+
+A garden lives in the browser, in a file, in a share link, or – once the site has its keys – in your own Google Drive, also to
+work on it together.
 
 ![Homestead with grain fields near Stockholm](docs/img/homestead.png)
 
@@ -41,6 +45,6 @@ npm ci && npm test && npm run check && npm run i18n && npm run ui
 npm run sw       # after every change in app/: renews the offline file list
 ```
 
-[Plan](docs/plan.md) · [Architecture](docs/architecture.md) · [Sources](docs/sources.md) · [Open work](docs/open-work.md) · [Working agreements](CLAUDE.md)
+[Plan](docs/plan.md) · [Architecture](docs/architecture.md) · [Sources](docs/sources.md) · [Google Drive](docs/drive.md) · [Open work](docs/open-work.md) · [Working agreements](CLAUDE.md)
 
 All rights reserved, see [LICENSE](LICENSE). Climate data: KNMI and SMHI, CC BY 4.0.

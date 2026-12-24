@@ -4,13 +4,14 @@ import { CROP } from '../data/crops.js';
 import { FAMILIES } from '../data/families.js';
 import { beds, envOf, COVERED, area, OBJECTS } from '../core/model.js';
 import { overlaps, collide } from '../core/geom.js';
+import { plantCount } from '../plan/schedule.js';
 import { conflict } from '../plan/rotation.js';
 import { suitability } from '../plan/timing.js';
 import { lastFrost, dayLength } from '../plan/climate.js';
 import { doyOf } from '../core/dates.js';
 import { seedState } from './shopping.js';
 
-export const NOT_CHECKED = T('Not checked: the exact variety, your soil life, wind, drainage, slopes, the shade of fruit trees you plant, local rules for sheds and wells, and the weather of this year.');
+export const NOT_CHECKED = T('Not checked: the exact variety, your soil life, wind, drainage, slopes, local rules for sheds and wells, and the weather of this year.');
 
 export function checks(project, climate, plan, sunOf = () => null) {
   const out = [];
@@ -51,6 +52,13 @@ export function checks(project, climate, plan, sunOf = () => null) {
   const crops = new Set(plan.map(({ p }) => p.crop));
   if ((crops.has('potato') || crops.has('potato-early')) && plan.some(({ p, s }) => p.crop.startsWith('tomato') && !COVERED.has(s.env))) msg('info', 'blight', T('Potatoes and outdoor tomatoes share late blight: keep them as far apart as you can.'), {}, null);
   if (crops.has('blueberry') && !beds(project).some((b) => b.ph && b.ph <= 5.5)) msg('info', 'acid', T('Blueberries need acid soil (pH 4–5): give them a bed of their own and enter its pH.'), {}, null);
+
+  // apples, pears and others set fruit with the pollen of another variety
+  for (const id of crops) {
+    if (!CROP.get(id).pollen) continue;
+    const all = plan.filter(({ p }) => p.crop === id), sorts = new Set(all.map(({ p }) => p.variety?.toLowerCase()));
+    if (all.reduce((s, { p, s: x }) => s + plantCount(p, x.crop), 0) < 2 || (all.length > 1 && sorts.size === 1 && !sorts.has(undefined))) msg('info', 'pollen', T('{crop} bears little without another variety nearby; one at the neighbours counts too.'), { crop: id }, all[0].p.id);
+  }
 
   // the drawing
   for (const o of project.objects) {

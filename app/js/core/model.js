@@ -1,6 +1,6 @@
 // The project: one JSON document per garden. docs/architecture.md describes the format.
 import { T } from './text.js';
-import { sanitize } from './sanitize.js';
+import { sanitize, CODE } from './sanitize.js';
 import { contains, round } from './geom.js';
 import { doyOf, yearOf, today } from './dates.js';
 
@@ -35,7 +35,7 @@ export const DEFAULTS = {
   version: VERSION, id: '', name: '', year: 0,
   location: { station: 'nl-de-bilt', offset: 0, lastFrost: null, firstFrost: null, zone: null },
   garden: { w: 12, h: 10, north: 0 },
-  settings: { careful: true, adults: 2, children: 0, share: 25, weather: false, rest: true },
+  settings: { careful: true, adults: 2, children: 0, share: 25, weather: false, rest: true, diet: 'all' },
   objects: [], plantings: [], wishes: [], seeds: [], journal: [], pantry: [], done: {}, background: null,
 };
 
@@ -53,10 +53,46 @@ export function normalise(raw) {
   if (!(out.year >= 2000 && out.year <= 2200)) out.year = defaultYear();
   const beds = new Set(out.objects.filter((o) => OBJECTS[o.type].plant).map((o) => o.id));
   out.plantings = out.plantings.filter((q) => beds.has(q.bed));
+  number(out);
   return out;
 }
 
 export const newObject = (type, x, y, over = {}) => ({ id: newId('o'), type, x: round(x), y: round(y), w: OBJECTS[type].w, h: OBJECTS[type].h, rot: 0, ...(OBJECTS[type].height ? { height: OBJECTS[type].height } : {}), ...over });
+/** Row by row from the top, each row from left to right. */
+function readingOrder(list) {
+  const rest = [...list].sort((a, b) => a.y - a.h / 2 - (b.y - b.h / 2) || a.x - b.x), out = [];
+  while (rest.length) {
+    const low = rest[0].y + rest[0].h / 2, row = rest.filter((o) => o.y <= low + 1e-6);
+    out.push(...row.sort((a, b) => a.x - b.x || a.y - b.y));
+    for (const o of row) rest.splice(rest.indexOf(o), 1);
+  }
+  return out;
+}
+const PREFIX = { bed: 'B', field: 'F', frame: 'C' };
+/**
+ * Every bed has a number of its own that stays when others come and go. Gives one to beds without; with a prefix
+ * ('F' → F1, F2, …) or '' (B for beds, F for fields, C for cold frames) all beds are numbered anew.
+ */
+export function number(project, prefix = null) {
+  const all = readingOrder(beds(project)), used = new Set();
+  if (prefix != null) for (const o of all) delete o.code;
+  for (const o of all) if (used.has(o.code)) delete o.code; else if (o.code) used.add(o.code);
+  for (const o of all) {
+    if (o.code) continue;
+    const letter = prefix || PREFIX[o.type];
+    let i = 1;
+    while (used.has(`${letter}${i}`)) i++;
+    o.code = `${letter}${i}`; used.add(o.code);
+  }
+}
+/** Give a bed another number; the bed that had it takes the old one. False when it is not a number. */
+export function renumber(project, bed, code) {
+  if (!CODE.test(code)) return false;
+  const other = beds(project).find((o) => o !== bed && o.code === code);
+  if (other) other.code = bed.code;
+  bed.code = code;
+  return true;
+}
 export const beds = (p) => p.objects.filter((o) => OBJECTS[o.type].plant);
 export const area = (o) => o.w * o.h;
 

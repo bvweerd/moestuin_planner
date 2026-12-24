@@ -161,3 +161,20 @@ test('starting in the middle of the year: nothing is planned in the past, plants
   assert.equal(autumn.missing.find((m) => m.crop === 'potato-early').why, 'late');
   assert.ok(missing.every((m) => m.why));
 });
+test('filling the beds again in June keeps what should be in the ground, also without a tick', () => {
+  const { project: p } = fromTemplate('greenhouse', { year: YEAR, location: { station: NL } }, sunCache, dayOf(YEAR, 5)), a = analyse(p), june = dayOf(YEAR, 166);
+  const due = a.plan.filter(({ s }) => (s.sow ?? s.from) < june).map(({ p: q }) => q.id);
+  suggest(p, a.climate, { from: june });
+  assert.ok(due.length > 10);
+  assert.deepEqual(due.filter((id) => !p.plantings.some((q) => q.id === id)), []);
+});
+test('a fruit tree that stands there already bears now, and throws shade on the bed behind it', () => {
+  const p = garden({}, [[6, 6, 4, 4, 'field'], [6, 3, 1.2, 1.2]]); p.plantings.push(planting('t', 'apple', { w: 4, h: 4 }));
+  const young = analyse(p), before = p.objects.map((o) => young.sunOf(o)); assert.equal(young.plan[0].s.harvest, null);
+  assert.ok(young.checks.some((c) => c.code === 'pollen'));
+  p.plantings[0].year = YEAR - 12;
+  const old = analyse(p);
+  assert.ok(old.plan[0].s.harvest > 0 && old.harvest[0].expected > 5);
+  assert.ok(old.sunOf(p.objects[1]) < before[1] - 0.3);
+  assert.equal(old.sunOf(p.objects[0]), before[0], 'not on its own ground');
+});

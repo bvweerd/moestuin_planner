@@ -14,18 +14,20 @@ garden in Utrecht and for one in Umeå. For a few raised beds and for a homestea
 | Greenhouse? | Beds drawn inside it get its climate | One model for open ground, fleece, cold frame, polytunnel, greenhouse and heated |
 | Self-sufficiency? | From what the household eats back to square metres, with replacements for what does not ripen | Tomatoes are easy; bread, oil and winter are the hard part |
 | Winter? | Expected harvest minus what is eaten fresh → way to keep it → what to eat first | That is when a garden pays |
-| Technology | Plain ES modules, no build, no server, everything in the browser | Like the other projects of the owner; works without a network in the garden |
+| Technology | Plain ES modules, no build, no server, everything in the browser; Google Drive only on request | Like the other projects of the owner; works without a network in the garden |
 
 ## Phases, all built
 
 1. **Base** – project format, geometry, dates, cleaning of outside data, saving, undo, several gardens, share link.
-2. **Climate and crops** – generator for the station data; 91 crops, 17 kinds of trouble, families with rest years.
+2. **Climate and crops** – generator for the station data; 95 crops, 17 kinds of trouble, families with rest years.
 3. **Planning** – first and last day, harvest, suitability; fill the beds; rotation; next year; starting in mid-season.
 4. **Drawing** – floor plan with drag, resize, turn, keys and touch; picture underneath; day slider; hours of sun.
 5. **Following** – to-do list, ticks that move the dates, watering, forecast, calendar file, diary, weighed harvest.
 6. **Winter and homestead** – twelve ways to keep food, store with best-before, monthly menu, fields with grain and oil,
    food groups, energy and protein.
 7. **Finish** – Dutch, English, Swedish; phone, dark, print, offline, accessibility; tests and CI.
+8. **Second round** – a review of all code, recipes by season and store, numbers for the beds, fruit and nut trees with age,
+   shade and pollination, and Google Drive.
 
 ## Done when
 

@@ -222,3 +222,53 @@ test('works without a network after the first visit', async ({ page, context }) 
   await expect(page.locator('#nav')).toContainText('Gewassen');
   await expect(page.locator('#canvas .planting').first()).toBeVisible();
 });
+test('recipes: from the store, cooked and taken out', async ({ page }) => {
+  await start(page);
+  await page.evaluate(() => window.__app.store.commit((p) => { p.pantry.push({ id: 'k1', crop: 'pumpkin', method: 'dry_store', date: '2026-10-20', kg: 2, until: '2027-05-25' }); }));
+  await go(page, 'recipes');
+  await expect(page.locator('.recipe').first()).toContainText('uses up');
+  await page.click('[data-id=pumpkin-soup]');
+  await expect(page.locator('dialog[open]')).toContainText('600 g');
+  await page.click('dialog [value=cook]');
+  await expect.poll(async () => (await project(page)).pantry[0].used).toBe(0.6);
+  await page.selectOption('[data-set=cookMonth]', '8');
+  await expect(page.locator('#view')).toContainText('Ratatouille');
+  await page.selectOption('[data-set=diet]', 'vegan');
+  expect((await project(page)).settings.diet).toBe('vegan');
+});
+test('Enter in a dialog saves instead of cancelling', async ({ page }) => {
+  await start(page);
+  await go(page, 'pantry');
+  await page.click('.grouphead [data-act=store]');
+  await page.selectOption('dialog [name=crop]', 'carrot');
+  await page.fill('dialog [name=kg]', '3');
+  await page.keyboard.press('Enter');
+  await expect.poll(async () => (await project(page)).pantry.length).toBe(1);
+});
+test('a backup of the open garden opens as a copy; another tab does not undo changes', async ({ page, context }) => {
+  await start(page);
+  const old = await project(page);
+  await page.fill('#name', 'Newer'); await page.keyboard.press('Tab');
+  await page.setInputFiles('#fileOpen', { name: 'a.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(old)) });
+  await expect.poll(async () => (await project(page)).id).not.toBe(old.id);
+  expect(await page.evaluate((id) => JSON.parse(localStorage.getItem(`mp.garden.${id}`)).name, old.id)).toBe('Newer');
+  const other = await context.newPage();
+  await other.goto('?lang=en'); await other.locator('#canvas .plot').waitFor();
+  await other.fill('#name', 'From the other tab'); await other.keyboard.press('Tab');
+  await expect(page.locator('#name')).toHaveValue('From the other tab');
+});
+test('numbers of beds, and a drawn tree becomes a fruit tree', async ({ page }) => {
+  await start(page);
+  await expect(page.locator('#canvas .code').first()).toBeVisible();
+  await page.fill('#codeLetter', 'F'); await page.click('[data-act=numberBeds]');
+  const n = (await project(page)).objects.filter((o) => o.code).map((o) => o.code);
+  expect(new Set(n)).toEqual(new Set(n.map((_, i) => `F${i + 1}`)));
+  await page.evaluate(() => window.__app.store.commit((p) => { p.objects.push({ id: 'tr', type: 'tree', x: 10, y: 8, w: 3, h: 3, rot: 0, height: 5 }); }));
+  await page.evaluate(() => window.__app.store.select('tr'));
+  await page.selectOption('[data-set=fruitTree]', 'apple');
+  await page.fill('[data-set="o.year"]', '2015'); await page.keyboard.press('Tab');
+  const p = await project(page);
+  expect(p.objects.some((o) => o.id === 'tr')).toBe(false);
+  expect(p.plantings.at(-1)).toMatchObject({ crop: 'apple', year: 2015 });
+  await expect(page.locator('#sideBody')).toContainText('First harvest');
+});

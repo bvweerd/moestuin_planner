@@ -15,13 +15,23 @@ app werkt in de browser, zonder account, in het Nederlands, Engels en Zweeds.
 5. Kijk elke week bij **Te doen** en vink af. Zaai je twee weken later, dan schuift de oogst mee.
 6. **Weeg de oogst** in het logboek en zet weg wat over is in de *Wintervoorraad*: die zegt hoe, en wat je het eerst moet
    opeten.
-7. Ga in de herfst met **›** naar het volgende jaar: dezelfde wensen, andere bedden.
+7. Kijk bij **Recepten** wat je kunt koken met wat nu rijp is en wat in de voorraad ligt. Wat het eerst op moet, staat vooraan.
+8. Ga in de herfst met **›** naar het volgende jaar: dezelfde wensen, andere bedden.
 
 Begin je midden in het seizoen, dan plant de app vanaf vandaag: koop plantjes waar het voor zaaien te laat is.
 
+## Handig
+
+- **Bednummers**: elk bed heeft een nummer dat overal terugkomt. Zelf nummeren? Vul bij *Deze tuin* een letter in, bijvoorbeeld F,
+  en druk op *Opnieuw nummeren*: F1, F2, F3 …
+- **Fruitbomen**: teken een akker en voeg een fruitboom toe, of kies bij een getekende boom welke vrucht het is. Staat hij er al, vul
+  dan het jaar in waarin hij geplant is: dan klopt de oogst.
+- **Google Drive**: bewaar de tuin in je eigen Drive en werk er samen aan. De knop verschijnt als de site is ingesteld
+  ([docs/drive.md](docs/drive.md)).
+
 ## Goed om te weten
 
-- Alles blijft in je browser. Sla af en toe een bestand op als reservekopie.
+- Alles blijft in je browser, tenzij je zelf opslaat in Google Drive. Sla af en toe een bestand op als reservekopie.
 - De datums zijn een schatting: twee weken eerder of later is normaal. Het zaadzakje en je eigen ervaring gaan voor.
 - Weck groente die niet zuur is (bonen, wortels, bieten) alleen in een drukketel, vanwege botulisme. Anders: invriezen,
   fermenteren of inleggen.

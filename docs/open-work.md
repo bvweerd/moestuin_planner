@@ -4,7 +4,9 @@ Known limits, most useful first.
 
 - **Varieties**: dates are per crop; an early and a late variety differ by weeks. A variety is only a name now, but a
   start date of your own is respected.
-- **Shade of planted fruit trees**: only drawn trees, hedges and buildings cast shade.
+- **Google Drive**: tested with a Drive in memory; not yet against Google itself, which needs the keys (drive.md).
+- **Fruit trees**: shade counts as one block that grows with age; rootstock and form (espalier, standard) are not asked.
+- **Recipes**: a fixed list; no recipes of your own yet.
 - **Forecast**: tested with a recorded answer, not yet against the live service.
 - **Learning from the diary**: weighed harvests stand next to the expectation, but do not change it.
 - **Yields per place**: a crop that ripens gives the same per m² everywhere.
