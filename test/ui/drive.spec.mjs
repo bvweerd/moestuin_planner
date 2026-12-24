@@ -53,7 +53,7 @@ test('save in Drive; somebody else saves: take over without changes here, else c
 test('open a shared garden from the link', async ({ page }) => {
   const D = fakeDrive(); await setup(page, D); await start(page);
   await rename(page, 'Shared one'); await act(page, 'save'); await expect.poll(() => D.files.size).toBe(1);
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate(() => { window.__app.store.saveNow(); window.__app.store.flush = () => {}; localStorage.clear(); }); // nothing is saved again on leaving
   await page.goto('?lang=en&drive=file1');
   await page.click('dialog [value=ok]'); // the welcome of somebody who is new here
   await page.click('dialog [value=shared]');

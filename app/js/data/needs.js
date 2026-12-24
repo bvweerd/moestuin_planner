@@ -6,6 +6,7 @@ import { T } from '../core/text.js';
 export const KCAL_YEAR = 2300 * 365; // per adult
 export const PROTEIN_YEAR = 60 * 0.365; // kg per adult
 export const CHILD = 0.6;
+export const OIL_KCAL = 270; // per 100 g of seed: a press at home gives about 30 % oil; the cake is feed, not food
 
 export const GROUPS = {
   starch: { label: T('Potatoes'), kg: 90, crops: { potato: 0.85, 'potato-early': 0.15 }, count: ['potato', 'potato-early', 'sweet-potato', 'jerusalem-artichoke'] },

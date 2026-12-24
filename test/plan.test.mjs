@@ -178,3 +178,9 @@ test('a fruit tree that stands there already bears now, and throws shade on the 
   assert.ok(old.sunOf(p.objects[1]) < before[1] - 0.3);
   assert.equal(old.sunOf(p.objects[0]), before[0], 'not on its own ground');
 });
+test('what a plan delivers is counted after losses, and of oil seeds only the oil', async () => {
+  const { supply } = await import('../app/js/analysis/harvest.js'), { CROP } = await import('../app/js/data/crops.js');
+  const of = (id, kg) => supply(garden(), [{ crop: CROP.get(id), expected: kg, weighed: 0 }]).got;
+  assert.ok(Math.abs(of('winter-rape', 120).kcal - 270000) < 1); assert.equal(of('winter-rape', 120).protein, 0);
+  assert.ok(Math.abs(of('winter-wheat', 120).kcal - 1000 * CROP.get('winter-wheat').kcal) < 1);
+});

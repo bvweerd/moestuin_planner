@@ -4,7 +4,7 @@ import { CROP } from '../data/crops.js';
 import { suitability } from './timing.js';
 import { yieldFactor } from './schedule.js';
 
-const LOSS = 1.2; // sorted out, eaten by mice, dried in: grow a fifth more
+export const LOSS = 1.2; // sorted out, eaten by mice, dried in: grow a fifth more
 
 export const eaters = (settings) => settings.adults + settings.children * CHILD;
 export const needOf = (settings) => { const e = eaters(settings); return { kcal: e * KCAL_YEAR, protein: e * PROTEIN_YEAR, groups: Object.fromEntries(Object.entries(GROUPS).map(([k, g]) => [k, e * g.kg])) }; };

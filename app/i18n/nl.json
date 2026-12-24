@@ -85,7 +85,7 @@
  "Crop": "Gewas",
  "Crops": "Gewassen",
  "Crops for {place}": "Gewassen voor {place}",
- "Crops that do not ripen at your place are already replaced. Sources: average consumption in the Netherlands and Sweden and ordinary garden yields; in a bad year half is possible. Not included: milk, eggs and meat, salt, sugar and vitamin B12.": "Gewassen die bij jou niet rijp worden, zijn al vervangen. Bronnen: gemiddeld verbruik in Nederland en Zweden en gewone opbrengsten in de moestuin; in een slecht jaar kan het de helft zijn. Niet meegerekend: melk, eieren en vlees, zout, suiker en vitamine B12.",
+ "Crops that do not ripen at your place are already replaced. Counted after a fifth of losses; of oil seeds only the pressed oil. Sources: average consumption in the Netherlands and Sweden and ordinary garden yields; in a bad year half is possible. Not included: milk, eggs and meat, salt, sugar and vitamin B12.": "Gewassen die bij jou niet rijp worden, zijn al vervangen. Gerekend na een vijfde verlies; van oliezaad telt alleen de geperste olie. Bronnen: gemiddeld verbruik in Nederland en Zweden en gewone opbrengsten in de moestuin; in een slecht jaar kan het de helft zijn. Niet meegerekend: melk, eieren en vlees, zout, suiker en vitamine B12.",
  "Date": "Datum",
  "Day of the year": "Dag van het jaar",
  "Days of food": "Dagen eten",

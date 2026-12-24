@@ -1,8 +1,8 @@
 // The harvest: expected and weighed, what is eaten fresh, what to preserve and how, and what that means for the year.
 import { CROP } from '../data/crops.js';
 import { METHODS } from '../data/preserve.js';
-import { GROUPS } from '../data/needs.js';
-import { eaters, groupOf, needOf } from '../plan/needs.js';
+import { GROUPS, OIL_KCAL } from '../data/needs.js';
+import { eaters, groupOf, needOf, LOSS } from '../plan/needs.js';
 import { expectedKg } from '../plan/schedule.js';
 import { fromIso, dayOf, toIso, yearOf } from '../core/dates.js';
 
@@ -44,12 +44,12 @@ export function fullYear(project, plan) {
   return [...kg].map(([id, expected]) => ({ crop: CROP.get(id), expected, weighed: 0 }));
 }
 
-/** Energy, protein and kg per food group against what the household eats in a year. */
+/** Energy, protein and kg per food group against what the household eats in a year. After losses, and of oil seeds only the oil. */
 export function supply(project, rows) {
   const need = needOf(project.settings), got = { kcal: 0, protein: 0, groups: Object.fromEntries(Object.keys(GROUPS).map((k) => [k, 0])) };
   for (const r of rows) {
-    const kg = Math.max(r.expected, r.weighed);
-    got.kcal += kg * 10 * r.crop.kcal; got.protein += (kg * r.crop.prot) / 100;
+    const kg = Math.max(r.expected, r.weighed) / LOSS, oil = r.crop.kind === 'oil';
+    got.kcal += kg * 10 * (oil ? OIL_KCAL : r.crop.kcal); got.protein += oil ? 0 : (kg * r.crop.prot) / 100;
     const g = groupOf(r.crop);
     if (g) got.groups[g] += kg;
   }

@@ -21,6 +21,8 @@ home garden, not for a professional.
 
 Rounded kilograms per adult per year for a diet that leans on the garden; a child counts as 0.6. A starting point for the land
 you need, **not a diet**. Milk, eggs, meat, salt, sugar and vitamin B12 are outside it.
+What a plan delivers is counted after a fifth of losses, and of oil seeds only the oil from a press at home (about 30 % of the
+seed), so a plan for 100 % of the groups gives roughly 85 % of the energy: the rest is what is outside it.
 
 ## Preserving (`preserve.js`)
 
