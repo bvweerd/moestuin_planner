@@ -88,10 +88,19 @@ browser's storage get the user in front (`key()`), and `ui/cloudmenu.js` keeps e
 ## 3D view
 
 `output/scene.js` says, without the DOM, what stands where on a day: size, ripeness, colours, season, sun. The looks per crop are
-in `data/looks.js`. `ui/garden3d.js` turns that into triangles with three.js, one instanced mesh per shape and part, and draws only
-when something changes. It is loaded at the first use; without WebGL the plan stays. A field is drawn with fewer plants than it
+in `data/looks.js`. `ui/garden3d.js` turns that into triangles with three.js and draws only when something changes: `plants3d.js` has the
+shapes of plants (one instanced mesh per shape and part, a lighter version for more than 700), `things3d.js` beds, greenhouses, houses,
+hedges and hens, `surfaces3d.js` the materials and their grain. A house is of brick in the Netherlands and red boards in Sweden. It is loaded at the first use; without WebGL the plan stays. A field is drawn with fewer plants than it
 has (at most about 13 000 in all). Seasons and sizes are a picture, not a calculation. Updating three.js: change the version in
 `package.json`, copy the four files in `test/files.test.mjs`, run `npm run sw`.
+
+## Shared with the other two apps
+
+The kitchen garden planner, the electrical planner and the building app look and work the same. `app/js/ui/common/` is byte for byte the
+same in all three: `icons.js` (one set of line icons), `shell.js` (menus, the message with *Undo*, a file to download) and `onplan.js`
+(guides, free space, the bar at what is selected, a tool dragged onto the plan). They know nothing of one app. To change one: change it
+here, run `npm run common -- --give` with the three repositories beside each other, and test all three. `npm run common` compares the files
+with `tools/common.json`; a test does the same, so that a change in one app only does not go unseen.
 
 ## Tools
 

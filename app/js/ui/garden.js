@@ -13,8 +13,9 @@ import { round, clamp } from '../core/geom.js';
 import { T } from '../core/text.js';
 import { t, L, num, dayText, areaText, kgText } from './i18n.js';
 import { esc, field, input, number, check, select, button, cropOptions, options, dot, toast, removed, bedName, $ } from './dom.js';
-import { icon as uiIcon } from './icons.js';
+import { icon as uiIcon } from './common/icons.js';
 import { Canvas } from './canvas.js';
+import { dragOut } from './common/onplan.js';
 import { cropDialog, setVariety, monthsHead } from './crops.js';
 
 const ICONS = {
@@ -82,6 +83,7 @@ export default {
         ${ui.threeD ? `<div id="stage3d"><p class="empty">${esc(t('The 3D view is loading…'))}</p><svg id="compass" viewBox="-14 -14 28 28" role="img" aria-label="${esc(t('North'))}"><g><path d="M0 -10L5 7L0 3.5L-5 7Z"/></g></svg></div>` : ''}
         <svg id="canvas"${ui.threeD ? ' hidden' : ''} tabindex="0" role="application" aria-label="${esc(t('Garden plan'))}" xmlns="http://www.w3.org/2000/svg"></svg>
         ${p.objects.length || ui.threeD ? '' : `<p class="empty">${esc(t('Choose “Bed” and drag on the plan to draw your first bed.'))}</p>`}
+        <div class="actbar" role="toolbar" aria-label="${esc(t('What is selected'))}" hidden>${[['duplicate', 'copy', T('Duplicate')], ['quarter', 'rotate', T('Quarter turn')], ['remove', 'remove', T('Delete')]].map(([act, pic, text]) => `<button type="button" data-act="${act}" title="${esc(t(text))}" aria-label="${esc(t(text))}">${uiIcon(pic)}</button>`).join('')}</div>
         <div class="zoom">${button('zoomIn', '+', { cls: 'icon', 'aria-label': t('Zoom in') })}${button('zoomOut', '−', { cls: 'icon', 'aria-label': t('Zoom out') })}${button('zoomFit', '⤢', { cls: 'icon', 'aria-label': t('Fit to window') })}</div>
         <div class="layers">${button('threeD', ui.threeD ? T('Back to the plan') : T('View in 3D'), { cls: 'three' })}${ui.threeD ? `<label>${check('numbers', ui.numbers !== false)} ${esc(t('Numbers'))}</label>` : `<label>${check('sun', ui.sun)} ${esc(t('Sun hours'))}</label><label>${check('grid', ui.grid)} ${esc(t('Grid'))}</label>`}</div>
         <div class="drawhint" role="status">${drawHint(ui.tool)}</div>
@@ -102,6 +104,7 @@ export default {
     canvas.pid = ctx.project.id; window.__canvas = canvas;
     if (view) { Object.assign(canvas, { view, home, last, fitted: true }); canvas.draw(); }
     if (ctx.ui.threeD) open3d(root, ctx); else playing = false;
+    $('.tools', root).addEventListener('pointerdown', (e) => fromTools(e, ctx));
   },
   /** A change of selection only needs the panel and the drawing. */
   select(root, ctx) { ctx.ui.tab = ctx.store.selected || ctx.ui.tab === 'sel' ? 'sel' : ctx.ui.tab; this.panel(root, ctx); draw(ctx); },
@@ -133,7 +136,7 @@ export default {
     },
     playYear: (el, ctx) => { playing = !playing; el.textContent = playing ? '❚❚' : '▶'; el.setAttribute('aria-pressed', playing); if (playing) play(ctx); },
     pick: (el, ctx) => { ctx.ui.tab = 'sel'; ctx.store.select(el.dataset.id); },
-    remove: (el, ctx) => removeSelected(ctx),
+    remove: (el, ctx) => removeSelected(ctx), quarter: () => canvas.quarter(),
     duplicate: (el, ctx) => duplicate(ctx),
     unpin: (el, ctx) => ctx.store.commit(() => { const p = sel(ctx); delete p.pinned; delete p.start; }),
     cropInfo: (el, ctx) => cropDialog(ctx, el.dataset.crop),
@@ -190,6 +193,15 @@ function sheet(ctx, open) { ctx.ui.sheet = open; $('.gardenview').classList.togg
 function tools(root, k) { $('.drawhint', root).innerHTML = drawHint(k); for (const b of root.querySelectorAll('.tool')) { b.classList.toggle('on', b.dataset.tool === k); b.setAttribute('aria-pressed', b.dataset.tool === k); } }
 const plot = (ctx, k, el) => { const v = Number(el.value); if (v >= 1 && v <= 2000) { ctx.store.commit((p) => { p.garden[k] = v; }); canvas.fit(); } };
 
+/** An object dragged from the tools onto the plan. On a phone the tools close first, so that the plan can be seen. */
+function fromTools(e, ctx) {
+  const type = e.target.closest('.tool')?.dataset.tool;
+  if (!type || type === 'select' || ctx.ui.threeD || (e.pointerType === 'touch' && !ctx.ui.toolsOpen)) return;
+  let o = null;
+  const over = (ev) => { const r = canvas.svg.getBoundingClientRect(), on = ev.clientX > r.left && ev.clientX < r.right && ev.clientY > r.top && ev.clientY < r.bottom; o = canvas.ghost(on ? ev : null, type); };
+  const close = () => { ctx.ui.toolsOpen = false; $('.tools').classList.remove('open'); $('.drawbtn').setAttribute('aria-expanded', false); };
+  dragOut(e, { over, drop: () => { close(); if (o) canvas.put(o); else canvas.ghost(null); }, stop: () => { close(); canvas.ghost(null); } });
+}
 function removeSelected(ctx) {
   const o = sel(ctx);
   if (!o) return;

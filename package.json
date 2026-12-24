@@ -4,6 +4,7 @@
   "type": "module",
   "description": "Plan a kitchen garden or homestead in the Netherlands or Sweden, from floor plan to winter store",
   "scripts": {
+    "common": "node tools/common.mjs",
     "start": "node tools/serve.mjs 8000",
     "test": "node --test test/*.test.mjs",
     "check": "node tools/layers.mjs && node tools/sw.mjs --check && node tools/check.mjs",

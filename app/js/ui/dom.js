@@ -3,6 +3,9 @@ import { t, L } from './i18n.js';
 import { CROPS, KINDS } from '../data/crops.js';
 import { FAMILIES } from '../data/families.js';
 import { OBJECTS } from '../core/model.js';
+import { toast, toastUndo, download } from './common/shell.js';
+
+export { toast, download };
 
 export const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 export const $ = (s, root = document) => root.querySelector(s);
@@ -45,18 +48,9 @@ export const button = (act, text, o = {}) => { const { cls = '', ...rest } = o; 
 /** Wide tables scroll sideways; then the arrow keys must reach them too. */
 export function scrollable(root) { for (const el of root.querySelectorAll('.scroll')) if (el.scrollWidth > el.clientWidth) el.tabIndex = 0; }
 
-let timer;
-/** A short message at the bottom. action: [text, function], such as “Undo”; then it stays a little longer. */
-export function toast(text, action = null) {
-  const el = $('#toast'), [say, b] = el.children, off = () => { el.classList.remove('on'); b.hidden = true; };
-  say.textContent = text; el.classList.add('on');
-  b.hidden = !action; if (action) { b.textContent = action[0]; b.onclick = () => { off(); action[1](); }; }
-  clearTimeout(timer); timer = setTimeout(off, action ? 7000 : 3500);
-}
 /** “Removed”, with a button that brings it back as long as nothing else was changed. */
 export function removed(store, text = t('Removed.')) {
-  const step = store.undoStack.at(-1);
-  toast(text, [t('Undo'), () => { if (store.undoStack.at(-1) === step) store.undo(); }]);
+  toastUndo(text, t('Undo'), { last: () => store.undoStack.at(-1), undo: () => store.undo() });
 }
 
 let pending = null;
@@ -80,9 +74,4 @@ export function dialog(html, { onReady, cls = '' } = {}) {
 export async function confirmBox(text, yes) {
   const r = await dialog(`<h2>${esc(text)}</h2><div class="buttons"><button class="btn" value="">${esc(t('Cancel'))}</button><button class="btn primary" value="yes">${esc(yes)}</button></div>`);
   return r?.action === 'yes';
-}
-export function download(name, text, type = 'application/json') {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }

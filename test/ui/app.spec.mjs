@@ -318,3 +318,23 @@ test('on a phone: draw from the tools, the panel opens and closes, every screen 
   await page.click('#tab-sel'); await expect(page.locator('.sidebody')).toBeVisible(); await page.click('.grip'); await expect(page.locator('.sidebody')).toBeHidden();
   await go(page, 'self'); await expect(page.locator('h1')).toHaveText('Self-sufficiency'); await expect(page.locator('#more')).toBeHidden();
 });
+
+test('a bed dragged out of the tools lines up with the one beside it; the bar at it copies, turns and deletes', async ({ page, isMobile }) => {
+  test.skip(isMobile, 'a mouse');
+  await start(page, { template: 'empty' });
+  await page.click('[data-act=tool][data-tool=bed]'); await drag(page, [2, 2], [3.2, 6]);
+  const tool = await page.locator('[data-tool=bed]').boundingBox(), to = await at(page, 4.41, 4.04);
+  await page.mouse.move(tool.x + 20, tool.y + 20); await page.mouse.down(); await page.mouse.move(to.x - 40, to.y - 30); await page.mouse.move(to.x, to.y);
+  await expect(page.locator('.guides .line').first()).toBeAttached(); await expect(page.locator('.guides text').first()).toContainText('m');
+  await page.mouse.up();
+  let [a, b] = (await project(page)).objects;
+  expect(b.y).toBe(a.y); // lined up, middle with middle
+  await expect(page.locator('.guides')).toHaveCount(0);
+  const bar = page.locator('.actbar'); await expect(bar).toBeVisible();
+  await bar.getByRole('button', { name: 'Quarter turn' }).click(); expect((await project(page)).objects[1].rot).toBe(90);
+  await bar.getByRole('button', { name: 'Duplicate' }).click(); expect((await project(page)).objects).toHaveLength(3);
+  await bar.getByRole('button', { name: 'Delete' }).click(); expect((await project(page)).objects).toHaveLength(2);
+  await page.locator('#toast button').click(); expect((await project(page)).objects).toHaveLength(3);
+  // nothing selected: no bar
+  await page.locator('#canvas').focus(); await page.keyboard.press('Escape'); await expect(bar).toBeHidden();
+});

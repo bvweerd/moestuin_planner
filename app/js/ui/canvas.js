@@ -1,10 +1,12 @@
-// The floor plan editor: draw, move, resize and turn objects; move and resize plantings inside their bed.
+// The floor plan editor: draw, move, resize and turn objects; move and resize plantings inside their bed. What is dragged
+// lines up with the other objects (Alt: free), and shows the space it leaves beside it.
 // Positions are metres; `view` maps them to the screen: screen = (metre − view.x) × view.k.
 import { planMarkup, northArrow } from '../output/plan.js';
 import { OBJECTS, newObject, beds } from '../core/model.js';
 import { toLocal, toWorld, clamp, snap, round, bounds, contains } from '../core/geom.js';
 import { dayOf } from '../core/dates.js';
 import { t, L, num } from './i18n.js';
+import { align, spaces, placeBar } from './common/onplan.js';
 
 const HANDLES = [[-1, -1], [0, -1], [1, -1], [1, 0], [1, 1], [0, 1], [-1, 1], [-1, 0]];
 const MIN_SIZE = 0.2;
@@ -15,6 +17,7 @@ export class Canvas {
     svg.addEventListener('pointerdown', (e) => this.down(e));
     svg.addEventListener('pointermove', (e) => this.move(e));
     for (const e of ['pointerup', 'pointercancel']) svg.addEventListener(e, (ev) => this.up(ev));
+    svg.addEventListener('pointerleave', () => this.ghost(null));
     svg.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e); }, { passive: false });
     svg.addEventListener('keydown', (e) => this.key(e));
     svg.addEventListener('dblclick', () => { if (this.ui.tool === 'select' && !store.selected) this.fit(); });
@@ -68,10 +71,50 @@ export class Canvas {
       <rect class="plotline" width="${g.w}" height="${g.h}"/>
       ${planMarkup(p, a.plan, day, { nameOf, labelOf, k, selected: this.store.selected, sunOf: ui.sun ? (o) => a.sunOf(o) : null })}
       ${this.draft ? `<rect class="draft" x="${this.draft.x}" y="${this.draft.y}" width="${this.draft.w}" height="${this.draft.h}"/>` : ''}
-      ${sel ? this.frame(sel, px) : ''}</g>
+      ${sel ? this.frame(sel, px) : ''}${this.guides(px)}</g>
       ${this.ruler(r, major)}
       ${northArrow(r.width - 26, r.height - 26, 13, g.north || 0)}`;
+    this.bar(sel);
   }
+  /** The bar of buttons at what is selected; not while something is dragged. */
+  bar(sel) {
+    const bar = this.svg.parentElement?.querySelector('.actbar');
+    if (!bar) return;
+    if (!sel || this.drag?.moving || this.pinch || this.ui.tool !== 'select') { bar.hidden = true; return; }
+    const b = bounds([this.frameOf(sel)]), r = this.svg.getBoundingClientRect(), { x, y, k } = this.view, X = (v) => r.left + (v - x) * k, Y = (v) => r.top + (v - y) * k;
+    bar.querySelector('[data-act=quarter]').hidden = !sel.type;
+    placeBar(bar, { left: X(b.x0), right: X(b.x1), top: Y(b.y0), bottom: Y(b.y1) }, this.svg, sel.type ? 46 : 26);
+  }
+  /** The lines something lines up with, and the space it leaves on each side. */
+  guides(px) {
+    const m = this.marks;
+    if (!m) return '';
+    const text = m.spaces.filter(([a, b, c, d]) => c - a + d - b > 26 * px).map(([a, b, c, d]) => `<path d="M${a} ${b}L${c} ${d}"/><text x="${(a + c) / 2}" y="${(b + d) / 2}" font-size="${12 * px}">${num(c - a + d - b, 2)} m</text>`).join('');
+    return `<g class="guides">${m.lines.map(([a, b, c, d]) => `<path class="line" d="M${a} ${b}L${c} ${d}"/>`).join('')}${text}</g>`;
+  }
+  /** The other objects a moving one can line up with: not what it carries or stands in. */
+  others(o, inside = []) {
+    const skip = new Set([o.id, ...inside.map(([b]) => b.id)]);
+    return this.store.project.objects.filter((x) => !skip.has(x.id) && !(OBJECTS[x.type].container && contains(x, o))).map((x) => bounds([x]));
+  }
+  /** Where a new object of this kind would come, at its usual size, lined up. @param e the pointer, or null */
+  ghost(e, type = this.ui.tool) {
+    if (!e || type === 'select' || !OBJECTS[type]) { if (this.draft?.ghost) { this.draft = null; this.marks = null; this.draw(); } return null; }
+    const def = OBJECTS[type], o = newObject(type, 0, 0), p = this.at(e);
+    Object.assign(o, { x: round(snap(p.x - def.w / 2, this.step) + def.w / 2), y: round(snap(p.y - def.h / 2, this.step) + def.h / 2) });
+    this.line(o, p, e.altKey);
+    this.draft = { x: o.x - o.w / 2, y: o.y - o.h / 2, w: o.w, h: o.h, ghost: true }; this.draw();
+    return o;
+  }
+  /** Put an object where it lines up with others near the pointer, else leave it on the grid. @param p the middle without snapping */
+  line(o, p, free, inside) {
+    const others = this.others(o, inside), box = bounds([{ ...o, x: p.x, y: p.y }]), a = free ? { dx: null, dy: null } : align(box, others, Math.min(7 / this.view.k, this.step * 0.95));
+    if (free) { o.x = round(p.x); o.y = round(p.y); }
+    if (a.dx != null) o.x = round(p.x + a.dx, 3); if (a.dy != null) o.y = round(p.y + a.dy, 3);
+    const now = bounds([o]); this.marks = { lines: align(now, others, 0.002).lines, spaces: spaces(now, others) };
+  }
+  /** A quarter turn; a planting stays as it is. */
+  quarter() { const o = this.store.selected && this.store.find(this.store.selected); if (o?.type) this.store.commit(() => { o.rot = ((o.rot || 0) + 90) % 360; }); }
   ruler(r, major) {
     const { x, y, k } = this.view, g = this.store.project.garden, len = major * k;
     let s = `<g class="scale" transform="translate(14 ${r.height - 16})"><path d="M0 -5V0H${len}V-5"/><text x="${len / 2}" y="-6">${num(major)} m</text></g>`;
@@ -104,7 +147,7 @@ export class Canvas {
     if (this.pointers.size > 2) return;
     const p = this.at(e), s = this.store, handle = e.target.closest('[data-handle]')?.dataset.handle;
     if (e.button === 1) { this.drag = { kind: 'pan', view: { ...this.view }, x: e.clientX, y: e.clientY }; return; }
-    if (this.ui.tool !== 'select') { this.drag = { kind: 'new', from: this.snapped(p) }; return; }
+    if (this.ui.tool !== 'select') { const g = this.ghost(e); this.drag = { kind: 'new', from: this.snapped(p), usual: g }; return; }
     const sel = s.selected && s.find(s.selected);
     if (handle != null && sel) { this.drag = { kind: handle === 'turn' ? 'turn' : 'size', o: sel, h: HANDLES[handle], start: structuredClone(sel), f: { ...this.frameOf(sel) }, p }; s.beginGesture(); return; }
     // a planting inside the selected bed, else the object under the pointer
@@ -116,10 +159,10 @@ export class Canvas {
   }
   span() { const [a, b] = [...this.pointers.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, view: { ...this.view } }; }
   snapped(p) { return { x: round(snap(p.x, this.step)), y: round(snap(p.y, this.step)) }; }
-  abort() { if (this.drag?.moving) this.store.cancelGesture(); this.drag = null; this.draft = null; this.store.gesture = null; }
+  abort() { this.marks = null; if (this.drag?.moving) this.store.cancelGesture(); this.drag = null; this.draft = null; this.store.gesture = null; }
 
   move(e) {
-    if (!this.pointers.has(e.pointerId)) return;
+    if (!this.pointers.has(e.pointerId)) { if (e.pointerType === 'mouse' && !e.buttons) this.ghost(e); return; }
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (this.pinch && this.pointers.size === 2) {
       const n = this.span(), o = this.pinch, r = this.svg.getBoundingClientRect(), k = clamp((o.view.k * n.d) / Math.max(1, o.d), 0.5, 600);
@@ -141,22 +184,24 @@ export class Canvas {
       } else d.kind = 'pan';
     }
     if (d.kind === 'pan') { this.view = { ...d.view, x: d.view.x - (e.clientX - d.x) / d.view.k, y: d.view.y - (e.clientY - d.y) / d.view.k }; this.draw(); return; }
-    if (d.kind === 'new') { const q = this.snapped(p); this.draft = { x: Math.min(d.from.x, q.x), y: Math.min(d.from.y, q.y), w: Math.abs(q.x - d.from.x), h: Math.abs(q.y - d.from.y) }; this.draw(); return; }
+    if (d.kind === 'new') { const q = this.snapped(p); this.marks = null; this.draft = { x: Math.min(d.from.x, q.x), y: Math.min(d.from.y, q.y), w: Math.abs(q.x - d.from.x), h: Math.abs(q.y - d.from.y) }; this.draw(); return; }
     d.moving = true;
-    if (d.kind === 'drag') this.dragTo(d, p); else if (d.kind === 'size') this.sizeTo(d, p, e.shiftKey); else if (d.kind === 'turn') {
+    this.marks = null;
+    if (d.kind === 'drag') this.dragTo(d, p, e.altKey); else if (d.kind === 'size') this.sizeTo(d, p, e.shiftKey); else if (d.kind === 'turn') {
       const a = (Math.atan2(p.x - d.o.x, -(p.y - d.o.y)) * 180) / Math.PI;
       d.o.rot = Math.round(e.shiftKey ? a : snap(a, 5)) % 360;
     }
     if (!d.o.type) d.o.pinned = true;
     s.result = null; this.draw();
   }
-  dragTo(d, p) {
+  dragTo(d, p, free) {
     const o = d.o, step = this.step;
     if (o.type) {
       // snap the corner, so that edges line up on the grid
       const nx = round(snap(d.start.x - d.start.w / 2 + p.x - d.p.x, step) + o.w / 2), ny = round(snap(d.start.y - d.start.h / 2 + p.y - d.p.y, step) + o.h / 2);
       o.x = nx; o.y = ny;
-      for (const [b, x, y] of d.inside ?? []) { b.x = round(x + nx - d.start.x); b.y = round(y + ny - d.start.y); }
+      this.line(o, { x: d.start.x + p.x - d.p.x, y: d.start.y + p.y - d.p.y }, free, d.inside);
+      for (const [b, x, y] of d.inside ?? []) { b.x = round(x + o.x - d.start.x); b.y = round(y + o.y - d.start.y); }
       return;
     }
     // a planting may move to another bed
@@ -187,7 +232,7 @@ export class Canvas {
     if (!this.pointers.delete(e.pointerId)) return;
     if (this.pinch) { if (!this.pointers.size) this.pinch = null; return; }
     const d = this.drag, s = this.store;
-    this.drag = null;
+    this.drag = null; this.marks = null;
     if (!d) return;
     if (e.type === 'pointercancel') { this.drag = d; this.abort(); this.draw(); return; }
     if (d.kind === 'press') { s.select(d.hit ?? null); return; }
@@ -195,13 +240,13 @@ export class Canvas {
       const type = this.ui.tool, b = this.draft, def = OBJECTS[type];
       this.draft = null;
       // a click puts down the usual size; a drag draws it
-      const o = b && b.w >= MIN_SIZE && b.h >= MIN_SIZE ? newObject(type, b.x + b.w / 2, b.y + b.h / 2, { w: round(b.w), h: round(b.h) }) : newObject(type, d.from.x + def.w / 2, d.from.y + def.h / 2);
-      s.commit((p) => p.objects.push(o));
-      if (!e.shiftKey) this.ui.setTool('select');
-      s.select(o.id); return;
+      const o = b && b.w >= MIN_SIZE && b.h >= MIN_SIZE ? newObject(type, b.x + b.w / 2, b.y + b.h / 2, { w: round(b.w), h: round(b.h) }) : (d.usual ?? newObject(type, d.from.x + def.w / 2, d.from.y + def.h / 2));
+      this.put(o, e.shiftKey); return;
     }
     if (d.moving && d.kind !== 'pan') { if (d.o.type) this.shrink(d.o); s.endGesture(); s.emit('select'); } else s.gesture = null;
   }
+  /** A new object; with Shift the tool stays, for another one. */
+  put(o, more = false) { this.draft = null; this.marks = null; this.store.commit((p) => p.objects.push(o)); if (!more) this.ui.setTool('select'); this.store.select(o.id); }
   /** Plantings stay inside a bed that became smaller. */
   shrink(bed) {
     for (const p of this.store.project.plantings) if (p.bed === bed.id) { p.w = Math.min(p.w, bed.w); p.h = Math.min(p.h, bed.h); p.x = round(clamp(p.x, 0, bed.w - p.w)); p.y = round(clamp(p.y, 0, bed.h - p.h)); }
@@ -214,6 +259,7 @@ export class Canvas {
     if (e.key === '-') return this.zoom(0.8);
     if (e.key === '0') return this.fit();
     if (!o || e.ctrlKey || e.metaKey || e.altKey) return undefined;
+    if (e.key.toLowerCase() === 'r') { this.quarter(); return undefined; }
     const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (dir) {
       e.preventDefault();

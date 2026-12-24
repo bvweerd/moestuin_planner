@@ -5,7 +5,8 @@
 import { Store, encodeShare, decodeShare } from './store.js';
 import { chooseLanguage, setLanguage, language, translateDom, t, LANGUAGES, missing } from './i18n.js';
 import { $, esc, toast, download, resetFields, scrollable } from './dom.js';
-import { icon, drawIcons } from './icons.js';
+import { icon, drawIcons } from './common/icons.js';
+import { menu } from './common/shell.js';
 import { newGarden, settings, gardenList, help, print } from './dialogs.js';
 import { withPhotos, takePhotos, tidy } from './photos.js';
 import { nextYear, suggest } from '../plan/suggest.js';
@@ -133,10 +134,7 @@ window.addEventListener('storage', (e) => store.elsewhere(e.key, e.newValue));
 document.addEventListener('visibilitychange', () => { if (document.hidden) store.flush(); });
 
 $('#nav').addEventListener('click', (e) => { const a = e.target.closest('a'); if (a) { e.preventDefault(); goto(a.dataset.to); } });
-$('#menu').addEventListener('click', (e) => { // a choice closes the menu; a double of a button above presses that one
-  const b = e.target.closest('button'); if (!b || b.dataset.lang) return;
-  $('#menu').hidePopover(); if (b.dataset.for) $(`#${b.dataset.for}`).click();
-});
+menu($('#menu'));
 $('#name').addEventListener('change', (e) => store.commit((p) => { p.name = e.target.value.trim(); }));
 const saveFile = async () => { document.activeElement?.blur(); // a field that is being typed in counts too
   download(`${(store.project.name || 'moestuin').replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}-${store.project.year}.json`, JSON.stringify(await withPhotos(store.project), null, 1)); toast(t('Saved as a file in your downloads.')); };
