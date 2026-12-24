@@ -12,7 +12,8 @@ place → dates, rotation and jobs → diary, harvest and winter store. Structur
 
 ## Technology
 
-- Plain ES modules, **no build step, no framework**, on GitHub Pages: every merge to `main` goes live.
+- Plain ES modules, **no build step, no framework**, on GitHub Pages: every merge to `main` goes live. Only three.js, for
+  the 3D view, is copied into `app/vendor/`; a test compares it with `package.json`.
 - Everything but `ui/` runs **without the DOM**. Layers: `core, data → plan → analysis → output → ui`.
 - A garden is one JSON document in the browser, a file or a share link. Old files and links must keep opening. A new field
   goes into the lists of `core/sanitize.js`, or it is lost on loading.

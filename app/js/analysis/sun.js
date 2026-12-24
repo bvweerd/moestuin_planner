@@ -12,10 +12,12 @@ export function sunAt(lat, doy, hour) {
   const az = Math.atan2(Math.sin(h), Math.cos(h) * Math.sin(f) - Math.tan(decl) * Math.cos(f));
   return { alt: alt / RAD, az: (az / RAD + 180) % 360 };
 }
-/** Fruit trees that were planted: they grow half a metre a year, up to 4 m (a walnut 8 m), and shade like a row of leaves. */
+/** Half a metre a year, up to 4 m; a walnut 8 m. */
+export const treeHeight = (p, year) => Math.min(p.crop === 'walnut' ? 8 : 4, 1 + (year - p.year) / 2);
+/** Fruit trees that were planted: they grow, and shade like a row of leaves. */
 const planted = (project) => project.plantings.filter((p) => CROP.get(p.crop).kind === 'tree' && project.year > p.year && !(p.until < project.year)).map((p) => {
   const bed = project.objects.find((o) => o.id === p.bed);
-  return bed && { type: 'hedge', id: bed.id, ...toWorld(bed, { x: p.x + p.w / 2 - bed.w / 2, y: p.y + p.h / 2 - bed.h / 2 }), w: p.w, h: p.h, rot: bed.rot, height: Math.min(p.crop === 'walnut' ? 8 : 4, 1 + (project.year - p.year) / 2) };
+  return bed && { type: 'hedge', id: bed.id, ...toWorld(bed, { x: p.x + p.w / 2 - bed.w / 2, y: p.y + p.h / 2 - bed.h / 2 }), w: p.w, h: p.h, rot: bed.rot, height: treeHeight(p, project.year) };
 }).filter(Boolean);
 export const blockers = (project) => [...project.objects.filter((o) => (o.height ?? OBJECTS[o.type].height ?? 0) > 0), ...planted(project)];
 

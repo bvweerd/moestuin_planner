@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { report } from '../tools/i18n.mjs';
 import { build } from '../tools/sw.mjs';
 import { ROOT, walk } from '../tools/lib.mjs';
@@ -17,6 +18,14 @@ test('only Open-Meteo is ever contacted, and only from weather.js', () => {
 });
 test('no inline scripts or handlers (content security policy)', () => {
   const html = fs.readFileSync(path.join(ROOT, 'app/index.html'), 'utf8');
-  assert.doesNotMatch(html, /<script(?![^>]*src=)/);
+  assert.doesNotMatch(html, /<script(?![^>]*src=)(?! type="importmap">)/);
+  const map = html.replace(/\r\n/g, '\n').match(/<script type="importmap">([\s\S]*?)<\/script>/)[1], sum = createHash('sha256').update(map).digest('base64');
+  assert.ok(html.includes(`'sha256-${sum}'`), `the import map changed: put 'sha256-${sum}' in the content security policy`);
   for (const f of walk(path.join(ROOT, 'app/js'), '.js')) assert.doesNotMatch(fs.readFileSync(f, 'utf8'), / on(click|change|input|load|error)="/, f);
+});
+test('three.js in app/vendor is the version of package.json (copy it again after an update)', () => {
+  for (const [ours, theirs] of [['three.module.min.js', 'build/three.module.min.js'], ['three.core.min.js', 'build/three.core.min.js'], ['OrbitControls.js', 'examples/jsm/controls/OrbitControls.js'], ['LICENSE', 'LICENSE']]) {
+    const [a, b] = [`app/vendor/three/${ours}`, `node_modules/three/${theirs}`].map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n'));
+    assert.ok(a === b, ours);
+  }
 });

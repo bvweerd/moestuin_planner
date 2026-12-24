@@ -6,6 +6,7 @@ Known limits, most useful first.
   start date of your own is respected.
 - **Google Drive**: tested with a Drive in memory; not yet against Google itself, which needs the keys (drive.md).
 - **Fruit trees**: shade counts as one block that grows with age; rootstock and form (espalier, standard) are not asked.
+- **3D view**: to look at and select; drawing and moving is done on the plan. The ground is flat, and one look per crop.
 - **Recipes**: a fixed list; no recipes of your own yet.
 - **Forecast**: tested with a recorded answer, not yet against the live service.
 - **Learning from the diary**: weighed harvests stand next to the expectation, but do not change it.

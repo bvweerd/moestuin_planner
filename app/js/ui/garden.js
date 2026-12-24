@@ -10,6 +10,7 @@ import { suggest, replaceable } from '../plan/suggest.js';
 import { NOT_CHECKED } from '../analysis/checks.js';
 import { dayOf, toIso, fromIso, today } from '../core/dates.js';
 import { round, clamp } from '../core/geom.js';
+import { T } from '../core/text.js';
 import { t, L, num, dayText, areaText, kgText } from './i18n.js';
 import { esc, field, input, number, check, select, button, cropOptions, dot, toast, bedName, $ } from './dom.js';
 import { Canvas } from './canvas.js';
@@ -25,6 +26,46 @@ const icon = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</sv
 export const METHOD = { indoor: 'Raise indoors', direct: 'Sow in place', bought: 'Buy plants' };
 let canvas = null;
 
+/** The 3D view: three.js is loaded at the first use and the picture is kept while the screen around it is built anew. */
+let view3d = null, playing = false;
+const clock = (h) => `${Math.floor(h)}:${h % 1 ? '30' : '00'}`;
+const draw = (ctx) => { if (ctx.ui.threeD) show3d(ctx); else canvas.draw(); };
+function show3d({ project, a, ui, store }) {
+  if (view3d?.el?.isConnected) view3d.show(project, { climate: a.climate, plan: a.plan, day: dayOf(project.year, ui.doy), hour: ui.hour ?? 13, selected: store.selected, numbers: ui.numbers !== false });
+}
+async function open3d(root, ctx) {
+  const el = $('#stage3d', root);
+  try { view3d ??= new (await import('./garden3d.js')).Garden3d(); } catch (e) {
+    if (!el.isConnected) return;
+    ctx.ui.threeD = false; if (ctx.ui.before3d) ctx.ui.wholeYear = true;
+    ctx.render(); toast(t('This browser cannot show 3D.')); console.warn(e); return;
+  }
+  if (!el.isConnected || !ctx.ui.threeD) return;
+  $('.empty', el)?.remove();
+  view3d.dom.setAttribute('role', 'img'); view3d.dom.setAttribute('aria-label', t('The garden in 3D. Drag or use the arrow keys to turn, + and − to zoom, click to select.'));
+  view3d.onPick = (id) => ctx.store.select(id);
+  view3d.onView = (a) => $('#compass g')?.setAttribute('transform', `rotate(${(a * 180) / Math.PI + (ctx.project.garden.north || 0)})`);
+  view3d.attach(el); window.__view3d = view3d; show3d(ctx);
+}
+/** The year in about fifteen seconds. */
+function play(ctx) {
+  let last = performance.now(), at = ctx.ui.doy;
+  const step = (now) => {
+    if (!playing || !ctx.ui.threeD || !view3d?.el?.isConnected) { playing = false; return; }
+    if (now - last >= 50) {
+      at = (at + Math.min(10, ((now - last) / 1000) * 25)) % 365; last = now;
+      ctx.ui.doy = Math.floor(at) + 1; $('[data-live=doy]').value = ctx.ui.doy; $('#doyText').textContent = dayText(dayOf(ctx.project.year, ctx.ui.doy)); show3d(ctx);
+    }
+    requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+/** Drawing is done on the plan, so another tool leaves the 3D view. */
+function choose(ctx, root, k) {
+  ctx.ui.tool = k;
+  if (ctx.ui.threeD && k !== 'select') { ctx.ui.threeD = false; if (ctx.ui.before3d) ctx.ui.wholeYear = true; ctx.render(); return; }
+  tools(root, k); draw(ctx);
+}
 const TABS = [['sel', 'Selected'], ['wish', 'Wish list'], ['checks', 'Checks']];
 
 export default {
@@ -34,12 +75,13 @@ export default {
     return `<div class="gardenview">
       <div class="tools" role="toolbar" aria-label="${esc(t('Tools'))}">${['select', ...Object.keys(OBJECTS)].map((k) => `<button type="button" class="tool${ui.tool === k ? ' on' : ''}" data-act="tool" data-tool="${k}" aria-pressed="${ui.tool === k}">${icon(k)}<span>${esc(t(k === 'select' ? 'Select' : OBJECTS[k].label))}</span></button>`).join('')}</div>
       <section class="stage">
-        <svg id="canvas" tabindex="0" role="application" aria-label="${esc(t('Garden plan'))}" xmlns="http://www.w3.org/2000/svg"></svg>
-        ${p.objects.length ? '' : `<p class="empty">${esc(t('Choose “Bed” and drag on the plan to draw your first bed.'))}</p>`}
+        ${ui.threeD ? `<div id="stage3d"><p class="empty">${esc(t('The 3D view is loading…'))}</p><svg id="compass" viewBox="-14 -14 28 28" role="img" aria-label="${esc(t('North'))}"><g><path d="M0 -10L5 7L0 3.5L-5 7Z"/></g></svg></div>` : ''}
+        <svg id="canvas"${ui.threeD ? ' hidden' : ''} tabindex="0" role="application" aria-label="${esc(t('Garden plan'))}" xmlns="http://www.w3.org/2000/svg"></svg>
+        ${p.objects.length || ui.threeD ? '' : `<p class="empty">${esc(t('Choose “Bed” and drag on the plan to draw your first bed.'))}</p>`}
         <div class="zoom">${button('zoomIn', '+', { cls: 'icon', 'aria-label': t('Zoom in') })}${button('zoomOut', '−', { cls: 'icon', 'aria-label': t('Zoom out') })}${button('zoomFit', '⤢', { cls: 'icon', 'aria-label': t('Fit to window') })}</div>
-        <div class="layers"><label>${check('sun', ui.sun)} ${esc(t('Sun hours'))}</label><label>${check('grid', ui.grid)} ${esc(t('Grid'))}</label></div>
-        <div class="time"><label><input type="checkbox" data-set="wholeYear"${ui.wholeYear ? ' checked' : ''}> ${esc(t('Whole year'))}</label>
-          <input type="range" min="1" max="365" step="1" value="${ui.doy}" data-live="doy" aria-label="${esc(t('Day of the year'))}"${ui.wholeYear ? ' disabled' : ''}><output id="doyText">${esc(ui.wholeYear ? String(p.year) : dayText(dayOf(p.year, ui.doy)))}</output></div>
+        <div class="layers">${button('threeD', ui.threeD ? T('Back to the plan') : T('View in 3D'), { cls: 'three' })}${ui.threeD ? `<label>${check('numbers', ui.numbers !== false)} ${esc(t('Numbers'))}</label>` : `<label>${check('sun', ui.sun)} ${esc(t('Sun hours'))}</label><label>${check('grid', ui.grid)} ${esc(t('Grid'))}</label>`}</div>
+        <div class="time${ui.threeD ? ' in3d' : ''}">${ui.threeD ? button('playYear', playing ? '❚❚' : '▶', { cls: 'icon', 'aria-pressed': String(playing), 'aria-label': t('Play the year') }) : `<label><input type="checkbox" data-set="wholeYear"${ui.wholeYear ? ' checked' : ''}> ${esc(t('Whole year'))}</label>`}
+          <input type="range" min="1" max="365" step="1" value="${ui.doy}" data-live="doy" aria-label="${esc(t('Day of the year'))}"${ui.wholeYear ? ' disabled' : ''}><output id="doyText">${esc(ui.wholeYear ? String(p.year) : dayText(dayOf(p.year, ui.doy)))}</output>${ui.threeD ? `<span class="hour"><span aria-hidden="true">☀</span><input type="range" min="4" max="22" step="0.5" value="${ui.hour ?? 13}" data-live="hour" aria-label="${esc(t('Time of day (sun time)'))}"><output id="hourText">${clock(ui.hour ?? 13)}</output></span>` : ''}</div>
       </section>
       <aside class="side" aria-label="${esc(t('Details'))}">
         <div class="tabs" role="tablist">${TABS.map(([k, text]) => `<button type="button" role="tab" id="tab-${k}" aria-selected="${ui.tab === k}" aria-controls="sideBody" data-act="tab" data-tab="${k}">${esc(t(text))}${k === 'checks' && bad ? ` <b class="badge">${bad}</b>` : ''}</button>`).join('')}</div>
@@ -49,24 +91,33 @@ export default {
   after(root, ctx) {
     const view = canvas?.store === ctx.store && canvas.pid === ctx.project.id && canvas.fitted ? canvas.view : null;
     canvas?.destroy();
-    canvas = new Canvas($('#canvas', root), ctx.store, Object.assign(ctx.ui, { setTool: (k) => { ctx.ui.tool = k; tools(root, k); canvas.draw(); } }));
+    canvas = new Canvas($('#canvas', root), ctx.store, Object.assign(ctx.ui, { setTool: (k) => { choose(ctx, root, k); } }));
     canvas.pid = ctx.project.id; window.__canvas = canvas;
     if (view) { canvas.view = view; canvas.fitted = true; canvas.draw(); }
+    if (ctx.ui.threeD) open3d(root, ctx); else playing = false;
   },
   /** A change of selection only needs the panel and the drawing. */
-  select(root, ctx) { ctx.ui.tab = ctx.store.selected || ctx.ui.tab === 'sel' ? 'sel' : ctx.ui.tab; this.panel(root, ctx); canvas.draw(); },
+  select(root, ctx) { ctx.ui.tab = ctx.store.selected || ctx.ui.tab === 'sel' ? 'sel' : ctx.ui.tab; this.panel(root, ctx); draw(ctx); },
   panel(root, ctx) {
     $('#sideBody', root).innerHTML = side(ctx);
     for (const b of root.querySelectorAll('[role=tab]')) b.setAttribute('aria-selected', b.dataset.tab === ctx.ui.tab);
     $('#sideBody', root).setAttribute('aria-labelledby', `tab-${ctx.ui.tab}`);
   },
   live: {
-    doy(el, ctx) { ctx.ui.doy = +el.value; $('#doyText').textContent = dayText(dayOf(ctx.project.year, ctx.ui.doy)); canvas.draw(); },
+    hour(el, ctx) { ctx.ui.hour = +el.value; $('#hourText').textContent = clock(ctx.ui.hour); draw(ctx); },
+    doy(el, ctx) { ctx.ui.doy = +el.value; $('#doyText').textContent = dayText(dayOf(ctx.project.year, ctx.ui.doy)); draw(ctx); },
   },
   click: {
     tool: (el, ctx) => ctx.ui.setTool(el.dataset.tool),
     tab: (el, ctx) => { ctx.ui.tab = el.dataset.tab; ctx.view.panel(ctx.root, ctx); },
-    zoomIn: () => canvas.zoom(1.3), zoomOut: () => canvas.zoom(1 / 1.3), zoomFit: () => canvas.fit(),
+    zoomIn: (el, ctx) => (ctx.ui.threeD ? view3d?.zoom(1.3) : canvas.zoom(1.3)), zoomOut: (el, ctx) => (ctx.ui.threeD ? view3d?.zoom(1 / 1.3) : canvas.zoom(1 / 1.3)), zoomFit: (el, ctx) => (ctx.ui.threeD ? view3d?.fit() : canvas.fit()),
+    threeD: (el, ctx) => {
+      const { ui } = ctx;
+      ui.threeD = !ui.threeD; ui.tool = 'select';
+      if (ui.threeD) { ui.before3d = ui.wholeYear; if (ui.wholeYear) ui.doy = 200; ui.wholeYear = false; } else if (ui.before3d) ui.wholeYear = true; // the whole year at once has no picture: high summer first
+      ctx.render(); $('[data-act=threeD]').focus();
+    },
+    playYear: (el, ctx) => { playing = !playing; el.textContent = playing ? '❚❚' : '▶'; el.setAttribute('aria-pressed', playing); if (playing) play(ctx); },
     pick: (el, ctx) => { ctx.ui.tab = 'sel'; ctx.store.select(el.dataset.id); },
     remove: (el, ctx) => removeSelected(ctx),
     duplicate: (el, ctx) => duplicate(ctx),
@@ -95,8 +146,9 @@ export default {
     removePicture: (el, ctx) => ctx.store.commit((p) => { p.background = null; }),
   },
   change: {
-    sun: (el, ctx) => { ctx.ui.sun = el.checked; canvas.draw(); },
-    grid: (el, ctx) => { ctx.ui.grid = el.checked; canvas.draw(); },
+    sun: (el, ctx) => { ctx.ui.sun = el.checked; draw(ctx); },
+    numbers: (el, ctx) => { ctx.ui.numbers = el.checked; draw(ctx); },
+    grid: (el, ctx) => { ctx.ui.grid = el.checked; draw(ctx); },
     wholeYear: (el, ctx) => { ctx.ui.wholeYear = el.checked; ctx.render(); },
     addCrop: (el, ctx) => { if (el.value) addCrop(ctx, sel(ctx), el.value); },
     fruitTree: (el, ctx) => { if (el.value) fruitTree(ctx, sel(ctx), el.value); },

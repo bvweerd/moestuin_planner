@@ -61,6 +61,14 @@ store when the surplus was kept as advised. It looks at two years, so that Janua
 `cookable()` keeps recipes whose main ingredient is there and orders them: complete, using up what goes off, fresh. A way of
 keeping counts only where it fits (`usable()`): nothing frozen in a salad, only fermented cabbage as sauerkraut.
 
+## 3D view
+
+`output/scene.js` says, without the DOM, what stands where on a day: size, ripeness, colours, season, sun. The looks per crop are
+in `data/looks.js`. `ui/garden3d.js` turns that into triangles with three.js, one instanced mesh per shape and part, and draws only
+when something changes. It is loaded at the first use; without WebGL the plan stays. A field is drawn with fewer plants than it
+has (at most about 13 000 in all). Seasons and sizes are a picture, not a calculation. Updating three.js: change the version in
+`package.json`, copy the four files in `test/files.test.mjs`, run `npm run sw`.
+
 ## Tools
 
 | | |
