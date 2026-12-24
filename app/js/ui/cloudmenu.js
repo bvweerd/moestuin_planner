@@ -4,6 +4,7 @@
 // The link of a garden (Store.link): { id, path, rev, name, saved, photos, readonly, gone }. saved: fingerprint of what is in the
 // file; name: the file name that this app gave, which follows the name of the garden.
 import { Cloud, fileName, nameOf, EXT } from './cloud.js';
+import { withKey, inPhone } from './common/direct.js';
 import { Store, mark } from './store.js';
 import { host } from './host.js';
 import { readPhoto, fetchPhotosWith } from './photos.js';
@@ -14,10 +15,10 @@ import { $, esc, dialog, toast } from './dom.js';
 
 const WAIT = 2000, LOOK = 30000;
 export async function cloudMenu({ store, goto, newGarden }) {
-  const cloud = new Cloud(host), b = $('#cloud');
+  const cloud = new (withKey(Cloud, host))(host), b = $('#cloud');
   let state = 'saving', chain = Promise.resolve(), timer = null, asked = null, told = null;
   const TEXT = { saved: () => t('Saved'), saving: () => t('Saving…'), offline: () => t('Not saved yet'), conflict: () => t('Choose a version'), readonly: () => t('Read only'), gone: () => t('File is gone') };
-  const show = (s) => { state = s; b.textContent = `☁ ${TEXT[s]()}`; b.dataset.state = s; };
+  const show = (s) => { state = s; b.innerHTML = `☁ <span>${esc(TEXT[s]())}</span>`; b.setAttribute('aria-label', TEXT[s]()); b.dataset.state = s; };
   const link = (id) => Store.link(id), current = () => store.project?.id;
   const busy = () => store.gesture != null || $('#dlg').open;
   const dirty = (p, l) => !l || mark(p) !== l.saved;
@@ -34,7 +35,8 @@ export async function cloudMenu({ store, goto, newGarden }) {
       if (known) Store.setLink(known.id, null); // mine goes on as a garden, and so as a file, of its own
       store.open({ ...project, id: newId('g') });
     }
-    Store.setLink(current(), { id: meta.id, path: meta.path, rev, name: old?.name ?? null, saved: mark(store.project), photos: project.journal?.flatMap((j) => j.photos ?? []) ?? [], readonly: !meta.writable });
+    const file = nameOf(meta.path), follows = file === fileName(project.name); // else renamed in Files: that name stays
+    Store.setLink(current(), { id: meta.id, path: meta.path, rev, name: follows ? file : old?.name ?? null, asked: follows ? file : old?.asked ?? null, saved: mark(store.project), photos: project.journal?.flatMap((j) => j.photos ?? []) ?? [], readonly: !meta.writable });
     show(meta.writable ? 'saved' : 'readonly');
   }
   async function open(meta) { const x = await cloud.read(meta.path); put(meta, x.project, x.rev); }
@@ -122,6 +124,15 @@ export async function cloudMenu({ store, goto, newGarden }) {
     if (!moved) show('gone');
   }).catch(() => {});
 
+  /** Open a file of the list; what is changed here is kept. */
+  async function pick(f) {
+    const known = store.gardens().find((g) => link(g.id)?.id === f.id);
+    await queue(() => guard(async () => {
+      if (known) { store.openId(known.id); goto('garden'); if (f.rev !== link(known.id).rev) await choose(); return; }
+      try { await open(f); goto('garden'); } catch (e) { if (e.status) throw e; toast(t('This file is not a garden plan.')); }
+    }));
+  }
+
   async function menu() {
     store.saveNow();
     const l = link(current());
@@ -133,24 +144,22 @@ export async function cloudMenu({ store, goto, newGarden }) {
     const note = { offline: t('Not everything is in Nextcloud yet. It is kept in this browser and goes along as soon as there is a connection.'), conflict: t('This garden was saved somewhere else too'), readonly: t('You may look at this garden but not change the file. Your changes stay in this browser only.'), gone: t('The file of this garden is not in Nextcloud any more. The garden itself is still in this browser.') }[state];
     const r = await dialog(`<h2>${esc(t('My gardens'))}</h2>${note ? `<p class="msg warn"><b aria-hidden="true">!</b> ${esc(note)}</p>` : ''}<ul class="log">${rows.join('')}</ul>
       <p class="hint">${esc(t('Every garden is a file in Nextcloud and is saved by itself. To share or delete one, or to go back to an older version, use Files. Share the whole folder to share the photos too.'))}</p>
-      <div class="buttons">${state === 'gone' || state === 'readonly' ? `<button class="btn" value="again">${esc(t('Save as a file of my own'))}</button>` : ''}${state === 'conflict' ? `<button class="btn" value="choose">${esc(t('Choose a version'))}</button>` : ''}<a class="btn" href="${esc(l && !l.gone ? host.show + l.id : host.files)}" target="_blank" rel="noopener">${esc(t('Show in Files'))}</a><button class="btn" value="new">${esc(t('New garden'))}</button><button class="btn primary" value="">${esc(t('Close'))}</button></div>`);
+      <div class="buttons">${state === 'gone' || state === 'readonly' ? `<button class="btn" value="again">${esc(t('Save as a file of my own'))}</button>` : ''}${state === 'conflict' ? `<button class="btn" value="choose">${esc(t('Choose a version'))}</button>` : ''}${host.direct ? '' : `<a class="btn" href="${esc(l && !l.gone ? host.show + l.id : host.files)}" target="_blank" rel="noopener">${esc(t('Show in Files'))}</a>`}<button class="btn" value="new">${esc(t('New garden'))}</button><button class="btn primary" value="">${esc(t('Close'))}</button></div>`);
     const [act, id] = (r?.action ?? '').split(':');
     if (act === 'new') await newGarden();
     if (act === 'local') { store.openId(id); goto('garden'); }
     if (act === 'again') { Store.setLink(current(), null); saveAll(); }
     if (act === 'choose') { asked = null; queue(() => guard(choose)); }
     if (act === 'file' && (id !== l?.id || l.gone)) {
-      const f = files.find((x) => x.id === id), known = store.gardens().find((g) => link(g.id)?.id === id);
-      await queue(() => guard(async () => {
-        if (known) { store.openId(known.id); goto('garden'); if (f.rev !== link(known.id).rev) await choose(); return; }
-        try { await open(f); goto('garden'); } catch (e) { if (e.status) throw e; toast(t('This file is not a garden plan.')); }
-      }));
+      await pick(files.find((x) => x.id === id));
     }
   }
   /** On a device that has no garden yet: the one that was saved last. */
   async function first() {
-    try { const [f] = await cloud.list(); if (f) await open(f); return Boolean(f); } catch { return false; }
+    try { const all = await cloud.list(), f = all.find((x) => x.id === host.file) ?? all[0]; if (f) await open(f); return Boolean(f); } catch { return false; }
   }
+  /** The page was opened for one file (from Files, or in the app of a phone). */
+  async function wanted() { const f = (await cloud.list().catch(() => [])).find((x) => x.id === host.file); if (f) await pick(f); }
   function begin() {
     b.hidden = false; b.addEventListener('click', menu);
     show(link(current())?.readonly ? 'readonly' : 'saving');
@@ -159,7 +168,8 @@ export async function cloudMenu({ store, goto, newGarden }) {
     window.addEventListener('online', soon);
     window.addEventListener('beforeunload', (e) => { if (state === 'saving' || state === 'offline') { saveAll(); e.preventDefault(); } });
     setInterval(() => { look(); if (state === 'offline') soon(); }, LOOK);
-    return look().then(saveAll);
+    inPhone(host, () => toast(t('This does not work inside the app of Nextcloud. Open the plan in the browser of your phone for it.')));
+    return (host.file && link(current())?.id !== host.file ? wanted() : look()).then(saveAll);
   }
   fetchPhotosWith(async (id) => { const l = link(current()); return l && !l.gone ? cloud.getPhoto(l.path, id) : null; });
   return { first, begin, menu, look, saveAll, relabel: () => show(state) };

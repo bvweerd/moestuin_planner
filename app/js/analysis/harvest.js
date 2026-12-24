@@ -4,6 +4,7 @@ import { METHODS } from '../data/preserve.js';
 import { GROUPS, OIL_KCAL } from '../data/needs.js';
 import { eaters, groupOf, needOf, LOSS } from '../plan/needs.js';
 import { expectedKg } from '../plan/schedule.js';
+import { feedNeed } from '../plan/feed.js';
 import { fromIso, toIso, yearOf } from '../core/dates.js';
 
 // kg one adult eats fresh per week of one crop while it is in season (a rule of thumb)
@@ -48,21 +49,25 @@ export function fullYear(project, plan) {
 }
 
 /** Energy, protein and kg per food group against what the household eats in a year. After losses, and of oil
- *  seeds only the oil. animals: what they give comes on top; fed from the own field, their grain is not on the table. */
+ *  seeds only the oil. animals: what they give comes on top; fed from the own field, that feed is not on the table. */
 export function supply(project, rows, animals = null) {
   const need = needOf(project.settings), got = { kcal: 0, protein: 0, groups: Object.fromEntries(Object.keys(GROUPS).map((k) => [k, 0])) };
-  const grain = { kcal: 0, protein: 0 };
+  const feed = { grain: { kg: 0, kcal: 0, protein: 0 }, peas: { kg: 0, kcal: 0, protein: 0 }, seed: { kg: 0, kcal: 0, protein: 0 } }; // what animals can eat
   for (const r of rows) {
     const kg = Math.max(r.expected, r.weighed) / LOSS, oil = r.crop.kind === 'oil';
-    got.kcal += kg * 10 * (oil ? OIL_KCAL : r.crop.kcal); got.protein += oil ? 0 : (kg * r.crop.prot) / 100;
+    const kcal = kg * 10 * (oil ? OIL_KCAL : r.crop.kcal), protein = oil ? 0 : (kg * r.crop.prot) / 100;
+    got.kcal += kcal; got.protein += protein;
     const g = groupOf(r.crop);
     if (g) got.groups[g] += kg;
-    if (g === 'grain') { grain.kcal += kg * 10 * r.crop.kcal; grain.protein += (kg * r.crop.prot) / 100; }
+    const f = feed[g === 'grain' ? 'grain' : { 'dry-pea': 'peas', sunflower: 'seed' }[modelOf(r.crop)]];
+    if (f) { f.kg += kg; f.kcal += kcal; f.protein += protein; }
   }
   if (animals?.list.length) {
-    const share = project.settings.feedOwn && got.groups.grain ? Math.min(1, animals.grain / got.groups.grain) : 0;
-    got.fed = share * got.groups.grain;
-    got.kcal += animals.kcal - share * grain.kcal; got.protein += animals.protein - share * grain.protein; got.groups.grain -= got.fed;
+    got.kcal += animals.kcal; got.protein += animals.protein; got.fed = 0;
+    if (project.settings.feedOwn) for (const [k, kg] of Object.entries(feedNeed(animals.list))) {
+      const f = feed[k], share = f.kg ? Math.min(1, kg / f.kg) : 0;
+      got.fed += share * f.kg; got.kcal -= share * f.kcal; got.protein -= share * f.protein; got.groups[{ grain: 'grain', peas: 'pulses', seed: 'oil' }[k]] -= share * f.kg;
+    }
   }
   return { need, got };
 }

@@ -8,6 +8,7 @@ import { onHand, cookable } from '../app/js/analysis/recipes.js';
 import { grouped, jobDays } from '../app/js/analysis/tasks.js';
 import { suggest } from '../app/js/plan/suggest.js';
 import { selfSufficiency } from '../app/js/plan/needs.js';
+import { feedPlan, feedNeed } from '../app/js/plan/feed.js';
 import { suitability, sortOf } from '../app/js/plan/timing.js';
 import { sceneOf } from '../app/js/output/scene.js';
 import { dayOf, toIso } from '../app/js/core/dates.js';
@@ -91,4 +92,20 @@ test('animals: food on top, own grain comes off, manure and compost count for th
   assert.ok(fed.supply.got.kcal < a.supply.got.kcal && fed.supply.got.groups.grain >= 0 && fed.supply.got.fed <= 4 * 45 + 1e-9);
   p.objects.push({ id: 'h', type: 'compost', x: 1, y: 1, w: 1, h: 1 });
   assert.ok(want(analyse(again(p)), 'Ripe compost') < want(before, 'Ripe compost'));
+});
+
+test('feed for the animals: a mixture for poultry with crops that ripen here, on land that is counted', () => {
+  const p = garden(); p.animals.push({ id: 'a1', kind: 'hen', count: 6 }); const { climate } = analyse(again(p)), f = feedPlan(p, climate), kg = f.crops.reduce((s, x) => s + x.kg, 0);
+  assert.ok(Math.abs(kg - 6 * 45) < 1e-6); assert.deepEqual(f.without, []); assert.ok(f.area > 700 && f.area < 1100, `${f.area} m²`);
+  assert.ok(f.mix.find((x) => x.crop === 'dry-pea').part <= 0.3 && !f.crops.some((x) => /bean|rye/.test(x.crop)) && f.protein > 13 && f.protein < 16);
+  // what is left out is replaced or bought; other animals get grain only
+  p.settings.avoid = ['dry-pea', 'sunflower']; const g = feedPlan(p, climate); assert.deepEqual(g.without, ['peas']); assert.ok(!g.crops.some((x) => p.settings.avoid.includes(x.crop)) && g.protein === null);
+  assert.equal(feedNeed([{ kind: 'goat', count: 1 }]).peas, 0); assert.deepEqual(feedPlan({ ...p, animals: [] }, climate).crops, []);
+  // Kiruna gives an answer too: only what ripens there
+  const north = feedPlan({ ...p, settings: { ...p.settings, avoid: [] } }, at('se-kiruna')); assert.ok(!north.crops.some((x) => ['sunflower', 'winter-wheat'].includes(x.crop)));
+});
+test('own peas and sunflower seed that go to the hens are no longer on the table', () => {
+  const p = garden({}, [[9, 5, 5, 20, 'field']]); p.plantings.push(planting('w', 'dry-pea', { bed: 'b1', w: 5, h: 20 })); p.animals.push({ id: 'a1', kind: 'hen', count: 4 });
+  const a = analyse(again(p)).supply.got; p.settings.feedOwn = true; const b = analyse(again(p)).supply.got;
+  assert.ok(a.groups.pulses - b.groups.pulses > 0 && Math.abs(a.groups.pulses - b.groups.pulses - b.fed) < 1e-6 && b.fed <= 45 + 1e-6 && b.kcal < a.kcal);
 });

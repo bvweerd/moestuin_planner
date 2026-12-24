@@ -167,3 +167,29 @@ test('the week list comes by mail, on request and on the chosen day', async ({ d
     await run(); expect(mails.length).toBe(2); // once a day
   });
 });
+
+// --- the app of a phone: no session, only a key in the address (nextcloud/lib/Controller/DirectController.php) ------------
+const ocs = async (method, path, body) => (await (await fetch(`${SITE}/ocs/v2.php/apps/files/api/v1/directEditing${path}?format=json`, { method, body: body && JSON.stringify(body), headers: { ...auth('anna'), 'OCS-APIRequest': 'true', 'Content-Type': 'application/json' } })).json()).ocs.data;
+test('the Nextcloud app of a phone opens a plan by tapping it, makes a new one, and needs no login', async ({ browser, device }) => {
+  const a = await device('anna', { fresh: true }); await a.rename('My garden'); await a.state('saved'); await expect.poll(async () => (await garden())?.name).toBe('My garden');
+  const type = async (path) => (await (await dav('anna', 'PROPFIND', path, { headers: { Depth: '0' } })).text()).match(/getcontenttype>([^<]+)/)?.[1];
+  expect(await type(FILE)).toBe('application/x-moestuin');
+  const can = await ocs('GET', ''); expect(can.editors['moestuin'].mimetypes).toEqual(['application/x-moestuin']); expect(can.creators['moestuin'].extension).toBe('moestuin.json');
+  const context = await browser.newContext({ viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true }), bad = [];
+  await context.addInitScript(() => { window.DirectEditingMobileInterface = { loaded() { window.__loaded = true; } }; });
+  const phone = async (url) => { const p = await context.newPage(); p.on('pageerror', (e) => bad.push(e.stack)); p.on('console', (m) => { if (m.type() === 'error' && !m.location().url.endsWith('favicon.ico')) bad.push(m.text()); }); await p.goto(url); await p.waitForFunction(() => window.__loaded); return p; };
+  const page = await phone((await ocs('POST', '/open', { path: '/Moestuin/My garden.moestuin.json' })).url), name = page.locator('#name'), state = (s) => expect(page.locator('#cloud')).toHaveAttribute('data-state', s);
+  await expect(name).toHaveValue('My garden'); await state('saved');
+  await page.evaluate(() => { window.__app.store.commit((p) => { p.garden.w = 17; }); }); await expect.poll(async () => (await garden()).garden.w).toBe(17); await state('saved');
+  await page.reload(); await expect(name).toHaveValue('My garden'); // the key holds for more than one time
+  await name.fill('Other name'); await name.press('Tab'); await expect.poll(async () => (await dav('anna', 'GET', 'Moestuin/Other%20name.moestuin.json')).status).toBe(200);
+  const fresh = await phone((await ocs('POST', '/create', { path: '/Moestuin/From the phone.moestuin.json', editorId: 'moestuin', creatorId: 'moestuin' })).url);
+  await expect(fresh.locator('#name')).toHaveValue('From the phone');
+  const key = page.url(); expect(bad).toEqual([]);
+  // another key gives nothing, and the page has no session
+  expect((await fetch(`${key.slice(0, -4)}zzzz/files`)).status).toBe(401); expect((await fetch(`${key}/files/1/x`)).status).toBe(404);
+  await page.goto(`${SITE}/index.php/apps/moestuin/`); await expect(page.locator('#user')).toBeVisible(); await context.close();
+  // in Files on the web a click opens the plan in the app
+  await a.page.goto(`${SITE}/index.php/apps/files/files?dir=/Moestuin`); await a.page.locator('[data-cy-files-list-row-name="From the phone.moestuin.json"] [data-cy-files-list-row-name-link]').click();
+  await a.page.waitForURL(/apps\/moestuin\/\?file=\d+/); await expect(a.app.locator('#name')).toHaveValue('From the phone');
+});

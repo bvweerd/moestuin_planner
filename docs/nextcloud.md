@@ -50,6 +50,20 @@ An existing garden comes along with *Open* and a file saved on the public site.
   account. Nextcloud must be able to send mail and run its background jobs (*Administration* → *Basic settings*). No jobs, no mail. The
   server cannot work out a garden: it keeps the list the app left there the last time the garden was open.
 
+## On a phone
+
+In the Nextcloud app for Android (and iOS, where it offers this), under Files: **tap a garden** and it opens in this app, without logging in
+again; the **+** button makes a new one. In Files on the web a click does the same.
+
+- It uses *direct editing* of Nextcloud. The phone app reads once in a while what the server can open, so after installing it may take a new
+  start of the phone app before it knows.
+- Inside the phone app there is no saving of a file, no opening of one and no printing: the app says so. The browser of the phone does it all.
+- The page works with a key instead of a login: for one person, only for these gardens in the folder of the opened file, until twelve hours after
+  the last use. The server keeps only a hash of it.
+- The server knows the files by a type of their own. `occ files:scan` or an upload by another way can give a file the plain type of its
+  ending; it is right again after the next save, and after an update of the app.
+- Tested through the interface that the phone app uses, with a browser of the size of a phone; not in the phone app itself.
+
 ## Inside
 
 `tools/nextcloud.mjs` puts `nextcloud/` (a page, a frame, the translations, the choices for calendar and mail as settings of the user; no tables) and `app/` together. The planner runs in a

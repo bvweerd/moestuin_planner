@@ -60,7 +60,8 @@ test('animals, compost and eggs', async ({ page }) => {
   await start(page, { template: 'homestead' }); await go(page, 'self');
   const hens = page.locator('[data-key=hen]'); await hens.fill('5'); await hens.press('Tab');
   await expect(page.locator('#animals')).toContainText('1,000 eggs'); await page.check('[data-set=feedOwn]'); await expect(page.locator('#animals')).toContainText('goes to the animals');
-  await expect(page.locator('#animals .msg.warn')).toContainText('PFAS');
+  await expect(page.locator('#animals .msg.warn', { hasText: 'PFAS' })).toBeVisible();
+  await expect(page.locator('#animals details')).toContainText('Dry field pea 2.5 kg'); await page.click('[data-act=feedWishes]'); await expect(page.locator('.sheet, #panel, body').first()).toContainText('Dry field pea'); await go(page, 'self');
   await expect(page.locator('#compost')).toContainText('litres of ripe compost');
   await go(page, 'diary'); await page.click('[data-type=eggs]'); await page.fill('.logform [name=n]', '12'); await page.click('.logform .primary');
   await expect(page.locator('#view')).toContainText('12 written down');

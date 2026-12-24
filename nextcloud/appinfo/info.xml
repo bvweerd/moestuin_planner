@@ -20,6 +20,14 @@
 	<background-jobs>
 		<job>OCA\Moestuin\BackgroundJob\WeekMail</job>
 	</background-jobs>
+	<repair-steps>
+		<post-migration>
+			<step>OCA\Moestuin\Direct\Known</step>
+		</post-migration>
+		<install>
+			<step>OCA\Moestuin\Direct\Known</step>
+		</install>
+	</repair-steps>
 	<navigations>
 		<navigation>
 			<name>Kitchen garden</name>

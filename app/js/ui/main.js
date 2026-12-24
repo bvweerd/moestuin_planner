@@ -195,10 +195,10 @@ await useLanguage(chooseLanguage(new URLSearchParams(location.search).get('lang'
 drawIcons();
 if (host) { $('#save span').dataset.key = T('Download'); translateDom(); } // the gardens are saved by themselves: this button makes a copy
 window.__app = { store, ctx, missing, language };
-if (host) { cloud = window.__app.cloud = await cloudMenu({ store, goto, newGarden: () => newGarden(ctx) }); ctx.jobs = cloudJobs({ store }); }
+if (host) { cloud = window.__app.cloud = await cloudMenu({ store, goto, newGarden: () => newGarden(ctx) }); if (!host.direct) ctx.jobs = cloudJobs({ store }); }
 await boot();
 tidy(store.gardens().map((g) => Store.read(g.id) ?? {})).catch(() => {});
-if (cloud) { cloud.begin(); ctx.jobs.begin(); }
+if (cloud) { cloud.begin(); ctx.jobs?.begin(); }
 else window.__app.drive = driveMenu({ store, goto }); // hidden when this site has no keys (app/drive.json)
 if (!host && 'serviceWorker' in navigator && location.protocol === 'https:') {
   const had = Boolean(navigator.serviceWorker.controller);

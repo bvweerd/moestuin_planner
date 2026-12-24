@@ -4,7 +4,8 @@ Known limits, most useful first.
 
 - **Varieties**: only the days to harvest differ; frost, size and yield are those of the crop.
 - **Learning** is per crop, not per variety or bed, and believes the scales: half a harvest weighed looks like a poor year.
-- **Animals and compost**: round numbers per year; no young stock, no feed other than grain and hay, no grazing land.
+- **Animals and compost**: round numbers per year; no young stock, no grazing land or hay meadow; own feed is one
+  mixture for poultry and grain for the others.
 - **Own crops** take after a crop of the catalogue; they are not in the built-in recipes.
 - **Nextcloud**: only for version 35, and not in its app store; photos of deleted notes stay in the folder.
 - **Google Drive**: tested with a Drive in memory; not yet against Google itself, which needs the keys (drive.md).

@@ -32,6 +32,12 @@ Ranges that were looked up on 2026-12-24, in search summaries: about 200 eggs a 
 milk per goat ([Wisconsin](https://polk.extension.wisc.edu/files/2011/08/DairyGOATSFactSheet06.pdf)), here 500; honey 34–51 kg per
 colony in Germany and Sweden, 11 kg in Britain, here 15; about half of the weight lost in home composting
 ([Imperial College](https://imperial.ac.uk/media/imperial-college/research-centres-and-groups/environmental-and-water-resource-engineering/ecwm/phase-1/Summary.PDF)).
+**Feed for poultry** (`POULTRY_MIX`, `plan/feed.js`), looked up in search summaries on 2026-12-24, not a ration by a nutritionist. Peas at
+most 30 % and white-flowering field beans at most 5 % for laying hens: [SLU, 2024](https://slu.se/globalassets/ew/org/centrb/epok/dokument/fou-dokumentation/2024/helena-wall-presentation-ekodagar.pdf);
+sunflower seed up to 5.6 % without fewer eggs: [Brazilian trial](https://doaj.org/article/2151f83a33334ad9903614b16569f3d3); 16 % protein or more:
+[Alabama Extension](https://www.aces.edu/wp-content/uploads/2022/09/ANR-2913_FeedingtheLayingHen_080822L-G.pdf); oyster shell and grit apart:
+[Oregon State](https://extension.oregonstate.edu/sites/default/files/documents/pnw477.pdf). Raw kidney beans harm birds too:
+[FAO AGRIS](https://agris.fao.org/search/en/records/65de28280f3e94b9e5cb39b1). Leaving out rye and the parts of each grain are choices on the safe side.
 The ban on feeding kitchen scraps is article 11(1)(b) of [Regulation (EC) 1069/2009](https://www.legislation.gov.uk/eur/2009/1069/article/11/data.html).
 Eggs of hens kept at home: [RIVM, 15 April 2025](https://www.rivm.nl/nieuws/rivm-adviseert-geen-particuliere-eieren-meer-te-eten),
 not to eat them in the Netherlands because of PFAS. Sweden: no advice of

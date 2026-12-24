@@ -6,7 +6,9 @@
   "No new jobs this week.": "Inga nya sysslor den här veckan.",
   "Still to do from the last weeks:": "Kvar att göra från de senaste veckorna:",
   "Open the garden": "Öppna trädgården",
-  "You asked for this mail in the planner. Change it under To do → Calendar and mail.": "Du har slagit på det här mejlet i planeraren. Ändra det där under Att göra → Kalender och mejl."
+  "You asked for this mail in the planner. Change it under To do → Calendar and mail.": "Du har slagit på det här mejlet i planeraren. Ändra det där under Att göra → Kalender och mejl.",
+  "New garden": "Ny trädgård",
+  "Open in the garden planner": "Öppna i trädgårdsplaneraren"
  },
  "pluralForm": "nplurals=2; plural=(n != 1);"
 }
