@@ -58,11 +58,12 @@ function beside(a, b) {
   const right = a.x + a.w, low = a.y + a.h, cut = (x0, y0, x1, y1) => ({ x: x0, y: y0, w: Math.max(0, x1 - x0), h: Math.max(0, y1 - y0) });
   return [cut(a.x, a.y, b.x, low), cut(b.x + b.w, a.y, right, low), cut(a.x, a.y, right, b.y), cut(a.x, b.y + b.h, right, low)].sort((p, q) => q.w * q.h - p.w * p.h)[0];
 }
-/** The names, each in the part of its planting that no later one covers. */
-function names(inside, nameOf, k) {
+/** The names, each in the part of its planting that no later one and not the number of the bed covers. */
+function names(inside, nameOf, k, code) {
   return `<g class="names" pointer-events="none">${inside.map((x, i) => {
     const r = inside.slice(i + 1).reduce((a, b) => beside(a, b.p), x.p);
-    return r.w > 0.05 && r.h > 0.05 ? fitText(nameOf(x), r.x + r.w / 2, r.y + r.h / 2, r.w, r.h, k) : '';
+    const text = (q) => (q.w > 0.05 && q.h > 0.05 ? fitText(nameOf(x), q.x + q.w / 2, q.y + q.h / 2, q.w, q.h, k) : '');
+    return (code && text(beside(r, code))) || text(r);
   }).join('')}</g>`;
 }
 
@@ -80,7 +81,7 @@ export function planMarkup(project, plan, day, { nameOf, labelOf, k = 40, select
   return sorted(project.objects).map((o) => {
     const inside = (byBed.get(o.id) ?? []).sort((a, b) => b.p.w * b.p.h - a.p.w * a.p.h);
     const full = (x) => nameOf(x.s.crop) + (x.p.variety ? ` · ${x.p.variety}` : '');
-    const plants = inside.length ? `<g transform="translate(${n(-o.w / 2)} ${n(-o.h / 2)})">${inside.map((x) => patch(x, full(x), k, x.p.id === selected)).join('')}${names(inside, full, k)}</g>` : '';
+    const plants = inside.length ? `<g transform="translate(${n(-o.w / 2)} ${n(-o.h / 2)})">${inside.map((x) => patch(x, full(x), k, x.p.id === selected)).join('')}${names(inside, full, k, o.code && OBJECTS[o.type].plant ? badgeBox(o, k) : null)}</g>` : '';
     const label = o.name || (['building', 'compost', 'lawn', 'coop', 'water'].includes(o.type) || (OBJECTS[o.type].container && !plants) ? labelOf(o.type) : '');
     const sun = sunOf && OBJECTS[o.type].plant ? sunOf(o) : null;
     const text = plants && OBJECTS[o.type].plant ? '' : label && fitText(label, 0, OBJECTS[o.type].container ? (o.y - o.h / 2 < 0.8 ? 1 : -1) * (o.h / 2 + 0.3) : 0, o.w, OBJECTS[o.type].container ? Math.max(0.6, 24 / k) : o.h, k, 'lbl obl');
@@ -88,10 +89,15 @@ export function planMarkup(project, plan, day, { nameOf, labelOf, k = 40, select
       + `${sun != null ? `<g class="sun" pointer-events="none"><rect class="s${Math.min(4, Math.floor(sun / 2.5))}" x="${n(-o.w / 2)}" y="${n(-o.h / 2)}" width="${n(o.w)}" height="${n(o.h)}"/>${fitText(`${sun.toFixed(0)} h`, 0, 0, o.w, o.h, k)}</g>` : ''}${o.code && OBJECTS[o.type].plant ? badge(o, k) : ''}</g>`;
   }).join('');
 }
-/** The number of a bed in its corner. */
+/** The place of the number of a bed, in its corner; null when it would be too small to read. */
+function badgeBox(o, k) {
+  const size = Math.min(11 / k, o.w / (o.code.length * 0.66 + 0.8), o.h * 0.6);
+  return size * k < 5 ? null : { x: 0, y: 0, w: size * (o.code.length * 0.66 + 0.7), h: size * 1.35, size };
+}
 function badge(o, k) {
-  const size = Math.min(11 / k, o.w / (o.code.length * 0.66 + 0.8), o.h * 0.6), w = size * (o.code.length * 0.66 + 0.7);
-  if (size * k < 5) return '';
+  const box = badgeBox(o, k);
+  if (!box) return '';
+  const { w, size } = box;
   return `<g class="code" pointer-events="none" transform="translate(${n(-o.w / 2)} ${n(-o.h / 2)})"><rect width="${n(w)}" height="${n(size * 1.35)}" rx="${n(size * 0.25)}"/><text x="${n(w / 2)}" y="${n(size * 0.7)}" font-size="${n(size)}">${esc(o.code)}</text></g>`;
 }
 export function northArrow(x, y, size, north) {
