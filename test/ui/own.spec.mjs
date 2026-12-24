@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { test, expect, start, go, project } from './helpers.mjs';
+import { test, expect, start, go, menu, project } from './helpers.mjs';
 
 const NAME = '<img src=x onerror=alert(1)>Bean';
 test('own crop: in every list, on every screen, and never as markup', async ({ page }) => {
@@ -51,7 +51,7 @@ test('photo in the diary: kept over a reload, goes along in the file and comes b
   await expect.poll(shown).toBeGreaterThan(100);
   await page.click('.photos button'); await expect(page.locator('dialog img.photo')).toBeVisible(); await page.keyboard.press('Escape');
   await page.reload(); await expect.poll(shown).toBeGreaterThan(100);
-  const [file] = await Promise.all([page.waitForEvent('download'), page.click('#save')]), path = await file.path();
+  const [file] = await Promise.all([page.waitForEvent('download'), menu(page, '#save')]), path = await file.path();
   expect(Object.keys(JSON.parse(fs.readFileSync(path, 'utf8')).photos)).toHaveLength(1);
   await page.evaluate(() => new Promise((ok) => { const r = indexedDB.open('moestuin', 1); r.onsuccess = () => { const tx = r.result.transaction('photos', 'readwrite'); tx.objectStore('photos').clear(); tx.oncomplete = ok; }; }));
   await page.setInputFiles('#fileOpen', path); await expect(page.locator('#toast')).toContainText('opened'); await go(page, 'diary'); await expect.poll(shown).toBeGreaterThan(100);

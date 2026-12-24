@@ -18,8 +18,19 @@ export class Canvas {
     svg.addEventListener('wheel', (e) => { e.preventDefault(); this.zoom(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0015)), e); }, { passive: false });
     svg.addEventListener('keydown', (e) => this.key(e));
     svg.addEventListener('dblclick', () => { if (this.ui.tool === 'select' && !store.selected) this.fit(); });
-    this.size = new ResizeObserver(() => { const r = svg.getBoundingClientRect(); if (r.width && !this.fitted) this.fit(); else this.draw(); });
+    this.size = new ResizeObserver(() => { const r = svg.getBoundingClientRect(); if (r.width) this.resized(r); });
     this.size.observe(svg);
+  }
+  /** Another size: the whole garden stays in view, or else the same place, with what is selected. */
+  resized(r) {
+    const v = this.view, s = this.last; this.last = { w: r.width, h: r.height };
+    if (!this.fitted || (s && this.home === JSON.stringify(v))) { this.fit(); return; }
+    if (s) {
+      const sel = this.store.selected && this.store.find(this.store.selected), o = sel && (sel.type ? sel : this.store.find(sel.bed)), old = { x: v.x + s.w / 2 / v.k, y: v.y + s.h / 2 / v.k };
+      const inside = o && Math.abs(o.x - old.x) < r.width / 2 / v.k && Math.abs(o.y - old.y) < r.height / 2 / v.k, c = o && !inside ? o : old;
+      this.view = { k: v.k, x: c.x - r.width / 2 / v.k, y: c.y - r.height / 2 / v.k };
+    }
+    this.draw();
   }
   destroy() { this.size.disconnect(); }
   get step() { const p = this.store.project.garden; return Math.max(p.w, p.h) > 40 ? 0.5 : 0.1; }
@@ -28,10 +39,10 @@ export class Canvas {
     const r = this.svg.getBoundingClientRect(), g = this.store.project.garden;
     if (!r.width) return;
     const b = this.store.project.objects.length ? bounds(this.store.project.objects) : { x0: 0, y0: 0, x1: g.w, y1: g.h };
-    const x0 = Math.min(0, b.x0), y0 = Math.min(0, b.y0), w = Math.max(g.w, b.x1) - x0, h = Math.max(g.h, b.y1) - y0, m = r.width < 600 ? 22 : 44, low = 62; // low: room for the day slider
+    const x0 = Math.min(0, b.x0), y0 = Math.min(0, b.y0), w = Math.max(g.w, b.x1) - x0, h = Math.max(g.h, b.y1) - y0, m = r.width < 600 ? 22 : 44, low = r.height < 400 ? m : 72; // low: room for the day slider
     const k = Math.min((r.width - 2 * m) / w, (r.height - m - low) / h);
     this.view = { k, x: x0 - (r.width / k - w) / 2, y: y0 - ((r.height - low + m) / k - h) / 2 };
-    this.fitted = true; this.draw();
+    this.fitted = true; this.home = JSON.stringify(this.view); this.draw();
   }
   zoom(f, e) {
     const r = this.svg.getBoundingClientRect(), v = this.view, sx = e ? e.clientX - r.left : r.width / 2, sy = e ? e.clientY - r.top : r.height / 2;

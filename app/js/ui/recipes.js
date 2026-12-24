@@ -34,10 +34,15 @@ const codes = (p, x) => { const c = bedCodes(p, x?.spots); return c ? ` <small c
 function card(p, r) {
   const { recipe: c, items, missing, soon } = r;
   return `<button type="button" class="card recipe" data-act="recipe" data-id="${esc(c.id)}"><b>${ICON[c.kind]} ${esc(L(c.name))}</b>
-    <span class="muted">${esc(t('{n} min', { n: c.minutes }))}${c.diet === 'all' ? '' : ` · ${esc(t(DIET[c.diet]))}`}</span>
-    <span>${items.filter((x) => x.have).map((x) => `${dot(x.have.crop)}${esc(L(x.have.crop.name))}${codes(p, x.have)}`).join(' ')}</span>
+    <span class="muted">${esc(t(KIND[c.kind]))} · ${esc(t('{n} min', { n: c.minutes }))}${c.diet === 'all' ? '' : ` · ${esc(t(DIET[c.diet]))}`}</span>
+    <span>${items.filter((x) => x.have).map((x) => `<span class="crop">${dot(x.have.crop)}${esc(L(x.have.crop.name))}${codes(p, x.have)}</span>`).join(' ')}</span>
     ${soon.length ? `<span class="pill l-tight">${esc(t('uses up'))}: ${names(soon, ', ')}</span>` : ''}
     ${missing.length ? `<small class="muted">${esc(t('also needed'))}: ${missing.map((x) => orList(x.any)).join(', ')}</small>` : ''}</button>`;
+}
+/** The first month from now on in which there is something to cook. */
+function ahead({ project: p, a }) {
+  const now = today(), m = Array.from({ length: 12 }, (_, i) => i + 1).find((x) => { const d = dayFor({ project: p, ui: { cookMonth: x } }); return d > now && cookable(p, onHand(p, a.climate, d), { diet: p.settings.diet }).some((r) => r.complete); });
+  return m ? `<p><button type="button" class="btn primary" data-act="lookAhead" data-month="${m}">${esc(t('Look ahead to {month}', { month: monthName(m - 1, 'long') }))}</button></p>` : '';
 }
 const orList = (any) => any.slice(0, 2).map((id) => esc(cropName(id))).join(` ${esc(t('or'))} `);
 
@@ -45,26 +50,28 @@ export default {
   id: 'recipes', title: 'Recipes',
   render(ctx) {
     const { project: p, a, ui } = ctx, day = dayFor(ctx), hand = onHand(p, a.climate, day), diet = p.settings.diet;
-    const all = cookable(p, hand, { diet }), full = all.filter((r) => r.complete && r.recipe.kind !== 'keep'), almost = all.filter((r) => !r.complete && r.recipe.kind !== 'keep'), keep = all.filter((r) => r.recipe.kind === 'keep');
+    const every = cookable(p, hand, { diet }), kind = every.some((r) => r.recipe.kind === ui.cookKind) ? ui.cookKind : '', all = every.filter((r) => !kind || r.recipe.kind === kind), full = all.filter((r) => r.complete && r.recipe.kind !== 'keep'), almost = all.filter((r) => !r.complete && r.recipe.kind !== 'keep'), keep = all.filter((r) => r.recipe.kind === 'keep');
     const have = [...hand].map(([id, xs]) => ({ id, x: xs[0], fresh: xs.some((x) => x.source === 'garden') })), fresh = have.filter((h) => h.fresh), stored = have.filter((h) => !h.fresh);
     const xsOf = (id) => hand.get(id).find((x) => x.source === 'garden').spots;
     const group = (title, list, hint = '') => (list.length ? `<section><h2>${esc(t(title))} <span class="muted">${list.length}</span></h2>${hint ? `<p class="hint">${esc(t(hint))}</p>` : ''}<div class="recipes">${list.map((r) => card(p, r)).join('')}</div></section>` : '');
     return `<div class="page"><header class="pagehead"><h1>${esc(t('Recipes'))}</h1><p class="muted">${esc(t('What to cook with what is ripe and what is in store, for {n} eaters. What goes off first comes first.', { n: num(Math.max(1, eaters(p.settings))) }))}</p></header>
       <div class="filters"><label>${esc(t('When'))} <select data-set="cookMonth">${options([['', `${t('Now')} (${dayText(today())})`], ...Array.from({ length: 12 }, (_, i) => [i + 1, `${monthName(i, 'long')} ${p.year}`])], ui.cookMonth ?? '')}</select></label>
-        <label>${esc(t('Diet'))} <select data-set="diet">${options(Object.entries(DIET).map(([k, v]) => [k, t(v)]), diet)}</select></label></div>
+        <label>${esc(t('Diet'))} <select data-set="diet">${options(Object.entries(DIET).map(([k, v]) => [k, t(v)]), diet)}</select></label>
+        <label>${esc(t('Kind'))} <select data-set="cookKind">${options([['', t('Everything')], ...RECIPE_KINDS.filter((k) => every.some((r) => r.recipe.kind === k)).map((k) => [k, t(KIND[k])])], kind)}</select></label></div>
       <section class="card"><p><b>${esc(t('Fresh'))}</b> ${fresh.map((h) => { const b = bedLinks(p, xsOf(h.id)); return `${esc(cropName(h.id))}${b ? ` (${b})` : ''}`; }).join(', ') || '–'}</p><p><b>${esc(t('From store'))}</b> ${stored.map((h) => esc(cropName(h.id))).join(', ') || '–'}</p>
         <p class="hint">${esc(t('After the plan, the diary and the winter store. Something missing? Write the harvest in the diary, or put it in store.'))}</p>${avoided(ctx)}</section>
-      <section class="card"><div class="grouphead"><h2>${esc(t('My own recipes'))} <span class="muted">${p.recipes.length}</span></h2><button type="button" class="btn small" data-act="ownRecipe">+ ${esc(t('Own recipe'))}</button></div>${p.recipes.length ? `<ul class="chips">${p.recipes.map((r) => `<li><button type="button" class="link" data-act="ownRecipe" data-id="${esc(r.id)}">${esc(r.name)}</button></li>`).join('')}</ul>` : ''}</section>
-      ${RECIPE_KINDS.map((k) => group(KIND[k], full.filter((r) => r.recipe.kind === k))).join('')}
+      ${group(ui.cookMonth ? T('With what is there then') : T('You can make this now'), full)}
       ${group(T('Almost: one or two things to buy'), almost)}
       ${group(T('To preserve now'), keep, T('The amounts are for one batch.'))}
-      ${all.length ? '' : `<p class="muted">${esc(t('Nothing to cook from the garden in this period. Choose another month to look ahead.'))}</p>`}</div>`;
+      ${all.length ? '' : `<p class="muted">${esc(t('Nothing to cook from the garden in this period. Choose another month to look ahead.'))}</p>${ahead(ctx)}`}
+      <section class="card"><div class="grouphead"><h2>${esc(t('My own recipes'))} <span class="muted">${p.recipes.length}</span></h2><button type="button" class="btn small" data-act="ownRecipe">+ ${esc(t('Own recipe'))}</button></div>${p.recipes.length ? `<ul class="chips">${p.recipes.map((r) => `<li><button type="button" class="link" data-act="ownRecipe" data-id="${esc(r.id)}">${esc(r.name)}</button></li>`).join('')}</ul>` : ''}</section></div>`;
   },
   change: {
+    cookKind: (el, ctx) => { ctx.ui.cookKind = el.value; ctx.render(); },
     cookMonth: (el, ctx) => { ctx.ui.cookMonth = Number(el.value) || null; ctx.render(); },
     diet: (el, ctx) => ctx.store.commit((p) => { p.settings.diet = el.value; }),
   },
-  click: { ownRecipe: (el, ctx) => recipeForm(ctx, KIND, DIET, el.dataset.id), recipe: (el, ctx) => recipeDialog(ctx, el.dataset.id) },
+  click: { lookAhead: (el, ctx) => { ctx.ui.cookMonth = Number(el.dataset.month); ctx.render(); }, ownRecipe: (el, ctx) => recipeForm(ctx, KIND, DIET, el.dataset.id), recipe: (el, ctx) => recipeDialog(ctx, el.dataset.id) },
 };
 
 async function recipeDialog(ctx, id) {

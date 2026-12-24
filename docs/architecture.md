@@ -76,6 +76,15 @@ keeping counts only where it fits (`usable()`): nothing frozen in a salad, only 
 `ui/host.js`: `host` is null on the public site. In Nextcloud (docs/nextcloud.md) it tells the user and the addresses, names in the
 browser's storage get the user in front (`key()`), and `ui/cloudmenu.js` keeps every garden in step with its file.
 
+## The interface
+
+- **Wide screen**: name, year and undo at the left, place, share and the menu (`#menu`: file, print, help, language) at the right; below it the
+  nine screens. **Up to 900 px**: four screens and “More” in a bar at the bottom, the panel of the garden is a sheet (`ui.sheet`), the tools
+  open from the button “Draw”. `chrome()` in `ui/main.js` draws the navigation for both.
+- Icons are in `ui/icons.js`, one style; `data-icon` in `index.html`. Emoji only belong to content (jobs, recipes).
+- What removes something calls `removed(store)`: a message with “Undo”. No question beforehand.
+- One main button (`.primary`) per screen or panel; what is set once goes into a folded part (`details.fold`).
+
 ## 3D view
 
 `output/scene.js` says, without the DOM, what stands where on a day: size, ripeness, colours, season, sun. The looks per crop are

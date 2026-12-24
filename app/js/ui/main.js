@@ -5,6 +5,7 @@
 import { Store, encodeShare, decodeShare } from './store.js';
 import { chooseLanguage, setLanguage, language, translateDom, t, LANGUAGES, missing } from './i18n.js';
 import { $, esc, toast, download, resetFields, scrollable } from './dom.js';
+import { icon, drawIcons } from './icons.js';
 import { newGarden, settings, gardenList, help, print } from './dialogs.js';
 import { withPhotos, takePhotos, tidy } from './photos.js';
 import { nextYear, suggest } from '../plan/suggest.js';
@@ -28,7 +29,8 @@ import shop from './shop.js';
 import self from './self.js';
 
 const VIEWS = [garden, crops, calendar, tasks, diary, pantry, recipes, shop, self];
-const NAV_ICON = { garden: '🗺️', crops: '🥕', calendar: '📅', tasks: '✅', diary: '📓', pantry: '🫙', recipes: '🍲', shop: '🛒', self: '🌾' };
+/** On a phone these four are in the bar at the bottom; the others are under “More”. */
+const FIRST = ['garden', 'tasks', 'crops', 'diary'], compact = matchMedia('(max-width: 900px)');
 const store = new Store(), root = $('#view');
 let cloud = null; // in Nextcloud: the gardens as files
 const ctx = {
@@ -39,6 +41,7 @@ const ctx = {
 };
 
 function goto(id) {
+  if ($('#more')?.matches(':popover-open')) $('#more').hidePopover();
   ctx.view = VIEWS.find((v) => v.id === id) ?? garden;
   if (location.hash.slice(1) !== ctx.view.id) history.pushState(null, '', `#${ctx.view.id}`);
   render(); root.scrollTop = 0;
@@ -53,7 +56,9 @@ function render() {
   for (const s of root.querySelectorAll('details > summary')) if (open.has(s.textContent.replace(/\d+/g, ''))) s.parentElement.open = true;
   scrollable(root);
   ctx.view.after?.(root, ctx);
-  root.scrollTop = scroll; if (side && $('#sideBody')) $('#sideBody').scrollTop = side;
+  const what = `${ctx.ui.tab} ${store.selected}`; // the panel shows something else: from the top
+  root.scrollTop = scroll; if (side && $('#sideBody') && what === ctx.ui.shown) $('#sideBody').scrollTop = side;
+  ctx.ui.shown = what;
   if (keep) { const el = root.querySelector(keep); el?.focus({ preventScroll: true }); if (caret != null) el?.setSelectionRange(caret, caret); }
   chrome();
 }
@@ -70,10 +75,16 @@ function chrome() {
   $('#year').textContent = p.year;
   $('#undo').disabled = !store.undoStack.length; $('#redo').disabled = !store.redoStack.length;
   const g = grouped(store.a.tasks, today()), late = g.late.length + g.now.length;
-  $('#nav').innerHTML = VIEWS.map((v) => `<a href="#${v.id}" data-to="${v.id}"${v === ctx.view ? ' aria-current="page"' : ''}><span aria-hidden="true">${NAV_ICON[v.id]}</span> ${esc(t(v.title))}${v === tasks && late ? ` <b class="badge">${late}</b>` : ''}</a>`).join('');
-  const here = $('#nav [aria-current]'), nav = $('#nav');
+  $('#place').textContent = store.a.climate.station.name;
+  const link = (v) => `<a href="#${v.id}" data-to="${v.id}"${v === ctx.view ? ' aria-current="page"' : ''}>${icon(v.id)}<span>${esc(t(v.title))}</span>${v === tasks && late ? `<b class="badge">${late}</b>` : ''}</a>`;
+  const nav = $('#nav'), rest = VIEWS.filter((v) => !FIRST.includes(v.id)), open = $('#more')?.matches(':popover-open');
+  if (open) return; // the sheet is being read: leave it
+  nav.innerHTML = compact.matches ? `${FIRST.map((id) => link(VIEWS.find((v) => v.id === id))).join('')}<button type="button" popovertarget="more"${rest.includes(ctx.view) ? ' class="here"' : ''}>${icon('more')}<span>${esc(t('More'))}</span></button><div id="more" popover>${rest.map(link).join('')}</div>` : VIEWS.map(link).join('');
+  if (compact.matches) return;
+  const here = $('#nav [aria-current]');
   nav.scrollLeft = here.offsetLeft - nav.offsetLeft - (nav.clientWidth - here.offsetWidth) / 2;
 }
+compact.addEventListener('change', () => render());
 store.on((what) => {
   if (what === 'select') { if (ctx.view === garden && $('#canvas')) garden.select(root, ctx); chrome(); return; }
   if (what === 'save-failed') { toast(t('The browser storage is full: save a file, or remove the picture.')); return; }
@@ -122,6 +133,10 @@ window.addEventListener('storage', (e) => store.elsewhere(e.key, e.newValue));
 document.addEventListener('visibilitychange', () => { if (document.hidden) store.flush(); });
 
 $('#nav').addEventListener('click', (e) => { const a = e.target.closest('a'); if (a) { e.preventDefault(); goto(a.dataset.to); } });
+$('#menu').addEventListener('click', (e) => { // a choice closes the menu; a double of a button above presses that one
+  const b = e.target.closest('button'); if (!b || b.dataset.lang) return;
+  $('#menu').hidePopover(); if (b.dataset.for) $(`#${b.dataset.for}`).click();
+});
 $('#name').addEventListener('change', (e) => store.commit((p) => { p.name = e.target.value.trim(); }));
 const saveFile = async () => { document.activeElement?.blur(); // a field that is being typed in counts too
   download(`${(store.project.name || 'moestuin').replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}-${store.project.year}.json`, JSON.stringify(await withPhotos(store.project), null, 1)); toast(t('Saved as a file in your downloads.')); };
@@ -178,7 +193,8 @@ async function boot() {
 let saved = null;
 try { saved = localStorage.getItem(key('mp.lang')); } catch { /* private window */ }
 await useLanguage(chooseLanguage(new URLSearchParams(location.search).get('lang'), saved, [host?.lang, ...navigator.languages].filter(Boolean)));
-if (host) { $('#save').dataset.key = T('Download'); translateDom(); } // the gardens are saved by themselves: this button makes a copy
+drawIcons();
+if (host) { $('#save span').dataset.key = T('Download'); translateDom(); } // the gardens are saved by themselves: this button makes a copy
 window.__app = { store, ctx, missing, language };
 if (host) cloud = window.__app.cloud = await cloudMenu({ store, goto, newGarden: () => newGarden(ctx) });
 await boot();

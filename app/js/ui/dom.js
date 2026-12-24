@@ -46,10 +46,17 @@ export const button = (act, text, o = {}) => { const { cls = '', ...rest } = o; 
 export function scrollable(root) { for (const el of root.querySelectorAll('.scroll')) if (el.scrollWidth > el.clientWidth) el.tabIndex = 0; }
 
 let timer;
-export function toast(text) {
-  const el = $('#toast');
-  el.textContent = text; el.classList.add('on');
-  clearTimeout(timer); timer = setTimeout(() => el.classList.remove('on'), 3500);
+/** A short message at the bottom. action: [text, function], such as “Undo”; then it stays a little longer. */
+export function toast(text, action = null) {
+  const el = $('#toast'), [say, b] = el.children, off = () => { el.classList.remove('on'); b.hidden = true; };
+  say.textContent = text; el.classList.add('on');
+  b.hidden = !action; if (action) { b.textContent = action[0]; b.onclick = () => { off(); action[1](); }; }
+  clearTimeout(timer); timer = setTimeout(off, action ? 7000 : 3500);
+}
+/** “Removed”, with a button that brings it back as long as nothing else was changed. */
+export function removed(store, text = t('Removed.')) {
+  const step = store.undoStack.at(-1);
+  toast(text, [t('Undo'), () => { if (store.undoStack.at(-1) === step) store.undo(); }]);
 }
 
 let pending = null;

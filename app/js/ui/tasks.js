@@ -6,7 +6,7 @@ import { today, toIso, weekOf, yearOf, dayOf, monthOf } from '../core/dates.js';
 import { jobForm } from './own.js';
 import { calendar } from '../output/ics.js';
 import { t, L, num, weekday, dayText, monthName } from './i18n.js';
-import { esc, dot, download, button, toast, bedName, bedCodes } from './dom.js';
+import { esc, dot, download, button, toast, removed, bedName, bedCodes } from './dom.js';
 
 const ICON = { sow: '🌱', prick: '🪴', harden: '🌤️', plant: '🌿', direct: '🌾', thin: '✂️', feed: '💩', care: '🔧', protect: '🧣', chit: '🥔', harvest: '🧺', clear: '🍂', chore: '🧹', renew: '♻️', own: '📌' };
 export const taskTitle = (x) => (x.chore ? L(x.chore.title) : `${t(x.text)}: ${L(x.crop.name)}${x.p.variety ? ` (${x.p.variety})` : ''}`);
@@ -36,13 +36,14 @@ export default {
     const { a, project: p, ui } = ctx, now = today(), same = yearOf(now) === p.year, at = same || now > dayOf(p.year, 1) ? now : Math.max(now, dayOf(p.year - 1, 335));
     const g = grouped(a.tasks, at), w = ctx.weather, water = watering(p, a.climate, a.plan, now, w?.rain ?? null);
     const list = (title, items, cls = '', max = 1e9) => (items.length ? `<section class="${cls}"><h2>${esc(t(title))} <span class="muted">${items.length}</span></h2><ul class="tasks">${items.slice(0, max).map((x) => item(ctx, x)).join('')}</ul></section>` : '');
-    const months = new Map();
+    const months = new Map(), many = g.late.length > 5; // a long list of what was missed must not hide this week
     for (const x of g.later) { const k = `${yearOf(x.day)}-${monthOf(x.day)}`; months.set(k, [...(months.get(k) ?? []), x]); }
-    return `<div class="page"><header class="pagehead"><h1>${esc(t('To do'))} <span class="muted">${esc(t('week {n}', { n: weekOf(now) }))} · ${esc(dayText(now))}</span></h1>
+    return `<div class="page"><header class="pagehead split"><h1>${esc(t('To do'))} <span class="muted">${esc(t('week {n}', { n: weekOf(now) }))} · ${esc(dayText(now))}</span></h1>
       <div class="row">${button('ownJob', 'Own job', { cls: 'primary' })}${button('ics', 'To my calendar (.ics)')}${p.settings.weather ? button('refreshWeather', 'Refresh the weather') : button('weatherOn', 'Show frost and rain forecast')}</div></header>
       ${weatherHtml(ctx)}
       ${water.beds.length ? `<details class="card water"><summary><b>💧 ${esc(t('Water this week: about {n} litres', { n: num(water.total, 0) }))}</b> <span class="muted">${esc(w ? t('with {n} mm of rain in the last 7 days', { n: num(w.rain, 0) }) : t('with the usual rain; less when it rained more'))}</span></summary><table><tbody>${water.beds.sort((x, y) => y.litres - x.litres).map((b) => `<tr><td>${esc(bedName(p, b.bed.id))}${b.covered ? ` <span class="muted">${esc(t('under cover'))}</span>` : ''}</td><td class="num">${num(b.litres, 0)} l</td><td class="num muted">${num(b.mm, 0)} l/m²</td></tr>`).join('')}</tbody></table><p class="hint">${esc(t('Rather once or twice a week a lot than a little every day; in the morning and at the foot of the plants.'))}</p></details>` : ''}
-      ${g.late.length > 3 ? `<div class="row">${button('allLate', 'Tick off all late jobs')}</div>` : ''}${list('Late', g.late, 'late')}${g.now.length ? list('Now', g.now) : `<section><h2>${esc(t('Now'))}</h2><p class="muted">${esc(t('Nothing this week. Time for a cup of coffee in the garden.'))}</p></section>`}${list('The coming month', g.soon)}
+      ${many ? '' : list('Late', g.late, 'late')}${g.now.length ? list('Now', g.now) : `<section><h2>${esc(t('Now'))}</h2><p class="muted">${esc(t('Nothing this week. Time for a cup of coffee in the garden.'))}</p></section>`}
+      ${many ? `<details class="late fold"><summary><b>${esc(t('Late'))}</b> <span class="muted">${g.late.length}</span></summary><p class="hint">${esc(t('Did you do these, or are they no longer needed? Tick them off one by one, or all at once on the planned day.'))}</p><div class="row">${button('allLate', 'Tick off all late jobs')}</div><ul class="tasks">${g.late.map((x) => item(ctx, x)).join('')}</ul></details>` : ''}${list('The coming month', g.soon)}
       ${[...months].map(([, items]) => `<details><summary>${esc(monthName(monthOf(items[0].day), 'long'))} ${yearOf(items[0].day)} <span class="muted">${items.length}</span></summary><ul class="tasks">${items.map((x) => item(ctx, x)).join('')}</ul></details>`).join('')}
       ${g.done.length ? `<details${ui.showDone ? ' open' : ''}><summary>${esc(t('Done'))} <span class="muted">${g.done.length}</span></summary><ul class="tasks">${g.done.sort((x, y) => y.done - x.done).map((x) => item(ctx, x)).join('')}</ul></details>` : ''}</div>`;
   },
@@ -63,7 +64,7 @@ export default {
       toast(t('{n} jobs saved. Open the file to put them in your calendar.', { n: items.length }));
     },
     // on the planned day, so that the dates after it stay as they are
-    allLate: (el, ctx) => { const { late } = grouped(ctx.a.tasks, today()); ctx.store.commit((p) => { for (const x of late) p.done[x.key] = toIso(x.day); }); },
+    allLate: (el, ctx) => { const { late } = grouped(ctx.a.tasks, today()); ctx.store.commit((p) => { for (const x of late) p.done[x.key] = toIso(x.day); }); removed(ctx.store, t('{n} jobs ticked off.', { n: late.length })); },
     weatherOn: async (el, ctx) => { ctx.store.commit((p) => { p.settings.weather = true; }); await ctx.loadWeather(true); },
     refreshWeather: (el, ctx) => ctx.loadWeather(true),
   },

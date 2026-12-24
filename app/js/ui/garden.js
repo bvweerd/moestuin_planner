@@ -12,9 +12,10 @@ import { dayOf, toIso, fromIso, today } from '../core/dates.js';
 import { round, clamp } from '../core/geom.js';
 import { T } from '../core/text.js';
 import { t, L, num, dayText, areaText, kgText } from './i18n.js';
-import { esc, field, input, number, check, select, button, cropOptions, options, dot, toast, bedName, $ } from './dom.js';
+import { esc, field, input, number, check, select, button, cropOptions, options, dot, toast, removed, bedName, $ } from './dom.js';
+import { icon as uiIcon } from './icons.js';
 import { Canvas } from './canvas.js';
-import { cropDialog, setVariety } from './crops.js';
+import { cropDialog, setVariety, monthsHead } from './crops.js';
 
 const ICONS = {
   select: '<path d="M5 3l14 8-6 2-3 6z"/>', bed: '<rect x="3" y="7" width="18" height="10" rx="1"/><path d="M7 10v4M12 10v4M17 10v4"/>', field: '<path d="M3 4h18v16H3zM3 9h18M3 14h18"/>',
@@ -66,50 +67,63 @@ function choose(ctx, root, k) {
   if (ctx.ui.threeD && k !== 'select') { ctx.ui.threeD = false; if (ctx.ui.before3d) ctx.ui.wholeYear = true; ctx.render(); return; }
   tools(root, k); draw(ctx);
 }
-const TABS = [['sel', 'Selected'], ['wish', 'Wish list'], ['checks', 'Checks']];
+const drawHint = (k) => (k === 'select' ? '' : `<span>${icon(k)} <b>${esc(t(OBJECTS[k].label))}</b> ${esc(t('drag on the plan to draw'))}</span>${button('stopDrawing', 'Stop')}`);
+const TABS = [['sel', 'Garden'], ['wish', 'Wish list'], ['checks', 'Checks']];
+/** The first tab says what is selected; on a phone that is all there is to see of the panel until it is opened. */
+function selName(ctx) { const o = sel(ctx); return !o ? t('Garden') : o.crop ? L(CROP.get(o.crop).name) : o.code ? bedName(ctx.project, o.id) : o.name || t(OBJECTS[o.type].label); }
 
 export default {
   id: 'garden', title: 'Garden',
   render(ctx) {
     const { ui, project: p, a } = ctx, bad = a.checks.filter((c) => c.level !== 'info').length;
-    return `<div class="gardenview">
-      <div class="tools" role="toolbar" aria-label="${esc(t('Tools'))}">${['select', ...Object.keys(OBJECTS)].map((k) => `<button type="button" class="tool${ui.tool === k ? ' on' : ''}" data-act="tool" data-tool="${k}" aria-pressed="${ui.tool === k}">${icon(k)}<span>${esc(t(k === 'select' ? 'Select' : OBJECTS[k].label))}</span></button>`).join('')}</div>
+    return `<div class="gardenview${ui.sheet ? ' sheet' : ''}">
+      <div class="tools${ui.toolsOpen ? ' open' : ''}" role="toolbar" aria-label="${esc(t('Tools'))}">${['select', ...Object.keys(OBJECTS)].map((k) => `<button type="button" class="tool${ui.tool === k ? ' on' : ''}" data-act="tool" data-tool="${k}" aria-pressed="${ui.tool === k}">${icon(k)}<span>${esc(t(k === 'select' ? 'Select' : OBJECTS[k].label))}</span></button>`).join('')}</div>
       <section class="stage">
         ${ui.threeD ? `<div id="stage3d"><p class="empty">${esc(t('The 3D view is loading…'))}</p><svg id="compass" viewBox="-14 -14 28 28" role="img" aria-label="${esc(t('North'))}"><g><path d="M0 -10L5 7L0 3.5L-5 7Z"/></g></svg></div>` : ''}
         <svg id="canvas"${ui.threeD ? ' hidden' : ''} tabindex="0" role="application" aria-label="${esc(t('Garden plan'))}" xmlns="http://www.w3.org/2000/svg"></svg>
         ${p.objects.length || ui.threeD ? '' : `<p class="empty">${esc(t('Choose “Bed” and drag on the plan to draw your first bed.'))}</p>`}
         <div class="zoom">${button('zoomIn', '+', { cls: 'icon', 'aria-label': t('Zoom in') })}${button('zoomOut', '−', { cls: 'icon', 'aria-label': t('Zoom out') })}${button('zoomFit', '⤢', { cls: 'icon', 'aria-label': t('Fit to window') })}</div>
         <div class="layers">${button('threeD', ui.threeD ? T('Back to the plan') : T('View in 3D'), { cls: 'three' })}${ui.threeD ? `<label>${check('numbers', ui.numbers !== false)} ${esc(t('Numbers'))}</label>` : `<label>${check('sun', ui.sun)} ${esc(t('Sun hours'))}</label><label>${check('grid', ui.grid)} ${esc(t('Grid'))}</label>`}</div>
+        <div class="drawhint" role="status">${drawHint(ui.tool)}</div>
+        <button type="button" class="btn primary drawbtn" data-act="toolsOpen" aria-expanded="${Boolean(ui.toolsOpen)}">${uiIcon('draw')} ${esc(t('Draw'))}</button>
         <div class="time${ui.threeD ? ' in3d' : ''}">${ui.threeD ? button('playYear', playing ? '❚❚' : '▶', { cls: 'icon', 'aria-pressed': String(playing), 'aria-label': t('Play the year') }) : `<label><input type="checkbox" data-set="wholeYear"${ui.wholeYear ? ' checked' : ''}> ${esc(t('Whole year'))}</label>`}
-          <input type="range" min="1" max="365" step="1" value="${ui.doy}" data-live="doy" aria-label="${esc(t('Day of the year'))}"${ui.wholeYear ? ' disabled' : ''}><output id="doyText">${esc(ui.wholeYear ? String(p.year) : dayText(dayOf(p.year, ui.doy)))}</output>${ui.threeD ? `<span class="hour"><span aria-hidden="true">☀</span><input type="range" min="4" max="22" step="0.5" value="${ui.hour ?? 13}" data-live="hour" aria-label="${esc(t('Time of day (sun time)'))}"><output id="hourText">${clock(ui.hour ?? 13)}</output></span>` : ''}</div>
+          <span class="doy${ui.wholeYear ? ' all' : ''}"><input type="range" min="1" max="365" step="1" value="${ui.doy}" data-live="doy" aria-label="${esc(t('Day of the year'))}">${monthsHead()}</span><output id="doyText">${esc(ui.wholeYear ? String(p.year) : dayText(dayOf(p.year, ui.doy)))}</output>${ui.threeD ? `<span class="hour"><span aria-hidden="true">☀</span><input type="range" min="4" max="22" step="0.5" value="${ui.hour ?? 13}" data-live="hour" aria-label="${esc(t('Time of day (sun time)'))}"><output id="hourText">${clock(ui.hour ?? 13)}</output></span>` : ''}</div>
       </section>
       <aside class="side" aria-label="${esc(t('Details'))}">
-        <div class="tabs" role="tablist">${TABS.map(([k, text]) => `<button type="button" role="tab" id="tab-${k}" aria-selected="${ui.tab === k}" aria-controls="sideBody" data-act="tab" data-tab="${k}">${esc(t(text))}${k === 'checks' && bad ? ` <b class="badge">${bad}</b>` : ''}</button>`).join('')}</div>
+        <div class="tabbar"><div class="tabs" role="tablist">${TABS.map(([k, text]) => `<button type="button" role="tab" id="tab-${k}" aria-selected="${ui.tab === k}" aria-controls="sideBody" data-act="tab" data-tab="${k}"><span class="tabtext">${esc(k === 'sel' ? selName(ctx) : t(text))}</span>${k === 'checks' && bad ? ` <b class="badge">${bad}</b>` : ''}</button>`).join('')}</div><button type="button" class="grip" data-act="sheet" aria-expanded="${Boolean(ui.sheet)}" aria-label="${esc(t('Details'))}">${uiIcon('down')}</button></div>
         <div class="sidebody" id="sideBody" role="tabpanel" aria-labelledby="tab-${ui.tab}">${side(ctx)}</div>
       </aside></div>`;
   },
   after(root, ctx) {
     const view = canvas?.store === ctx.store && canvas.pid === ctx.project.id && canvas.fitted ? canvas.view : null;
+    const home = canvas?.home, last = canvas?.last;
     canvas?.destroy();
     canvas = new Canvas($('#canvas', root), ctx.store, Object.assign(ctx.ui, { setTool: (k) => { choose(ctx, root, k); } }));
     canvas.pid = ctx.project.id; window.__canvas = canvas;
-    if (view) { canvas.view = view; canvas.fitted = true; canvas.draw(); }
+    if (view) { Object.assign(canvas, { view, home, last, fitted: true }); canvas.draw(); }
     if (ctx.ui.threeD) open3d(root, ctx); else playing = false;
   },
   /** A change of selection only needs the panel and the drawing. */
   select(root, ctx) { ctx.ui.tab = ctx.store.selected || ctx.ui.tab === 'sel' ? 'sel' : ctx.ui.tab; this.panel(root, ctx); draw(ctx); },
   panel(root, ctx) {
-    $('#sideBody', root).innerHTML = side(ctx);
+    const what = `${ctx.ui.tab} ${ctx.store.selected}`, body = $('#sideBody', root);
+    body.innerHTML = side(ctx); if (what !== ctx.ui.shown) body.scrollTop = 0; ctx.ui.shown = what;
     for (const b of root.querySelectorAll('[role=tab]')) b.setAttribute('aria-selected', b.dataset.tab === ctx.ui.tab);
+    $('#tab-sel .tabtext', root).textContent = selName(ctx);
     $('#sideBody', root).setAttribute('aria-labelledby', `tab-${ctx.ui.tab}`);
   },
   live: {
     hour(el, ctx) { ctx.ui.hour = +el.value; $('#hourText').textContent = clock(ctx.ui.hour); draw(ctx); },
-    doy(el, ctx) { ctx.ui.doy = +el.value; $('#doyText').textContent = dayText(dayOf(ctx.project.year, ctx.ui.doy)); draw(ctx); },
+    doy(el, ctx) { ctx.ui.doy = +el.value; if (ctx.ui.wholeYear) { ctx.ui.wholeYear = false; $('[data-set=wholeYear]').checked = false; el.parentElement.classList.remove('all'); } $('#doyText').textContent = dayText(dayOf(ctx.project.year, ctx.ui.doy)); draw(ctx); },
   },
   click: {
-    tool: (el, ctx) => ctx.ui.setTool(el.dataset.tool),
-    tab: (el, ctx) => { ctx.ui.tab = el.dataset.tab; ctx.view.panel(ctx.root, ctx); },
+    tool: (el, ctx) => { ctx.ui.toolsOpen = false; $('.tools').classList.remove('open'); $('.drawbtn').setAttribute('aria-expanded', false); ctx.ui.setTool(el.dataset.tool); },
+    toolsOpen: (el, ctx) => { ctx.ui.toolsOpen = !ctx.ui.toolsOpen; $('.tools').classList.toggle('open', ctx.ui.toolsOpen); el.setAttribute('aria-expanded', ctx.ui.toolsOpen); if (ctx.ui.toolsOpen) $('.tool').focus(); },
+    drawBed: (el, ctx) => { sheet(ctx, false); ctx.ui.setTool('bed'); },
+    stopDrawing: (el, ctx) => ctx.ui.setTool('select'),
+    tab: (el, ctx) => { sheet(ctx, !ctx.ui.sheet || ctx.ui.tab !== el.dataset.tab); ctx.ui.tab = el.dataset.tab; ctx.view.panel(ctx.root, ctx); },
+    toTab: (el, ctx) => { ctx.ui.tab = el.dataset.to; sheet(ctx, true); ctx.view.panel(ctx.root, ctx); },
+    sheet: (el, ctx) => sheet(ctx, !ctx.ui.sheet),
     zoomIn: (el, ctx) => (ctx.ui.threeD ? view3d?.zoom(1.3) : canvas.zoom(1.3)), zoomOut: (el, ctx) => (ctx.ui.threeD ? view3d?.zoom(1 / 1.3) : canvas.zoom(1 / 1.3)), zoomFit: (el, ctx) => (ctx.ui.threeD ? view3d?.fit() : canvas.fit()),
     threeD: (el, ctx) => {
       const { ui } = ctx;
@@ -128,7 +142,7 @@ export default {
       if (!id || !(m2 > 0)) return;
       ctx.store.commit((p) => { const w = p.wishes.find((x) => x.crop === id); if (w) w.area = round(w.area + m2, 1); else p.wishes.push({ crop: id, area: m2 }); });
     },
-    removeWish: (el, ctx) => ctx.store.commit((p) => { p.wishes = p.wishes.filter((w) => w.crop !== el.dataset.crop); }),
+    removeWish: (el, ctx) => { ctx.store.commit((p) => { p.wishes = p.wishes.filter((w) => w.crop !== el.dataset.crop); }); removed(ctx.store); },
     suggest: (el, ctx) => {
       if (!beds(ctx.project).length) { toast(t('Draw a bed first.')); return; }
       if (!ctx.project.wishes.length) { toast(t('Put crops on the wish list first.')); return; }
@@ -136,14 +150,14 @@ export default {
       ctx.ui.missing = r.missing; ctx.ui.wholeYear = true; ctx.ui.tab = 'wish'; ctx.render();
       toast(r.missing.length ? t('Beds filled; not everything fitted, see the wish list.') : t('Beds filled. Move or change anything: your own changes stay.'));
     },
-    clearPlan: (el, ctx) => ctx.store.commit((p) => { p.plantings = p.plantings.filter((x) => !replaceable(p, x)); }),
+    clearPlan: (el, ctx) => { ctx.store.commit((p) => { p.plantings = p.plantings.filter((x) => !replaceable(p, x)); }); removed(ctx.store); },
     numberBeds: (el, ctx) => {
       const letter = $('#codeLetter').value.trim();
       if (!/^\p{L}{0,3}$/u.test(letter)) { toast(t('Use one to three letters, or nothing.')); return; }
       ctx.store.commit((p) => numberBeds(p, letter));
     },
     picture: () => $('#filePicture').click(),
-    removePicture: (el, ctx) => ctx.store.commit((p) => { p.background = null; }),
+    removePicture: (el, ctx) => { ctx.store.commit((p) => { p.background = null; }); removed(ctx.store); },
   },
   change: {
     sun: (el, ctx) => { ctx.ui.sun = el.checked; draw(ctx); },
@@ -171,7 +185,9 @@ export default {
 };
 
 const sel = (ctx) => ctx.store.selected && ctx.store.find(ctx.store.selected);
-function tools(root, k) { for (const b of root.querySelectorAll('.tool')) { b.classList.toggle('on', b.dataset.tool === k); b.setAttribute('aria-pressed', b.dataset.tool === k); } }
+/** On a phone the panel is a sheet that comes up from below; on a wide screen this changes nothing. */
+function sheet(ctx, open) { ctx.ui.sheet = open; $('.gardenview').classList.toggle('sheet', open); $('.grip').setAttribute('aria-expanded', open); }
+function tools(root, k) { $('.drawhint', root).innerHTML = drawHint(k); for (const b of root.querySelectorAll('.tool')) { b.classList.toggle('on', b.dataset.tool === k); b.setAttribute('aria-pressed', b.dataset.tool === k); } }
 const plot = (ctx, k, el) => { const v = Number(el.value); if (v >= 1 && v <= 2000) { ctx.store.commit((p) => { p.garden[k] = v; }); canvas.fit(); } };
 
 function removeSelected(ctx) {
@@ -183,7 +199,7 @@ function removeSelected(ctx) {
     if (o.type) { p.objects = p.objects.filter((x) => x.id !== o.id); p.plantings = p.plantings.filter((x) => x.bed !== o.id); } else p.plantings = p.plantings.filter((x) => x.id !== o.id);
   });
   if (parent) ctx.store.select(parent);
-  toast(t('Removed. Undo with Ctrl+Z or ↶.'));
+  removed(ctx.store);
 }
 function duplicate(ctx) {
   const o = sel(ctx);
@@ -254,20 +270,22 @@ const letterOf = (list) => { const s = new Set(list.map((b) => b.code.replace(/\
 function plotPanel(ctx) {
   const { project: p, a } = ctx, c = a.climate, list = beds(p), m2 = list.reduce((s, b) => s + area(b), 0), y = p.year;
   const kg = a.harvest.reduce((s, r) => s + r.expected, 0), bg = p.background;
+  const next = !list.length ? [T('Draw a bed to begin, or choose another tool.'), T('Draw a bed'), 'drawBed'] : !p.wishes.length && !p.plantings.length ? [T('Now say what you want to grow.'), T('To the wish list'), 'toTab'] : !a.plan.length ? [T('The beds are still empty. The app finds the best place and time for your wishes.'), 'Fill the beds', 'suggest'] : null;
   return `<h2>${esc(t('This garden'))}</h2>
+    ${next ? `<div class="next"><p>${esc(t(next[0]))}</p>${button(next[2], next[1], { cls: 'primary', 'data-to': 'wish' })}</div>` : ''}
+    <dl class="facts"><div><dt>${esc(t('Bed area'))}</dt><dd>${esc(areaText(m2))}</dd></div><div><dt>${esc(t('Expected harvest'))}</dt><dd>${esc(kgText(kg))}</dd></div>
+      <div><dt>${esc(t('Last spring frost'))}</dt><dd>${esc(dayText(dayOf(y, c.last[0][c.careful ? 1 : 0])))}</dd></div><div><dt>${esc(t('First autumn frost'))}</dt><dd>${esc(dayText(dayOf(y, c.first[0][0])))}</dd></div></dl>
     <p class="muted">${esc(c.station.name)} · ${esc(t('growing zone {zone}', { zone: c.zone }))} <button type="button" class="link" data-act="settings">${esc(t('Change'))}</button></p>
-    <dl class="facts"><div><dt>${esc(t('Last spring frost'))}</dt><dd>${esc(dayText(dayOf(y, c.last[0][c.careful ? 1 : 0])))}</dd></div><div><dt>${esc(t('First autumn frost'))}</dt><dd>${esc(dayText(dayOf(y, c.first[0][0])))}</dd></div>
-      <div><dt>${esc(t('Bed area'))}</dt><dd>${esc(areaText(m2))}</dd></div><div><dt>${esc(t('Expected harvest'))}</dt><dd>${esc(kgText(kg))}</dd></div></dl>
-    <h3>${esc(t('Plot'))}</h3>
-    ${field('Width (m)', number('gardenW', p.garden.w, { min: 1, max: 2000 }))}${field('Length (m)', number('gardenH', p.garden.h, { min: 1, max: 2000 }))}
-    ${field('North points to (°)', number('north', p.garden.north, { min: -360, max: 360, step: 5 }))}
-    <p class="hint">${esc(t('0° is up. The sun hours follow from this and from the height of buildings, trees and hedges.'))}</p>
-    <h3>${esc(t('Picture underneath'))}</h3>
-    ${bg ? `${field('Width of the picture (m)', number('bgW', bg.w, { min: 0.5 }))}${field('From the left (m)', number('bgX', bg.x))}${field('From the top (m)', number('bgY', bg.y))}${field('Visibility (%)', number('bgO', Math.round((bg.opacity ?? 0.5) * 100), { min: 5, max: 100, step: 5 }))}<div class="row">${button('removePicture', 'Remove picture')}</div>`
-    : `<p class="hint">${esc(t('Use a map, sketch or aerial photo as a base and draw over it. The picture is kept with the garden; a share link does not hold it.'))}</p><div class="row">${button('picture', 'Choose picture…')}</div>`}
     <h3>${esc(t('Beds'))} <span class="muted">${list.length}</span></h3>
-    ${list.length > 1 ? `<div class="row"><label for="codeLetter">${esc(t('Letter'))}</label> <input id="codeLetter" class="letter" maxlength="3" value="${esc(letterOf(list))}">${button('numberBeds', 'Number again')}</div><p class="hint">${esc(t('From top left to bottom right. Without a letter: B for beds, F for fields, C for cold frames.'))}</p>` : ''}
-    ${[...list].sort((x, y) => x.code.localeCompare(y.code, undefined, { numeric: true })).map((b) => { const in_ = a.plan.filter((x) => x.p.bed === b.id); return `<button type="button" class="listrow" data-act="pick" data-id="${esc(b.id)}"><b>${esc(bedName(p, b.id))}</b> <span class="muted">${esc(areaText(area(b)))}</span><small>${in_.length ? in_.map((x) => esc(L(x.s.crop.name))).filter((v, i, l) => l.indexOf(v) === i).slice(0, 6).join(', ') : esc(t('empty'))}</small></button>`; }).join('') || `<p class="muted">${esc(t('No beds yet.'))}</p>`}`;
+    ${[...list].sort((x, y) => x.code.localeCompare(y.code, undefined, { numeric: true })).map((b) => { const in_ = a.plan.filter((x) => x.p.bed === b.id), crops = [...new Map(in_.map((x) => [x.s.crop.id, x.s.crop])).values()]; return `<button type="button" class="listrow bedrow" data-act="pick" data-id="${esc(b.id)}"><b class="tag">${esc(b.code)}</b><span>${b.name ? `<b>${esc(b.name)}</b> ` : ''}${crops.length ? crops.slice(0, 6).map((x) => `<span class="crop">${dot(x)}${esc(L(x.name))}</span>`).join(' ') + (crops.length > 6 ? ` +${crops.length - 6}` : '') : `<span class="muted">${esc(t('empty'))}</span>`}</span><span class="muted">${esc(areaText(area(b)))}</span></button>`; }).join('') || `<p class="muted">${esc(t('No beds yet.'))}</p>`}
+    <details class="fold"><summary>${esc(t('Size of the plot and north'))}</summary>
+      ${field('Width (m)', number('gardenW', p.garden.w, { min: 1, max: 2000 }))}${field('Length (m)', number('gardenH', p.garden.h, { min: 1, max: 2000 }))}
+      ${field('North points to (°)', number('north', p.garden.north, { min: -360, max: 360, step: 5 }))}
+      <p class="hint">${esc(t('0° is up. The sun hours follow from this and from the height of buildings, trees and hedges.'))}</p></details>
+    <details class="fold"${bg ? ' open' : ''}><summary>${esc(t('Picture underneath'))}</summary>
+      ${bg ? `${field('Width of the picture (m)', number('bgW', bg.w, { min: 0.5 }))}${field('From the left (m)', number('bgX', bg.x))}${field('From the top (m)', number('bgY', bg.y))}${field('Visibility (%)', number('bgO', Math.round((bg.opacity ?? 0.5) * 100), { min: 5, max: 100, step: 5 }))}<div class="row">${button('removePicture', 'Remove picture')}</div>`
+    : `<p class="hint">${esc(t('Use a map, sketch or aerial photo as a base and draw over it. The picture is kept with the garden; a share link does not hold it.'))}</p><div class="row">${button('picture', 'Choose picture…')}</div>`}</details>
+    ${list.length > 1 ? `<details class="fold"><summary>${esc(t('Number the beds'))}</summary><div class="row"><label for="codeLetter">${esc(t('Letter'))}</label> <input id="codeLetter" class="letter" maxlength="3" value="${esc(letterOf(list))}">${button('numberBeds', 'Number again')}</div><p class="hint">${esc(t('From top left to bottom right. Without a letter: B for beds, F for fields, C for cold frames.'))}</p></details>` : ''}`;
 }
 function objectPanel(ctx, o) {
   const def = OBJECTS[o.type], { a, project: p } = ctx, env = def.plant ? envOf(p, o) : null;
@@ -282,11 +300,11 @@ function objectPanel(ctx, o) {
     ${def.plant ? field('Number', input('o.code', o.code, { maxlength: 6 })) : ''}
     ${field('Name', input('o.name', o.name, { maxlength: 80 }))}
     <div class="pair">${field('Width (m)', number('o.w', o.w, { min: 0.05, max: 2000 }))}${field('Length (m)', number('o.h', o.h, { min: 0.05, max: 2000 }))}</div>
-    <div class="pair">${field('From the left (m)', number('o.left', round(o.x - o.w / 2)))}${field('From the top (m)', number('o.top', round(o.y - o.h / 2)))}</div>
+    ${def.plant ? `<details class="fold"><summary>${esc(t('Position, soil and more'))}</summary>` : ''}<div class="pair">${field('From the left (m)', number('o.left', round(o.x - o.w / 2)))}${field('From the top (m)', number('o.top', round(o.y - o.h / 2)))}</div>
     ${field('Turn (°)', number('o.rot', o.rot || 0, { step: 5 }))}
     ${def.height ? field('Height (m)', number('o.height', o.height ?? def.height, { min: 0, max: 60 })) : ''}
     ${def.container ? field('Kept frost-free (heated)', check('o.heated', o.heated)) : ''}
-    ${def.plant ? `${o.type === 'bed' ? field('Raised bed', check('o.raised', o.raised)) : ''}${field('Soil', select('o.soil', [['', '–'], ...Object.entries(SOILS).map(([k, v]) => [k, t(v)])], o.soil))}${field('Soil pH', number('o.ph', o.ph, { min: 3, max: 10, step: 0.1 }))}` : ''}
+    ${def.plant ? `${o.type === 'bed' ? field('Raised bed', check('o.raised', o.raised)) : ''}${field('Soil', select('o.soil', [['', '–'], ...Object.entries(SOILS).map(([k, v]) => [k, t(v)])], o.soil))}${field('Soil pH', number('o.ph', o.ph, { min: 3, max: 10, step: 0.1 }))}</details>` : ''}
     ${field('Note', `<textarea data-set="o.note" rows="2" maxlength="2000">${esc(o.note)}</textarea>`)}
     <div class="row">${button('duplicate', 'Duplicate')}${button('remove', 'Delete', { cls: 'danger' })}</div>`;
 }

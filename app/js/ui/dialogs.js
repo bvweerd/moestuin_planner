@@ -32,13 +32,15 @@ function wireNear(f) {
     () => toast(t('Your position is not available. Choose the nearest place in the list.')), { maximumAge: 6e5, timeout: 1e4 }));
 }
 
+/** The starting garden as a small drawing. */
+const miniature = ({ garden: g, objects }) => `<svg class="mini" viewBox="${-g.w * 0.01} ${-g.h * 0.01} ${g.w * 1.02} ${g.h * 1.02}" aria-hidden="true"><rect class="plot" width="${g.w}" height="${g.h}"/>${objects.map(([type, x, y, w, h]) => `<rect class="ob ${type}" x="${x}" y="${y}" width="${w}" height="${h}"/>`).join('')}</svg>`;
 export async function newGarden(ctx, first = false) {
   const guess = ctx.project?.location.station ?? (language() === 'sv' ? 'se-stockholm' : 'nl-de-bilt'), old = ctx.project?.settings;
   const r = await dialog(`<h2>${esc(t(first ? 'Welcome to your kitchen garden' : 'New garden'))}</h2>
     <p class="muted">${esc(t('The plan, the crops and all dates follow from the place. You can change everything later.'))}</p>
     <div class="formgrid"><label class="full">${esc(t('Where is the garden?'))} <span class="with">${stationSelect(guess)}${near}</span><small>${esc(t('Choose the nearest place with a similar height. The dates are the average last and first frost.'))}</small></label>
       <label>${esc(t('Name'))} <input name="name" maxlength="120" placeholder="${esc(t('My kitchen garden'))}"></label><label>${esc(t('Adults'))} <input type="number" name="adults" min="0" max="50" value="${old?.adults ?? 2}"></label><label>${esc(t('Children'))} <input type="number" name="children" min="0" max="50" value="${old?.children ?? 0}"></label></div>
-    <fieldset class="cards"><legend>${esc(t('Start with'))}</legend>${Object.entries(TEMPLATES).map(([k, x], i) => `<label class="card"><input type="radio" name="template" value="${k}"${i === 0 ? ' checked' : ''}><b>${esc(t(x.label))}</b><span class="muted">${esc(t(x.text))}</span></label>`).join('')}</fieldset>
+    <fieldset class="cards"><legend>${esc(t('Start with'))}</legend>${Object.entries(TEMPLATES).map(([k, x], i) => `<label class="card"><input type="radio" name="template" value="${k}"${i === 0 ? ' checked' : ''}><b>${esc(t(x.label))}</b><span class="muted">${esc(t(x.text))}</span>${miniature(x)}</label>`).join('')}</fieldset>
     <div class="buttons">${first ? '' : `<button class="btn" value="" formnovalidate>${esc(t('Cancel'))}</button>`}<button class="btn primary" value="ok">${esc(t('Start'))}</button></div>`, { cls: 'wide', onReady: wireNear });
   if (!r) return false;
   const { station, name, adults, children, template } = r.data;

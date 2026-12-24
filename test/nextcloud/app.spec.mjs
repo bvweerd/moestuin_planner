@@ -43,7 +43,7 @@ test('a new garden becomes a file, follows changes and its name, and opens on an
 
   const b = await device(); // no welcome dialog: the garden is there
   await expect(b.app.locator('#name')).toHaveValue('My garden'); await b.state('saved');
-  await b.app.locator('#lang [data-lang=nl]').click(); await expect(b.app.locator('#cloud')).toContainText('Opgeslagen'); await expect(b.app.locator('#nav')).toContainText('Gewassen'); await expect(b.app.locator('#save')).toHaveText('Downloaden');
+  await b.app.locator('#menuBtn').click(); await b.app.locator('#lang [data-lang=nl]').click(); await expect(b.app.locator('#cloud')).toContainText('Opgeslagen'); await expect(b.app.locator('#nav')).toContainText('Gewassen'); await expect(b.app.locator('#save')).toHaveText('Downloaden');
   await b.change("p.wishes.push({ crop: 'kale', area: 3 })"); await b.state('saved');
   await a.look(); // nothing changed at a: the newer version comes in
   await expect.poll(() => a.frame().evaluate(() => window.__app.store.project.wishes.some((w) => w.crop === 'kale' && w.area === 3))).toBe(true);

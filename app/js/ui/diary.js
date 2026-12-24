@@ -5,7 +5,7 @@ import { toIso, today, fromIso } from '../core/dates.js';
 import { t, L, num, dayLong, kgText } from './i18n.js';
 import { host } from './host.js';
 import { addPhoto, showPhotos, getPhoto } from './photos.js';
-import { esc, options, button, cropOptions, dot, dialog, toast, bedName, bedLinks, $ } from './dom.js';
+import { esc, options, button, cropOptions, dot, dialog, toast, removed, bedName, bedLinks, $ } from './dom.js';
 
 export const LOG = { harvest: ['🧺', 'Harvest'], note: ['📝', 'Note'], work: ['🔧', 'Work done'], water: ['💧', 'Watered'], feed: ['💩', 'Fed'], pest: ['🐛', 'Pest or disease'], weather: ['🌦️', 'Weather'], eggs: ['🥚', 'Eggs'] };
 
@@ -17,13 +17,13 @@ export default {
     const rows = a.harvest.filter((r) => r.expected > 0 || r.weighed > 0), max = Math.max(1, ...rows.map((r) => Math.max(r.expected, r.weighed))), weighed = rows.some((r) => r.weighed > 0);
     const eggs = p.journal.filter((j) => j.type === 'eggs' && j.date.startsWith(String(p.year))).reduce((s, j) => s + (j.n ?? 0), 0);
     return `<div class="page"><header class="pagehead"><h1>${esc(t('Diary'))}</h1></header>
-      <form class="card logform" data-form="log"><div class="seg" role="group" aria-label="${esc(t('Kind'))}">${Object.entries(LOG).map(([k, [i, text]]) => `<button type="button" class="${k === type ? 'on' : ''}" aria-pressed="${k === type}" data-act="logType" data-type="${k}"><span aria-hidden="true">${i}</span> ${esc(t(text))}</button>`).join('')}</div>
+      <form class="card logform" data-form="log"><div class="choice" role="group" aria-label="${esc(t('Kind'))}">${Object.entries(LOG).map(([k, [i, text]]) => `<button type="button" class="${k === type ? 'on' : ''}" aria-pressed="${k === type}" data-act="logType" data-type="${k}"><span aria-hidden="true">${i}</span> ${esc(t(text))}</button>`).join('')}</div>
         <div class="formrow"><label>${esc(t('Date'))} <input type="date" name="date" value="${toIso(today())}" required></label>
         <label>${esc(t('Crop'))} <select name="crop"${type === 'harvest' ? ' required' : ''}><option value="">–</option><optgroup label="${esc(t('In your plan'))}">${options([...planned].map((c) => [c, L(CROP.get(c).name)]).sort((x, y) => x[1].localeCompare(y[1])), ui.logCrop)}</optgroup>${cropOptions('', (c) => !planned.has(c.id))}</select></label>
         ${type === 'harvest' ? `<label>kg <input type="number" name="kg" min="0" step="0.05" inputmode="decimal" required></label>` : ''}
         <label>${esc(t('Bed'))} <select name="bed"><option value="">–</option>${options(beds(p).sort((x, y) => x.code.localeCompare(y.code, undefined, { numeric: true })).map((o) => [o.id, bedName(p, o.id)]), ui.logBed)}</select></label>
         ${type === 'eggs' ? `<label>${esc(t('Number of eggs'))} <input type="number" name="n" min="1" step="1" inputmode="numeric" required></label>` : ''}
-        <label class="grow">${esc(t('Note'))} <input name="text" maxlength="4000"${type === 'note' ? ' required' : ''}></label><label>${esc(t('Photos'))} <input type="file" name="photos" accept="image/*" multiple></label><button class="btn primary">${esc(t('Save'))}</button></div></form>
+        <label class="grow">${esc(t('Note'))} <input name="text" maxlength="4000"${type === 'note' ? ' required' : ''}></label><label class="btn file"><input type="file" name="photos" accept="image/*" multiple data-set="photos"><span aria-hidden="true">📷</span> <span>${esc(t('Add photos'))}</span></label><button class="btn primary">${esc(t('Save'))}</button></div></form>
       ${eggs || a.animals.eggs ? `<p class="card">🥚 ${esc(t('Eggs in {year}: {n} written down, about {m} expected in a full year.', { year: p.year, n: num(eggs, 0), m: num(a.animals.eggs, 0) }))}</p>` : ''}
       ${weighed ? `<section class="card"><h2>${esc(t('Weighed against expected, {year}', { year: p.year }))}</h2><p class="legend"><span><i class="k harvest"></i>${esc(t('Weighed'))}</span><span><i class="k expect"></i>${esc(t('Expected'))}</span></p>
         <div class="bars">${rows.filter((r) => r.weighed > 0).sort((x, y) => y.weighed - x.weighed).map((r) => `<div class="barrow"><span>${esc(L(r.crop.name))}</span><span class="track" title="${esc(`${t('Weighed')} ${kgText(r.weighed)} · ${t('Expected')} ${kgText(r.expected)}`)}"><i class="expect" style="width:${(r.expected / max) * 100}%"></i><i class="harvest" style="width:${(r.weighed / max) * 100}%"></i></span><span class="num">${num(r.weighed)} / ${esc(kgText(r.expected))}</span></div>`).join('')}</div></section>` : ''}
@@ -39,10 +39,10 @@ export default {
     logType: (el, ctx) => { ctx.ui.logType = el.dataset.type; ctx.render(); },
     photo: async (el) => { const src = await getPhoto(el.dataset.id).catch(() => null); if (src) dialog(`<img class="photo" src="${esc(src)}" alt="${esc(t('Photo from the diary'))}"><div class="buttons"><button class="btn" value="">${esc(t('Close'))}</button></div>`, { cls: 'wide' }); },
     logAll: (el, ctx) => { ctx.ui.logAll = true; ctx.render(); },
-    removeLog: (el, ctx) => ctx.store.commit((p) => { p.journal = p.journal.filter((j) => j.id !== el.dataset.id); }),
+    removeLog: (el, ctx) => { ctx.store.commit((p) => { p.journal = p.journal.filter((j) => j.id !== el.dataset.id); }); removed(ctx.store); },
   },
   after(root) { showPhotos(root, t('This photo is on another device.')); },
-  change: { learn: (el, ctx) => ctx.store.commit((p) => { p.settings.learn = el.checked; }), logFilter: (el, ctx) => { ctx.ui.logFilter = el.value; ctx.render(); } },
+  change: { photos: (el) => { el.parentElement.lastElementChild.textContent = el.files.length ? t('{n} photos chosen', { n: el.files.length }) : t('Add photos'); }, learn: (el, ctx) => ctx.store.commit((p) => { p.settings.learn = el.checked; }), logFilter: (el, ctx) => { ctx.ui.logFilter = el.value; ctx.render(); } },
   submit: {
     log: async (data, ctx) => {
       const type = ctx.ui.logType ?? 'harvest', j = { id: newId('j'), date: data.date, type };

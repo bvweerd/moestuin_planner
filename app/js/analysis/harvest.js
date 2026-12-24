@@ -4,7 +4,7 @@ import { METHODS } from '../data/preserve.js';
 import { GROUPS, OIL_KCAL } from '../data/needs.js';
 import { eaters, groupOf, needOf, LOSS } from '../plan/needs.js';
 import { expectedKg } from '../plan/schedule.js';
-import { fromIso, dayOf, toIso, yearOf } from '../core/dates.js';
+import { fromIso, toIso, yearOf } from '../core/dates.js';
 
 // kg one adult eats fresh per week of one crop while it is in season (a rule of thumb)
 const FRESH = { 'fruit-veg': 0.45, legume: 0.3, cabbage: 0.35, onion: 0.15, root: 0.3, leaf: 0.25, herb: 0.02, flower: 0, berry: 0.4, tree: 0.6, grain: 0, oil: 0, green: 0 };
@@ -77,7 +77,7 @@ export function pantryState(project, day) {
 /** Which preserved or fresh food is there in each month of the winter after this season: [{ month, fresh, stored }]. */
 export function winterMenu(rows, year) {
   return Array.from({ length: 12 }, (_, i) => {
-    const a = dayOf(year, 1) + Math.round((i + 6) * 30.4), b = a + 29;
+    const first = (m) => Date.UTC(year, m, 1) / 864e5, a = first(i + 6), b = first(i + 7) - 1;
     const ripe = rows.filter((r) => r.from <= b && r.to >= a);
     return { day: a, fresh: ripe.map((r) => r.crop), spots: new Map(ripe.map((r) => [r.crop, r.spots.filter((x) => x.from <= b && x.to >= a)])), stored: rows.filter((r) => r.keep.length && r.to < b && r.stored >= a && !(r.to >= a)).map((r) => r.crop) };
   });

@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { test, expect, start, go, project, at, drag } from './helpers.mjs';
+import { test, expect, start, go, project, at, drag, menu, unfold } from './helpers.mjs';
 
 test('draw a bed, fill it, move a crop, undo and redo', async ({ page }) => {
   await start(page, { template: 'empty' });
@@ -41,6 +41,7 @@ test('move, resize and turn a bed; the greenhouse takes its beds along', async (
   p = await project(page);
   expect(find(bed.id).h).toBeCloseTo(3, 1);
   for (const q of p.plantings.filter((x) => x.bed === bed.id)) expect(q.y + q.h).toBeLessThanOrEqual(find(bed.id).h + 0.001);
+  await unfold(page, 'Position');
   await page.locator('[data-set="o.rot"]').fill('30'); await page.keyboard.press('Tab');
   p = await project(page);
   expect(find(bed.id).rot).toBe(30);
@@ -58,8 +59,8 @@ test('fill the beds from the wish list; own changes stay', async ({ page }) => {
 test('the time slider shows what is in the beds on a day', async ({ page }) => {
   await start(page);
   const all = await page.locator('#canvas .planting').count();
-  await page.uncheck('[data-set=wholeYear]');
-  await page.locator('[data-live=doy]').fill('20');
+  await page.locator('[data-live=doy]').fill('20'); // moving the slider is enough
+  await expect(page.locator('[data-set=wholeYear]')).not.toBeChecked();
   expect(await page.locator('#canvas .planting').count()).toBeLessThan(all);
   await expect(page.locator('#doyText')).toHaveText('20 Jan');
 });
@@ -145,7 +146,7 @@ test('save, open and share', async ({ page, context }) => {
   await start(page);
   await page.fill('#name', 'Proef & tuin'); await page.keyboard.press('Tab');
   const dl = page.waitForEvent('download');
-  await page.click('#save');
+  await menu(page, '#save');
   const file = await dl, saved = JSON.parse(fs.readFileSync(await file.path(), 'utf8'));
   expect(file.suggestedFilename()).toBe('proef-tuin-2027.json');
   await page.click('#share');
@@ -172,7 +173,7 @@ test('several gardens', async ({ page }) => {
 });
 test('change the language while working', async ({ page }) => {
   await start(page);
-  await page.click('#lang [data-lang=nl]'); await expect(page.locator('#nav')).toContainText('Gewassen');
+  await menu(page, '#lang [data-lang=nl]'); await expect(page.locator('#nav')).toContainText('Gewassen');
   await page.click('#lang [data-lang=sv]'); await expect(page.locator('#nav')).toContainText('Grödor');
   await expect(page.locator('html')).toHaveAttribute('lang', 'sv');
   await page.goto('?'); await expect(page.locator('#nav')).toContainText('Grödor');
@@ -193,13 +194,13 @@ test('forecast: only when asked, only the position of the station', async ({ pag
   await page.click('[data-act=weatherOn]');
   await expect(page.locator('.weather .days > div')).toHaveCount(7);
   await expect(page.locator('.weather')).toContainText('Frost risk on Fri 14 May (-1.5 °C)');
-  await expect(page.locator('.water')).toContainText('14 mm');
+  await expect(page.locator('.card.water')).toContainText('14 mm');
   expect(new URL(urls[0]).searchParams.get('latitude')).toBe('52.1');
 });
 test('print: plan, calendar, jobs and shopping list', async ({ page }) => {
   await page.addInitScript(() => { window.print = () => { window.printed = true; }; });
   await start(page);
-  await page.click('#printBtn');
+  await menu(page, '#printBtn');
   await page.emulateMedia({ media: 'print' });
   expect(await page.evaluate(() => window.printed)).toBe(true);
   await expect(page.locator('#print .printplan')).toBeVisible();
@@ -275,6 +276,7 @@ test('a backup of the open garden opens as a copy; another tab does not undo cha
 test('numbers of beds, and a drawn tree becomes a fruit tree', async ({ page }) => {
   await start(page);
   await expect(page.locator('#canvas .code').first()).toBeVisible();
+  await unfold(page, 'Number the beds');
   await page.fill('#codeLetter', 'F'); await page.click('[data-act=numberBeds]');
   const n = (await project(page)).objects.filter((o) => o.code).map((o) => o.code);
   expect(new Set(n)).toEqual(new Set(n.map((_, i) => `F${i + 1}`)));
@@ -300,4 +302,19 @@ test('we do not eat this: beans leave the wish list, peas come instead, and can 
   await go(page, 'recipes'); await expect(page.locator('#view')).toContainText('With an allergy');
   await go(page, 'self'); await page.locator('[data-act=eatAgain]').first().click();
   await expect(page.locator('.chips li')).toHaveCount(3);
+});
+test('removed by mistake: “Undo” in the message brings it back', async ({ page }) => {
+  await start(page);
+  const id = await page.evaluate(() => { const s = window.__app.store, o = s.project.objects[0]; s.select(o.id); return o.id; }), has = async () => (await project(page)).objects.some((o) => o.id === id);
+  await page.click('[data-act=remove]'); expect(await has()).toBe(false);
+  await page.click('#toast button'); expect(await has()).toBe(true); await expect(page.locator('#toast button')).toBeHidden();
+});
+test('on a phone: draw from the tools, the panel opens and closes, every screen is within reach', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 800 }); await start(page, { template: 'empty' });
+  await expect(page.locator('.sidebody')).toBeHidden(); await expect(page.locator('.tools')).toBeHidden();
+  await page.click('[data-act=toolsOpen]'); await page.click('[data-tool=bed]'); await expect(page.locator('.tools')).toBeHidden(); await expect(page.locator('.drawhint')).toContainText('Bed');
+  await drag(page, [3, 3], [4.2, 6]); expect((await project(page)).objects).toHaveLength(1);
+  await expect(page.locator('#tab-sel')).toHaveText('Bed B1'); await expect(page.locator('.drawhint')).toBeEmpty();
+  await page.click('#tab-sel'); await expect(page.locator('.sidebody')).toBeVisible(); await page.click('.grip'); await expect(page.locator('.sidebody')).toBeHidden();
+  await go(page, 'self'); await expect(page.locator('h1')).toHaveText('Self-sufficiency'); await expect(page.locator('#more')).toBeHidden();
 });

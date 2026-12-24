@@ -24,7 +24,14 @@ export async function start(page, { template = 'kitchen', station = 'nl-de-bilt'
   await page.click('button[value=ok]');
   await page.locator('#canvas .plot').waitFor();
 }
-export const go = (page, view) => page.click(`#nav [data-to=${view}]`);
+export async function go(page, view) {
+  if (!await page.locator(`#nav [data-to=${view}]`).isVisible()) await page.click('#nav [popovertarget=more]'); // on a phone
+  await page.click(`#nav [data-to=${view}]`);
+}
+/** Press something in the menu at the top right. */
+export async function menu(page, selector) { await page.click('#menuBtn'); await page.click(`#menu ${selector}`); }
+/** Open a folded part of the panel. */
+export const unfold = (page, text) => page.locator('#sideBody details:not([open]) > summary', { hasText: text }).click();
 export const project = (page) => page.evaluate(() => JSON.parse(JSON.stringify(window.__app.store.project)));
 /** Position on the page of a point in the garden, in metres. */
 export const at = (page, x, y) => page.evaluate(([a, b]) => { const c = window.__canvas, r = c.svg.getBoundingClientRect(); return { x: r.left + (a - c.view.x) * c.view.k, y: r.top + (b - c.view.y) * c.view.k }; }, [x, y]);

@@ -53,13 +53,12 @@ export default {
       && (f.level === '' || (f.level === 'yes' ? fit.level !== 'no' : fit.level === f.level)) && (!f.now || now));
     const groups = KINDS.map((k) => [k, shown.filter((r) => r.c.kind === k).sort((x, y) => LEVELS.indexOf(x.fit.level) - LEVELS.indexOf(y.fit.level) || L(x.c.name).localeCompare(L(y.c.name)))]).filter(([, l]) => l.length);
     const good = rows.filter((r) => r.fit.level === 'good').length;
-    return `<div class="page"><header class="pagehead"><h1>${esc(t('Crops for {place}', { place: a.climate.station.name }))}</h1>
-      <p class="muted">${esc(t('{good} of {all} crops grow well here in the open; {no} do not suit this place. Worked out from 30 years of daily temperatures, day length and frost.', { good, all: rows.length, no: rows.filter((r) => r.fit.level === 'no').length }))} <button type="button" class="link" data-act="settings">${esc(t('Change place'))}</button></p></header>
+    return `<div class="page"><header class="pagehead split"><h1>${esc(t('Crops for {place}', { place: a.climate.station.name }))}</h1>
+      <p class="muted">${esc(t('{good} of {all} crops grow well here in the open; {no} do not suit this place. Worked out from 30 years of daily temperatures, day length and frost.', { good, all: rows.length, no: rows.filter((r) => r.fit.level === 'no').length }))} <button type="button" class="link" data-act="settings">${esc(t('Change place'))}</button></p><div class="row"><button type="button" class="btn" data-act="ownCrop">+ ${esc(t('Own crop'))}</button></div></header>
       <div class="filters"><input type="search" data-live="q" value="${esc(f.q)}" placeholder="${esc(t('Search'))}" aria-label="${esc(t('Search'))}">
         <select data-set="kind" aria-label="${esc(t('Kind'))}">${options([['', t('All kinds')], ...KINDS.map((k) => [k, t(KIND_NAMES[k])])], f.kind)}</select>
         <select data-set="level" aria-label="${esc(t('Suits this place'))}">${options([['yes', t('Possible here')], ['', t('Everything')], ...LEVELS.map((l) => [l, t(LEVEL[l])])], f.level)}</select>
         <label><input type="checkbox" data-set="now"${f.now ? ' checked' : ''}> ${esc(t('Sow or plant now'))}</label></div>
-      <div class="row"><button type="button" class="btn small" data-act="ownCrop">+ ${esc(t('Own crop'))}</button></div>
       ${barLegend()}
       <div class="croplist">${groups.map(([k, list]) => `<section><div class="grouphead"><h2>${esc(t(KIND_NAMES[k]))}</h2>${monthsHead()}</div>${list.map(({ c, fit, now }) => `<button type="button" class="croprow" data-act="cropInfo" data-crop="${c.id}"><span class="cname">${dot(c)}<b>${esc(L(c.name))}</b> <i>${esc(c.latin)}</i></span><span class="cfit">${levelPill(fit.level)}${now ? `<span class="pill now">${esc(t(now))}</span>` : ''}</span>${yearBar(c, a.climate, fit)}</button>`).join('')}</section>`).join('') || `<p class="muted">${esc(t('No crop matches.'))}</p>`}</div></div>`;
   },

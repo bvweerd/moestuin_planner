@@ -22,14 +22,19 @@
 </head>
 <body>
   <header class="top">
-    <img src="icons/icon.svg" alt="" width="32" height="32">
-    <input id="name" maxlength="120" data-t-title title="Name of the garden">
-    <button id="gardens" class="btn icon" data-t-title title="My gardens">▾</button>
-    <div class="years" role="group"><button id="prev" class="btn icon" data-t-title title="Previous year">‹</button><b id="year"></b><button id="next" class="btn icon" data-t-title title="Next year">›</button></div>
-    <button id="undo" class="btn icon" data-t-title title="Undo (Ctrl+Z)">↶</button><button id="redo" class="btn icon" data-t-title title="Redo (Ctrl+Y)">↷</button>
+    <img class="logo" src="icons/icon.svg" alt="" width="34" height="34">
+    <div class="which"><input id="name" maxlength="120" data-t-title title="Name of the garden"><button id="gardens" class="btn quiet icon" data-icon="down" data-t-title title="My gardens"></button></div>
+    <div class="years" role="group"><button id="prev" class="btn quiet icon" data-icon="left" data-t-title title="Previous year"></button><b id="year"></b><button id="next" class="btn quiet icon" data-icon="right" data-t-title title="Next year"></button></div>
+    <div class="history"><button id="undo" class="btn quiet icon" data-icon="undo" data-t-title title="Undo (Ctrl+Z)"></button><button id="redo" class="btn quiet icon" data-icon="redo" data-t-title title="Redo (Ctrl+Y)"></button></div>
     <div class="actions">
-      <button id="openBtn" class="btn" data-t>Open</button><button id="save" class="btn" data-t>Save</button><button id="share" class="btn" data-t>Share</button><button id="drive" class="btn" hidden>Drive</button><button id="cloud" class="btn" hidden></button><button id="printBtn" class="btn" data-t>Print</button>
-      <button id="settings" class="btn" data-t>Place</button><button id="help" class="btn icon" data-t-title title="Help">?</button>
+      <button id="drive" class="btn" hidden>Drive</button><button id="cloud" class="btn" hidden></button>
+      <button id="settings" class="btn quiet" data-icon="place" data-t-title title="Place and settings"><span id="place"></span></button>
+      <button id="share" class="btn" data-icon="share"><span data-t>Share</span></button>
+      <button id="menuBtn" class="btn icon" data-icon="menu" popovertarget="menu" data-t-title title="Menu"></button>
+    </div>
+    <div id="menu" popover>
+      <button data-for="settings" class="narrow" data-icon="place"><span data-t>Place and settings</span></button><button data-for="share" class="narrow" data-icon="share"><span data-t>Share</span></button><button data-for="redo" class="narrow" data-icon="redo"><span data-t>Redo</span></button>
+      <button id="openBtn" data-icon="open"><span data-t>Open a file</span></button><button id="save" data-icon="save"><span data-t>Save as a file</span></button><button id="printBtn" data-icon="print"><span data-t>Print</span></button><button id="help" data-icon="help"><span data-t>How it works</span></button>
       <div id="lang" class="seg" role="group" aria-label="Taal · Language · Språk"></div>
     </div>
     <input type="file" id="fileOpen" accept=".json,application/json" hidden><input type="file" id="filePicture" accept="image/png,image/jpeg,image/webp" hidden>
@@ -37,7 +42,7 @@
   <nav id="nav" aria-label="Menu"></nav>
   <main id="view"></main>
   <dialog id="dlg"><form method="dialog" id="dlgForm"></form></dialog>
-  <div id="toast" role="status"></div>
+  <div id="toast"><span role="status"></span><button type="button" hidden></button></div>
   <div id="print" aria-hidden="true"></div>
   <script type="module" src="js/ui/main.js"></script>
 </body>

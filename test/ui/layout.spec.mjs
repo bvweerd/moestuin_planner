@@ -1,6 +1,6 @@
 // Every screen in three languages: no overflow, everything translated, and no accessibility faults, light and dark.
 import AxeBuilder from '@axe-core/playwright';
-import { test, expect, start, go } from './helpers.mjs';
+import { test, expect, start, go, menu } from './helpers.mjs';
 
 const VIEWS = ['garden', 'crops', 'calendar', 'tasks', 'diary', 'pantry', 'recipes', 'shop', 'self'];
 async function fits(page, where) {
@@ -27,8 +27,9 @@ for (const [lang, station, template, colorScheme] of [['en', 'nl-de-bilt', 'gree
         const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).include('dialog').analyze(); expect(r.violations.map((x) => `${act}: ${x.id}`)).toEqual([]);
         await page.keyboard.press('Escape');
       }
+      const phone = page.viewportSize().width < 900;
       for (const id of ['settings', 'help', 'gardens']) {
-        await page.click(`#${id}`);
+        if (id === 'gardens' || (id === 'settings' && !phone)) await page.click(`#${id}`); else await menu(page, id === 'help' ? '#help' : '[data-for=settings]');
         const box = await page.locator('dialog[open]').evaluate((d) => d.scrollWidth - d.clientWidth);
         expect(box, id).toBeLessThanOrEqual(1);
         await page.keyboard.press('Escape');
