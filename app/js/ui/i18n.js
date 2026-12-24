@@ -33,6 +33,7 @@ const dateFmt = (o) => (day) => fmt(JSON.stringify(o), () => new Intl.DateTimeFo
 export const dayText = dateFmt({ day: 'numeric', month: 'short' });
 export const dayLong = dateFmt({ day: 'numeric', month: 'long', year: 'numeric' });
 export const weekday = dateFmt({ weekday: 'short', day: 'numeric', month: 'short' });
+export const weekdayName = dateFmt({ weekday: 'long' });
 export const monthName = (m, style = 'short') => dateFmt({ month: style })(m * 30.5 + 14);
 export function areaText(m2) { return m2 >= 5000 ? `${num(m2 / 10000, 2)} ha` : `${num(m2, m2 < 10 ? 1 : 0)} m²`; }
 export const kgText = (kg) => (kg >= 10 ? `${num(kg, 0)} kg` : `${num(kg, 1)} kg`);

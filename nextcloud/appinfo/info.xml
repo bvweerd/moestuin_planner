@@ -7,8 +7,8 @@
 	<summary>Plan a kitchen garden or homestead, from floor plan to winter store</summary>
 	<summary lang="nl">Plan een moestuin of zelfvoorzienend erf, van plattegrond tot wintervoorraad</summary>
 	<summary lang="sv">Planera en köksträdgård eller ett självhushåll, från ritning till vinterförråd</summary>
-	<description>Crops that suit your place in the Netherlands or Sweden, sowing dates, rotation, jobs, diary and winter store. Every garden is a file in your own Nextcloud.</description>
-	<version>1.0.0</version>
+	<description>Crops that suit your place in the Netherlands or Sweden, sowing dates, rotation, jobs, diary and winter store. Every garden is a file in your own Nextcloud; the jobs can go to your calendar and tasks, and by mail once a week.</description>
+	<version>1.1.0</version>
 	<author>bvweerd</author>
 	<namespace>Moestuin</namespace>
 	<category>organization</category>
@@ -17,6 +17,9 @@
 		<php min-version="8.3"/>
 		<nextcloud min-version="35" max-version="35"/>
 	</dependencies>
+	<background-jobs>
+		<job>OCA\Moestuin\BackgroundJob\WeekMail</job>
+	</background-jobs>
 	<navigations>
 		<navigation>
 			<name>Kitchen garden</name>

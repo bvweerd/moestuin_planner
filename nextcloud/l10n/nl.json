@@ -1,6 +1,12 @@
 {
  "translations": {
-  "Kitchen garden": "Moestuin"
+  "Kitchen garden": "Moestuin",
+  "In the garden this week: %s": "Deze week in de tuin: %s",
+  "In the garden this week": "Deze week in de tuin",
+  "No new jobs this week.": "Geen nieuwe klussen deze week.",
+  "Still to do from the last weeks:": "Nog te doen van de afgelopen weken:",
+  "Open the garden": "Open de tuin",
+  "You asked for this mail in the planner. Change it under To do → Calendar and mail.": "Je hebt deze mail in de planner aangezet. Aanpassen kan daar onder Te doen → Agenda en mail."
  },
  "pluralForm": "nplurals=2; plural=(n != 1);"
 }

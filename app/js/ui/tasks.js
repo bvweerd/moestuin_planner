@@ -26,6 +26,8 @@ export function taskNote(x) {
   if (x.kind === 'renew') return t('Plant runners in another bed; the old plants give less and less.');
   return '';
 }
+/** The jobs for a calendar, with the bed in the title: [{ key, day, title, text, done }] */
+export const jobItems = (project, tasks) => tasks.map((x) => { const bed = bedName(project, x.p?.bed ?? x.own?.bed); return { key: x.key, day: x.day, title: bed ? `${taskTitle(x)} · ${bed}` : taskTitle(x), text: taskNote(x), done: x.done }; });
 const item = (ctx, x) => `<li class="task${x.done != null ? ' done' : ''}"><label class="tick"><input type="checkbox" data-set="done" data-key="${esc(x.key)}"${x.done != null ? ' checked' : ''}><span class="sr">${esc(taskTitle(x))}</span></label>
   <span class="ticon" aria-hidden="true">${ICON[x.kind]}</span><div class="tbody"><b>${esc(taskTitle(x))}</b><small>${esc(taskNote(x))}</small></div>
   <span class="tmeta">${x.done != null ? `<input type="date" data-set="doneDate" data-key="${esc(x.key)}" value="${toIso(x.done)}" aria-label="${esc(t('Done on'))}">` : esc(weekday(x.day))}${x.p ? `<button type="button" class="link" data-act="show" data-id="${esc(x.p.id)}">${esc(bedName(ctx.project, x.p.bed))}</button>` : ''}${x.own ? `${x.own.bed && bedName(ctx.project, x.own.bed) ? `<button type="button" class="link" data-act="show" data-id="${esc(x.own.bed)}">${esc(bedName(ctx.project, x.own.bed))}</button> ` : ''}<button type="button" class="link" data-act="ownJob" data-id="${esc(x.own.id)}">${esc(t('Change'))}</button>` : ''}</span></li>`;
@@ -39,7 +41,7 @@ export default {
     const months = new Map(), many = g.late.length > 5; // a long list of what was missed must not hide this week
     for (const x of g.later) { const k = `${yearOf(x.day)}-${monthOf(x.day)}`; months.set(k, [...(months.get(k) ?? []), x]); }
     return `<div class="page"><header class="pagehead split"><h1>${esc(t('To do'))} <span class="muted">${esc(t('week {n}', { n: weekOf(now) }))} · ${esc(dayText(now))}</span></h1>
-      <div class="row">${button('ownJob', 'Own job', { cls: 'primary' })}${button('ics', 'To my calendar (.ics)')}${p.settings.weather ? button('refreshWeather', 'Refresh the weather') : button('weatherOn', 'Show frost and rain forecast')}</div></header>
+      <div class="row">${button('ownJob', 'Own job', { cls: 'primary' })}${ctx.jobs ? button('agenda', 'Calendar and mail') : button('ics', 'To my calendar (.ics)')}${p.settings.weather ? button('refreshWeather', 'Refresh the weather') : button('weatherOn', 'Show frost and rain forecast')}</div></header>
       ${weatherHtml(ctx)}
       ${water.beds.length ? `<details class="card water"><summary><b>💧 ${esc(t('Water this week: about {n} litres', { n: num(water.total, 0) }))}</b> <span class="muted">${esc(w ? t('with {n} mm of rain in the last 7 days', { n: num(w.rain, 0) }) : t('with the usual rain; less when it rained more'))}</span></summary><table><tbody>${water.beds.sort((x, y) => y.litres - x.litres).map((b) => `<tr><td>${esc(bedName(p, b.bed.id))}${b.covered ? ` <span class="muted">${esc(t('under cover'))}</span>` : ''}</td><td class="num">${num(b.litres, 0)} l</td><td class="num muted">${num(b.mm, 0)} l/m²</td></tr>`).join('')}</tbody></table><p class="hint">${esc(t('Rather once or twice a week a lot than a little every day; in the morning and at the foot of the plants.'))}</p></details>` : ''}
       ${many ? '' : list('Late', g.late, 'late')}${g.now.length ? list('Now', g.now) : `<section><h2>${esc(t('Now'))}</h2><p class="muted">${esc(t('Nothing this week. Time for a cup of coffee in the garden.'))}</p></section>`}
@@ -58,8 +60,9 @@ export default {
   },
   click: {
     ownJob: (el, ctx) => jobForm(ctx, el.dataset.id),
+    agenda: (el, ctx) => ctx.jobs.menu(),
     ics: (el, ctx) => {
-      const items = ctx.a.tasks.filter((x) => x.done == null && x.day >= today() - 7).map((x) => ({ key: x.key, day: x.day, title: bedName(ctx.project, x.p?.bed ?? x.own?.bed) ? `${taskTitle(x)} · ${bedName(ctx.project, x.p?.bed ?? x.own.bed)}` : taskTitle(x), text: taskNote(x) }));
+      const items = jobItems(ctx.project, ctx.a.tasks).filter((x) => x.done == null && x.day >= today() - 7);
       download('moestuin.ics', calendar(items, ctx.project.name || t('Kitchen garden')), 'text/calendar');
       toast(t('{n} jobs saved. Open the file to put them in your calendar.', { n: items.length }));
     },

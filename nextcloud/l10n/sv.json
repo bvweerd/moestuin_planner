@@ -1,6 +1,12 @@
 {
  "translations": {
-  "Kitchen garden": "Köksträdgård"
+  "Kitchen garden": "Köksträdgård",
+  "In the garden this week: %s": "I trädgården den här veckan: %s",
+  "In the garden this week": "I trädgården den här veckan",
+  "No new jobs this week.": "Inga nya sysslor den här veckan.",
+  "Still to do from the last weeks:": "Kvar att göra från de senaste veckorna:",
+  "Open the garden": "Öppna trädgården",
+  "You asked for this mail in the planner. Change it under To do → Calendar and mail.": "Du har slagit på det här mejlet i planeraren. Ändra det där under Att göra → Kalender och mejl."
  },
  "pluralForm": "nplurals=2; plural=(n != 1);"
 }

@@ -18,7 +18,7 @@ For Nextcloud 35 with PHP 8.3 or later, on a server where you may add apps.
    `docker exec -u www-data <container> sh -c 'cd custom_apps && tar xzf /tmp/moestuin.tar.gz && php ../occ app:enable moestuin'`.
 3. *Kitchen garden* is in the menu of apps. For some people only: *Apps* → the app → *Limit to groups*.
 
-**Update**: remove the folder `moestuin` and unpack the new one. The gardens are in Files, not in that folder.
+**Update**: remove the folder `moestuin`, unpack the new one and run `php occ upgrade` in the same way (without it Nextcloud shows its update page). The gardens are in Files, not in that folder.
 **Remove**: `occ app:remove moestuin`; the gardens stay in Files.
 
 An existing garden comes along with *Open* and a file saved on the public site.
@@ -36,12 +36,28 @@ An existing garden comes along with *Open* and a file saved on the public site.
 - **Older versions, trash and sharing** are those of Files.
 - **Share** makes a link that holds the whole plan and opens on the public site, so the other needs no account.
 
+## Calendar, tasks and mail
+
+*To do* → *Calendar and mail*, per garden and only for yourself; both are off until you choose them.
+
+- **Calendar**: a new calendar or one of your own. The jobs go there as tasks (also in *Tasks*, and on a phone through DAVx⁵ or another
+  CalDAV app), as all-day appointments, or both. When the plan changes, they follow; what you add yourself, such as a reminder, stays.
+- **A tick goes both ways.** The app reads the calendar while it is open, so a job ticked off on a phone is ticked off in the garden the
+  next time somebody opens it. In a garden that you may only read, your ticks stay in your calendar.
+- A job deleted in the calendar comes back as long as it is in the plan: tick it off, or remove it in the planner. *Not in a calendar* takes
+  away what the app put there, and nothing else.
+- **Mail**: on the day you choose, from six in the morning, the jobs of the coming week and what is late, to the address of your
+  account. Nextcloud must be able to send mail and run its background jobs (*Administration* → *Basic settings*). No jobs, no mail. The
+  server cannot work out a garden: it keeps the list the app left there the last time the garden was open.
+
 ## Inside
 
-`tools/nextcloud.mjs` puts `nextcloud/` (a page, a frame, the translations; no database) and `app/` together. The planner runs in a
-frame, for its styles; it talks to WebDAV with the session of the page around it (`ui/cloud.js`, `ui/cloudmenu.js`). The folder `web/`
+`tools/nextcloud.mjs` puts `nextcloud/` (a page, a frame, the translations, the choices for calendar and mail as settings of the user; no tables) and `app/` together. The planner runs in a
+frame, for its styles; it talks to WebDAV with the session of the page around it (`ui/cloud.js`, `ui/cloudmenu.js`) and to
+CalDAV (`ui/cloudjobs.js`). `output/agenda.js` works out, without the DOM, what has to go to the calendar and what comes back: every object
+remembers in `X-MOESTUIN` what was written last. The folder `web/`
 has the version in its name, because browsers keep the files of apps for months.
 
 For a new Nextcloud: raise `max-version` in `nextcloud/appinfo/info.xml` and `VERSION` in `tools/nextcloud-server.sh`, and run
-`npm run ui:nextcloud`. That installs a real Nextcloud in `.cache/nextcloud` and tries saving, two devices, sharing, moving, deleting and
-working without a network.
+`npm run ui:nextcloud`. That installs a real Nextcloud in `.cache/nextcloud` and tries saving, two devices, sharing, moving, deleting,
+working without a network, the calendar and the mail.

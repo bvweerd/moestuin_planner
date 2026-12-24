@@ -18,6 +18,7 @@ import { T } from '../core/text.js';
 import { forecast } from './weather.js';
 import { driveMenu } from './drivemenu.js';
 import { cloudMenu } from './cloudmenu.js';
+import { cloudJobs } from './cloudjobs.js';
 import { host, key } from './host.js';
 import garden, { loadPicture } from './garden.js';
 import crops from './crops.js';
@@ -35,7 +36,7 @@ const FIRST = ['garden', 'tasks', 'crops', 'diary'], compact = matchMedia('(max-
 const store = new Store(), root = $('#view');
 let cloud = null; // in Nextcloud: the gardens as files
 const ctx = {
-  store, root, view: garden, weather: null, weatherError: false,
+  store, root, view: garden, jobs: null, weather: null, weatherError: false,
   ui: { tool: 'select', tab: 'sel', wholeYear: true, doy: doyOf(today()), sun: false, grid: true, calSort: 'start', setTool() {} },
   get project() { return store.project; }, get a() { return store.a; },
   render, goto, loadWeather,
@@ -194,10 +195,10 @@ await useLanguage(chooseLanguage(new URLSearchParams(location.search).get('lang'
 drawIcons();
 if (host) { $('#save span').dataset.key = T('Download'); translateDom(); } // the gardens are saved by themselves: this button makes a copy
 window.__app = { store, ctx, missing, language };
-if (host) cloud = window.__app.cloud = await cloudMenu({ store, goto, newGarden: () => newGarden(ctx) });
+if (host) { cloud = window.__app.cloud = await cloudMenu({ store, goto, newGarden: () => newGarden(ctx) }); ctx.jobs = cloudJobs({ store }); }
 await boot();
 tidy(store.gardens().map((g) => Store.read(g.id) ?? {})).catch(() => {});
-if (cloud) cloud.begin();
+if (cloud) { cloud.begin(); ctx.jobs.begin(); }
 else window.__app.drive = driveMenu({ store, goto }); // hidden when this site has no keys (app/drive.json)
 if (!host && 'serviceWorker' in navigator && location.protocol === 'https:') {
   const had = Boolean(navigator.serviceWorker.controller);

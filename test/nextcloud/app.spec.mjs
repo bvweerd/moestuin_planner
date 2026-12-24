@@ -1,3 +1,6 @@
+import net from 'node:net';
+import { execFile } from 'node:child_process';
+import { promisify } from 'node:util';
 import { test as base, expect } from '@playwright/test';
 
 const PASS = 'Test-geheim-123', SITE = `http://127.0.0.1:813${process.env.TEST_PARALLEL_INDEX}`, DAV = `${SITE}/remote.php/dav/files`;
@@ -99,4 +102,68 @@ test('no network: work goes on, and is saved later', async ({ device }) => {
 });
 test('without an account there is nothing to see', async ({ page }) => {
   for (const p of ['apps/moestuin/', 'apps/moestuin/frame']) { await page.goto(`${SITE}/index.php/${p}`); await expect(page.locator('#user')).toBeVisible(); }
+});
+
+// --- calendar, tasks and mail ------------------------------------------------------------------------------------------
+const CAL = `${SITE}/remote.php/dav/calendars/${encodeURIComponent(uid('anna'))}`;
+const cal = (method, path, o = {}) => fetch(`${CAL}/${path}`, { method, body: o.body, headers: { ...auth('anna'), ...o.headers } });
+const objects = async (id) => { const r = await cal('PROPFIND', `${id}/`, { headers: { Depth: '1' } }); return [...(await r.text()).matchAll(/<d:href>[^<]*\/([^/<]+\.ics)<\/d:href>/g)].map((m) => decodeURIComponent(m[1])); };
+/** A mail server that keeps what it gets. */
+async function mailbox(use) {
+  const mails = [], server = net.createServer((s) => {
+    let data = false, text = ''; s.write('220 test\r\n'); s.on('error', () => {});
+    s.on('data', (d) => { text += d; for (;;) {
+      if (data) { const i = text.indexOf('\r\n.\r\n'); if (i < 0) return; mails.push(text.slice(0, i)); text = text.slice(i + 5); data = false; s.write('250 ok\r\n'); continue; }
+      const i = text.indexOf('\r\n'); if (i < 0) return;
+      const c = text.slice(0, i).toUpperCase(); text = text.slice(i + 2);
+      if (c === 'DATA') { data = true; s.write('354 go\r\n'); } else if (c === 'QUIT') { s.end('221 bye\r\n'); return; } else s.write('250 ok\r\n');
+    } });
+  });
+  await new Promise((ok) => { server.listen(8230 + Number(process.env.TEST_PARALLEL_INDEX), '127.0.0.1', ok); });
+  try { await use(mails); } finally { server.close(); }
+}
+const plain = (mail) => Buffer.from(mail.replace(/=\r\n/g, '').replace(/=([0-9A-F]{2})/g, (_, h) => String.fromCharCode(parseInt(h, 16))), 'latin1').toString();
+async function withJobs(device) {
+  for (const c of ['moestuin', 'moestuin-2']) await cal('DELETE', c, { headers: { 'X-NC-CalDAV-No-Trashbin': '1' } });
+  const a = await device('anna', { fresh: true }); await a.rename('My garden'); await a.state('saved');
+  const now = new Date().toISOString(), day = (n) => [new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), `${now.slice(0, 4)}-12-31`].sort()[0]; // a garden shows the jobs of one year
+  await a.change("p.year = +a[0].slice(0, 4); p.jobs.push({ id: 'jA', title: 'Mend the fence, please', date: a[0], every: null, note: 'Two; boards', bed: null }, { id: 'jB', title: 'Turn the compost', date: a[1], every: null, note: '', bed: null })", [day(3), day(5)]); await a.state('saved');
+  await a.app.locator('#nav [data-to=tasks]').click();
+  return { ...a, day, open: () => a.app.locator('[data-act=agenda]').click(), sync: () => a.frame().evaluate(() => window.__app.ctx.jobs.sync()), done: () => a.frame().evaluate(() => window.__app.store.project.done) };
+}
+test('jobs as tasks in a calendar: ticks go both ways, own additions stay, and off means gone', async ({ device }) => {
+  const a = await withJobs(device), fence = async () => (await objects('moestuin')).find((n) => n.includes('-jA.') && n.endsWith('-task.ics'));
+  await a.open(); await a.app.locator('dialog [name=calendar]').selectOption('+'); await a.app.locator('dialog [name=event]').check(); await a.app.locator('dialog [value=ok]').click();
+  await expect.poll(fence).toBeTruthy(); const name = await fence(), get = async () => (await cal('GET', `moestuin/${name}`)).text();
+  expect(await get()).toContain('SUMMARY:Mend the fence\\, please'); expect(await get()).toContain('STATUS:NEEDS-ACTION');
+  expect((await objects('moestuin')).filter((n) => n.includes('-jB.')).length).toBe(2); // the task and the appointment
+  // ticked off on a phone, with a reminder of one's own
+  const text = (await get()).replace('STATUS:NEEDS-ACTION', `STATUS:COMPLETED\r\nCOMPLETED:${a.day(0).replaceAll('-', '')}T090000Z\r\nCATEGORIES:outside`).replace('END:VTODO', 'BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:x\r\nTRIGGER:-PT1H\r\nEND:VALARM\r\nEND:VTODO');
+  expect((await cal('PUT', `moestuin/${name}`, { body: text, headers: { 'Content-Type': 'text/calendar' } })).status).toBe(204);
+  await a.sync(); await expect.poll(async () => Object.entries(await a.done()).find(([k]) => k.startsWith('jA.'))?.[1]).toBe(a.day(0));
+  // and open again in the planner
+  await a.change("for (const k of Object.keys(p.done)) if (k.startsWith('jA.')) delete p.done[k]"); await a.sync(); await a.sync();
+  await expect.poll(get).toContain('STATUS:NEEDS-ACTION'); expect(await get()).toContain('BEGIN:VALARM'); expect(await get()).toContain('CATEGORIES:outside'); expect(await get()).not.toContain('COMPLETED:');
+  expect(Object.keys(await a.done()).some((k) => k.startsWith('jA.'))).toBe(false);
+  // a job that is no longer in the plan goes, an appointment of somebody else stays
+  await cal('PUT', 'moestuin/dentist.ics', { body: 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:x\r\nBEGIN:VEVENT\r\nUID:dentist\r\nDTSTAMP:20260101T000000Z\r\nDTSTART;VALUE=DATE:20260105\r\nSUMMARY:Dentist\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n', headers: { 'Content-Type': 'text/calendar' } });
+  await a.change("p.jobs = p.jobs.filter((j) => j.id !== 'jB')"); await a.sync();
+  await expect.poll(async () => (await objects('moestuin')).some((n) => n.includes('-jB.'))).toBe(false);
+  await a.open(); await expect(a.app.locator('dialog [name=calendar]')).toHaveValue('moestuin'); await a.app.locator('dialog [name=calendar]').selectOption(''); await a.app.locator('dialog [value=ok]').click();
+  await expect.poll(() => objects('moestuin')).toEqual(['dentist.ics']);
+});
+test('the week list comes by mail, on request and on the chosen day', async ({ device }) => {
+  await mailbox(async (mails) => {
+    const a = await withJobs(device), n = process.env.TEST_PARALLEL_INDEX;
+    await a.open(); await expect(a.app.locator('dialog')).toContainText('anna@example.test'); await a.app.locator('dialog [value=now]').click();
+    await expect.poll(() => mails.length).toBe(1); expect(mails[0]).toMatch(/^To: .*anna@example\.test/m); expect(plain(mails[0])).toContain('Mend the fence, please'); expect(plain(mails[0])).toContain('My garden');
+    // a time zone in which it is about noon now, so that the test does not depend on the hour
+    const shift = 12 - new Date().getUTCHours(), zone = shift === 0 ? 'UTC' : `Etc/GMT${shift > 0 ? '-' : '+'}${Math.abs(shift)}`, there = new Date(Date.now() + shift * 36e5).getUTCDay();
+    const dir = process.env.NEXTCLOUD_DIR ?? '.cache/nextcloud', occ = async (...x) => (await promisify(execFile)('php', [`${dir}/nextcloud/occ`, ...x], { env: { ...process.env, NEXTCLOUD_CONFIG_DIR: `${dir}/config${n}` }, encoding: 'utf8' })).stdout; // not the synchronous one: the mailbox is in this process
+    await occ('user:setting', uid('anna'), 'core', 'timezone', zone);
+    await a.open(); await a.app.locator('dialog [name=mail]').selectOption(String(there)); await a.app.locator('dialog [value=ok]').click(); await a.sync();
+    const job = JSON.parse(await occ('background-job:list', '-c', 'OCA\\Moestuin\\BackgroundJob\\WeekMail', '--output=json'))[0].id, run = () => occ('background-job:execute', String(job), '--force-execute');
+    await run(); await expect.poll(() => mails.length).toBe(2); expect(plain(mails[1])).toContain('Turn the compost');
+    await run(); expect(mails.length).toBe(2); // once a day
+  });
 });

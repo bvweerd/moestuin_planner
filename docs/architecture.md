@@ -74,7 +74,8 @@ keeping counts only where it fits (`usable()`): nothing frozen in a salad, only 
 ## Where it runs
 
 `ui/host.js`: `host` is null on the public site. In Nextcloud (docs/nextcloud.md) it tells the user and the addresses, names in the
-browser's storage get the user in front (`key()`), and `ui/cloudmenu.js` keeps every garden in step with its file.
+browser's storage get the user in front (`key()`), `ui/cloudmenu.js` keeps every garden in step with its file, and
+`ui/cloudjobs.js` with `output/agenda.js` its jobs with a calendar and the weekly mail.
 
 ## The interface
 

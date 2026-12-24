@@ -7,6 +7,7 @@ import { analyse } from '../app/js/analysis/index.js';
 import { seedState } from '../app/js/analysis/shopping.js';
 import { grouped } from '../app/js/analysis/tasks.js';
 import { calendar } from '../app/js/output/ics.js';
+import { compare, nameOf, readJob } from '../app/js/output/agenda.js';
 import { planMarkup } from '../app/js/output/plan.js';
 import { newObject } from '../app/js/core/model.js';
 import { dayOf, fromIso } from '../app/js/core/dates.js';
@@ -91,6 +92,25 @@ test('ics: whole days, escaped, lines of at most 75 bytes', () => {
   assert.match(s, /SUMMARY:Zaai\\; prei\\, ui/);
   for (const l of s.split('\r\n')) assert.ok(new TextEncoder().encode(l).length <= 75);
   assert.ok(s.replace(/\r\n /g, '').includes(`${'å'.repeat(80)}\\nx`));
+});
+test('agenda: what goes to the calendar and what comes back', () => {
+  const now = fromIso('2027-05-01'), job = { key: 'p1.sow', day: now + 2, title: 'Sow', text: '', done: null }, both = ['task', 'event'], there = new Map(), name = nameOf(7, job.key, 'task');
+  const go = (jobs, kinds = both, o = {}) => { const c = compare(7, there, jobs, kinds, { now, ...o }); for (const x of c.put) there.set(x.name, { text: x.text, etag: 'e' }); for (const x of c.remove) there.delete(x.name); return [c.ticks, c.put.length, c.remove.length]; };
+  assert.deepEqual(go([job, { ...job, key: 'old', day: now - 60 }, { ...job, key: 'did', done: now }]), [{}, 2, 0]); // nothing old, nothing done
+  assert.deepEqual(go([job]), [{}, 0, 0]);
+  assert.deepEqual(go([{ ...job, day: now + 4 }]), [{}, 2, 0]);
+  // ticked in the calendar: into the garden once, and the appointment gets its ✓
+  there.set(name, { etag: 'e', text: there.get(name).text.replace('STATUS:NEEDS-ACTION', 'STATUS:COMPLETED\r\nCOMPLETED:20270430T120000Z') });
+  assert.deepEqual(go([{ ...job, day: now + 4 }], both, { fixed: true })[0], {}); // a garden that may only be read
+  const done = { ...job, day: now + 4, done: now - 1 };
+  there.set(name, { etag: 'e', text: there.get(name).text.replace(/X-MOESTUIN:done/, 'X-MOESTUIN:open') });
+  assert.deepEqual(go([{ ...job, day: now + 4 }])[0], { 'p1.sow': '2027-04-30' });
+  assert.match(there.get(nameOf(7, job.key, 'event')).text, /SUMMARY:✓ Sow/);
+  assert.deepEqual(go([done]), [{}, 0, 0]);
+  assert.deepEqual(go([{ ...done, done: null }]), [{}, 2, 0]); assert.equal(readJob(there.get(name).text, 'task').done, null); // opened again in the garden
+  assert.deepEqual(go([job], ['task']).slice(1), [1, 1]); assert.deepEqual(go([]), [{}, 0, 1]);
+  there.set('dentist.ics', { text: 'BEGIN:VCALENDAR', etag: 'e' }); there.set(nameOf(70, 'p1.sow', 'task'), { text: '', etag: 'e' });
+  assert.deepEqual(go([], []), [{}, 0, 0]); // of others and of another garden
 });
 test('drawing: names are escaped', () => {
   const p = garden(); p.objects[0].name = '<script>"&'; p.plantings.push(planting('a', 'carrot', { variety: '<b>' }));

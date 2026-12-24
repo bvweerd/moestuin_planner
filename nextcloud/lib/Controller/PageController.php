@@ -62,6 +62,7 @@ class PageController extends Controller {
 			'uid' => $uid,
 			'dav' => $this->urls->getWebroot() . '/remote.php/dav',
 			'texts' => $this->urls->linkToRoute('moestuin.page.texts', ['code' => 'xx']),
+			'jobs' => $this->urls->linkToRoute('moestuin.jobs.read', ['file' => 0]),
 			'files' => $this->urls->linkToRoute('files.view.index'),
 			'show' => $this->urls->getWebroot() . '/index.php/f/',
 			'share' => self::SHARE,
