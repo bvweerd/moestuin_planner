@@ -16,7 +16,7 @@ import { $, esc, dialog, toast } from './dom.js';
 const WAIT = 2000, LOOK = 30000;
 export async function cloudMenu({ store, goto, newGarden }) {
   const cloud = new (withKey(Cloud, host))(host), b = $('#cloud');
-  let state = 'saving', chain = Promise.resolve(), timer = null, asked = null, told = null;
+  let state = 'saving', chain = Promise.resolve(), timer = null, wait = WAIT, asked = null, told = null;
   const TEXT = { saved: () => t('Saved'), saving: () => t('Saving…'), offline: () => t('Not saved yet'), conflict: () => t('Choose a version'), readonly: () => t('Read only'), gone: () => t('File is gone') };
   const show = (s) => { state = s; b.innerHTML = `☁ <span>${esc(TEXT[s]())}</span>`; b.setAttribute('aria-label', TEXT[s]()); b.dataset.state = s; };
   const link = (id) => Store.link(id), current = () => store.project?.id;
@@ -75,7 +75,10 @@ export async function cloudMenu({ store, goto, newGarden }) {
   }
   async function guard(fn) {
     try { return await fn(); } catch (e) {
-      if (e.status === 403 && link(current())) { Store.setLink(current(), { ...link(current()), readonly: true }); show('readonly'); } else show('offline');
+      if (e.status === 403 && link(current())) { Store.setLink(current(), { ...link(current()), readonly: true }); show('readonly'); } else {
+        show('offline');
+        if (!(e.status < 500) || e.status === 423) { wait = Math.min(wait * 2, LOOK); soon(wait); } // busy or away for a moment: again after 4, 8, 16 … seconds
+      }
       const text = e.status === 401 || e.status === 412 ? t('Nextcloud wants you to log in again. Your garden is safe in this browser; load the page again.') : e.status === 507 ? t('Your Nextcloud is full. Your garden is safe in this browser.') : e.status ? t('Nextcloud does not work now ({error}). Your garden is safe in this browser.', { error: e.message }) : null;
       if (text && told !== text) { told = text; toast(text); }
       return null;
@@ -91,9 +94,9 @@ export async function cloudMenu({ store, goto, newGarden }) {
       if (s === 'conflict' && asked !== link(now)?.rev) await choose();
     }
     for (const g of store.gardens()) if (g.id !== current()) await sync(g.id); // a conflict there waits until it is opened
-    told = null;
+    told = null; wait = WAIT;
   }));
-  const soon = () => { clearTimeout(timer); timer = setTimeout(saveAll, WAIT); };
+  const soon = (ms = WAIT) => { clearTimeout(timer); timer = setTimeout(saveAll, ms); };
 
   /** Somebody else saved the open garden. */
   async function choose() {
@@ -165,9 +168,9 @@ export async function cloudMenu({ store, goto, newGarden }) {
     show(link(current())?.readonly ? 'readonly' : 'saving');
     store.on((what) => { if (what === 'change' || what === 'load') { const l = link(current()); show(l?.gone ? 'gone' : l?.readonly ? 'readonly' : dirty(store.project, l) ? 'saving' : 'saved'); soon(); } });
     document.addEventListener('visibilitychange', () => { if (document.hidden) { if (timer) saveAll(); } else look(); });
-    window.addEventListener('online', soon);
+    window.addEventListener('online', () => soon());
     window.addEventListener('beforeunload', (e) => { if (state === 'saving' || state === 'offline') { saveAll(); e.preventDefault(); } });
-    setInterval(() => { look(); if (state === 'offline') soon(); }, LOOK);
+    setInterval(() => { look(); if (state === 'offline' && !timer) soon(); }, LOOK);
     inPhone(host, () => toast(t('This does not work inside the app of Nextcloud. Open the plan in the browser of your phone for it.')));
     return (host.file && link(current())?.id !== host.file ? wanted() : look()).then(saveAll);
   }

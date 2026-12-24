@@ -96,6 +96,12 @@ test('moved in Files: goes on there; deleted: not made again by itself', async (
   await a.change("p.wishes.push({ crop: 'leek', area: 3 })"); await a.state('gone'); expect(await garden()).toBe(null);
   await a.app.locator('#cloud').click(); await a.app.locator('dialog [value=again]').click(); await a.state('saved'); expect((await garden()).name).toBe('My garden');
 });
+test('a server that is busy for a moment: saved a few seconds later, not half a minute', async ({ device }) => {
+  const a = await device('anna', { fresh: true }); await a.rename('My garden'); await a.state('saved');
+  let refused = 0; await a.context.route('**/remote.php/dav/files/**', (r) => (r.request().method() === 'PUT' && !refused++ ? r.fulfill({ status: 503, body: '' }) : r.fallback()));
+  await a.change("p.wishes.push({ crop: 'leek', area: 5 })"); await a.state('offline'); await a.state('saved'); expect(refused).toBe(2);
+  expect((await garden()).wishes.some((w) => w.crop === 'leek' && w.area === 5)).toBe(true);
+});
 test('no network: work goes on, and is saved later', async ({ device }) => {
   const a = await device('anna', { fresh: true }); await a.rename('My garden'); await a.state('saved');
   await a.context.setOffline(true); await a.change("p.wishes.push({ crop: 'kale', area: 3 })"); await a.state('offline');
