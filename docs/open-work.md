@@ -6,6 +6,7 @@ Known limits, most useful first.
 - **Learning** is per crop, not per variety or bed, and believes the scales: half a harvest weighed looks like a poor year.
 - **Animals and compost**: round numbers per year; no young stock, no feed other than grain and hay, no grazing land.
 - **Own crops** take after a crop of the catalogue; they are not in the built-in recipes.
+- **Nextcloud**: only for version 35, and not in its app store; photos of deleted notes stay in the folder.
 - **Google Drive**: tested with a Drive in memory; not yet against Google itself, which needs the keys (drive.md).
 - **Fruit trees**: shade counts as one block that grows with age; rootstock and form (espalier, standard) are not asked.
 - **3D view**: to look at and select; drawing and moving is done on the plan. The ground is flat, and one look per crop.

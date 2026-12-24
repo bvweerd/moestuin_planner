@@ -2,11 +2,20 @@
 // Every change goes through commit(), so that it can be undone and is saved.
 import { normalise, clone, forLink, newId, number } from '../core/model.js';
 import { useOwnCrops } from '../data/crops.js';
+import { key } from './host.js';
 import { analyse } from '../analysis/index.js';
 
-const INDEX = 'mp.gardens', CURRENT = 'mp.current', DOC = 'mp.garden.', DRIVE = 'mp.drive.';
+const INDEX = key('mp.gardens'), CURRENT = key('mp.current'), DOC = key('mp.garden.'), LINK = key('mp.drive.');
 const MAX_HISTORY = 80, MAX_SHARE = 5e6;
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+
+/** A short fingerprint of a garden, to see whether it was changed since the last save. */
+export function mark(project) {
+  const s = JSON.stringify(normalise({ ...project, id: 'x' }));
+  let a = 5381, b = 52711;
+  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31) ^ c; a |= 0; b |= 0; }
+  return `${s.length}.${(a >>> 0).toString(36)}.${(b >>> 0).toString(36)}`;
+}
 
 export class Store {
   #project = null;
@@ -29,7 +38,7 @@ export class Store {
   openId(id) { const p = read(DOC + id); if (p) this.open(p); return !!p; }
   static restore() { try { const id = localStorage.getItem(CURRENT); return id ? read(DOC + id) : null; } catch { return null; } }
   remove(id) {
-    localStorage.removeItem(DOC + id); localStorage.removeItem(DRIVE + id);
+    localStorage.removeItem(DOC + id); localStorage.removeItem(LINK + id);
     localStorage.setItem(INDEX, JSON.stringify(this.gardens().filter((g) => g.id !== id)));
   }
 
@@ -67,16 +76,17 @@ export class Store {
     if (!this.project || key !== DOC + this.project.id || !value || this.gesture != null) return;
     try { this.take(JSON.parse(value)); } catch { /* damaged: keep ours */ }
   }
-  /** Another version of the open garden (another tab, Google Drive) comes in its place. */
+  /** Another version of the open garden (another tab, Google Drive, Nextcloud) comes in its place. */
   take(project) {
     this.project = normalise({ ...project, id: this.project.id });
     clearTimeout(this.timer); this.timer = null; this.undoStack = []; this.redoStack = []; this.result = null;
     if (this.selected && !this.find(this.selected)) this.selected = null;
     this.emit('load');
   }
-  /** Which file in Google Drive belongs to a garden: { id, rev, name, view, saved }. Not in the project itself. */
-  static drive(id) { return read(DRIVE + id); }
-  static setDrive(id, link) { if (link) localStorage.setItem(DRIVE + id, JSON.stringify(link)); else localStorage.removeItem(DRIVE + id); }
+  /** Which file in Google Drive or Nextcloud belongs to a garden: { id, rev, name, saved … }. Not in the project itself. */
+  static link(id) { return read(LINK + id); }
+  static setLink(id, link) { if (link) localStorage.setItem(LINK + id, JSON.stringify(link)); else localStorage.removeItem(LINK + id); }
+  static read(id) { return read(DOC + id); }
 
   save() { clearTimeout(this.timer); this.timer = setTimeout(() => this.saveNow(), 300); }
   flush() { if (this.timer) this.saveNow(); }

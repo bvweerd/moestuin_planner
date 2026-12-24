@@ -1,8 +1,9 @@
 // Optional forecast (settings.weather, off by default): sends only the position of the chosen weather station,
 // rounded to 0.1°, to Open-Meteo. Nothing about the user or the garden goes along.
+import { key } from './host.js';
 import { fromIso, today } from '../core/dates.js';
 
-const KEY = 'mp.weather', HOURS = 3;
+const KEY = key('mp.weather'), HOURS = 3;
 export async function forecast(station, fresh = false) {
   const at = `${station.lat.toFixed(1)},${station.lon.toFixed(1)}`;
   try { const c = JSON.parse(localStorage.getItem(KEY)); if (!fresh && c?.at === at && Date.now() - c.time < HOURS * 36e5) return shape(c.data); } catch { /* no cache */ }

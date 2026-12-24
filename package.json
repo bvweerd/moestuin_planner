@@ -9,8 +9,10 @@
     "check": "node tools/layers.mjs && node tools/sw.mjs --check && node tools/check.mjs",
     "i18n": "node tools/i18n.mjs",
     "sw": "node tools/sw.mjs",
+    "nextcloud": "node tools/nextcloud.mjs",
     "climate": "node tools/climate.mjs",
-    "ui": "playwright test"
+    "ui": "playwright test",
+    "ui:nextcloud": "playwright test -c playwright.nextcloud.config.mjs"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",

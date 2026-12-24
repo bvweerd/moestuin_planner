@@ -1,9 +1,12 @@
 // Photos of the diary. They live in IndexedDB of this browser, not in the project: that has to fit in localStorage. The
 // diary entry holds their ids; a saved file takes the photos along, a share link and Google Drive do not.
+// In Nextcloud they are files beside the garden (cloud.js).
+import { key } from './host.js';
+
 const DAY = 864e5, SIZE = 1280, IMAGE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, ID = /^[\w-]{1,60}$/;
 let db = null;
 const open = () => (db ??= new Promise((ok, no) => {
-  const r = indexedDB.open('moestuin', 1);
+  const r = indexedDB.open(key('moestuin'), 1);
   r.onupgradeneeded = () => r.result.createObjectStore('photos', { keyPath: 'id' });
   r.onsuccess = () => ok(r.result); r.onerror = () => { db = null; no(r.error); };
 }));
@@ -11,7 +14,19 @@ async function run(mode, fn) {
   const tx = (await open()).transaction('photos', mode), q = fn(tx.objectStore('photos'));
   return new Promise((ok, no) => { tx.oncomplete = () => ok(q?.result); tx.onerror = tx.onabort = () => no(tx.error); });
 }
-export const getPhoto = async (id) => (await run('readonly', (s) => s.get(id)))?.src ?? null;
+/** A photo that is in this browser. */
+export const readPhoto = async (id) => (await run('readonly', (s) => s.get(id)))?.src ?? null;
+let elsewhere = null;
+/** Where to look for a photo that is not in this browser (Nextcloud). */
+export const fetchPhotosWith = (fn) => { elsewhere = fn; };
+export async function getPhoto(id) {
+  const here = await readPhoto(id).catch(() => null);
+  if (here || !elsewhere || !ID.test(id)) return here;
+  const src = await elsewhere(id);
+  if (!src || !IMAGE.test(src)) return null;
+  await put(id, src).catch(() => {});
+  return src;
+}
 const put = (id, src) => run('readwrite', (s) => s.put({ id, src, time: Date.now() }));
 
 /** Make a picture smaller and keep it; gives its id. Throws when it is not a picture. */
@@ -32,7 +47,7 @@ export async function withPhotos(project) {
 /** Keep the photos that came with a file; never over one that is already here. */
 export async function takePhotos({ photos }) {
   if (!photos || typeof photos !== 'object') return;
-  for (const [id, src] of Object.entries(photos).slice(0, 5000)) if (ID.test(id) && typeof src === 'string' && IMAGE.test(src) && !(await getPhoto(id))) await put(id, src);
+  for (const [id, src] of Object.entries(photos).slice(0, 5000)) if (ID.test(id) && typeof src === 'string' && IMAGE.test(src) && !(await readPhoto(id))) await put(id, src);
 }
 /** Remove photos that no garden uses any more; those of the last day stay, for undo and for another tab. */
 export async function tidy(projects) {

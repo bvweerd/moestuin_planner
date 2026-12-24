@@ -3,6 +3,7 @@ import { CROP } from '../data/crops.js';
 import { newId, beds } from '../core/model.js';
 import { toIso, today, fromIso } from '../core/dates.js';
 import { t, L, num, dayLong, kgText } from './i18n.js';
+import { host } from './host.js';
 import { addPhoto, showPhotos, getPhoto } from './photos.js';
 import { esc, options, button, cropOptions, dot, dialog, toast, bedName, bedLinks, $ } from './dom.js';
 
@@ -31,7 +32,7 @@ export default {
         <p class="hint">${esc(t('Counts only when you weighed the whole harvest of that crop. The usual yield counts as one year, so that a single good or bad summer does not decide.'))}</p></section>` : ''}
       <section><div class="grouphead"><h2>${esc(t('Entries'))} <span class="muted">${list.length}</span></h2><select data-set="logFilter" aria-label="${esc(t('Show'))}">${options([['', t('Everything')], ...Object.entries(LOG).map(([k, [, x]]) => [k, t(x)]), ...[...new Set(p.journal.map((j) => j.crop).filter(Boolean))].map((c) => [c, L(CROP.get(c).name)])], filter)}</select></div>
         <ul class="log">${list.slice(0, ui.logAll ? 5000 : 60).map((j) => `<li><span aria-hidden="true">${LOG[j.type][0]}</span><div><b>${j.crop ? `${dot(CROP.get(j.crop))}${esc(L(CROP.get(j.crop).name))}` : esc(t(LOG[j.type][1]))}${j.kg != null ? ` · ${esc(kgText(j.kg))}` : ''}${j.n != null ? ` · ${num(j.n, 0)}` : ''}</b>${j.text ? `<p>${esc(j.text)}</p>` : ''}${j.photos?.length ? `<div class="photos">${j.photos.map((id) => `<button type="button" data-act="photo" data-id="${esc(id)}" aria-label="${esc(t('Show the photo'))}"><img data-photo="${esc(id)}" alt=""></button>`).join('')}</div>` : ''}<small class="muted">${esc(dayLong(fromIso(j.date)))}${j.bed && bedName(p, j.bed) ? ` · ${bedLinks(p, [{ id: j.bed, bed: j.bed }])}` : ''}</small></div><button type="button" class="x" data-act="removeLog" data-id="${esc(j.id)}" aria-label="${esc(t('Remove entry'))}">×</button></li>`).join('') || `<li class="muted">${esc(t('Nothing written yet. Write down what you sow, see and harvest: next year you will be glad you did.'))}</li>`}</ul>
-        ${p.journal.some((j) => j.photos?.length) ? `<p class="hint">${esc(t('Photos stay in this browser. “Save” puts them in the file; a share link and Google Drive do not hold them.'))}</p>` : ''}
+        ${p.journal.some((j) => j.photos?.length) ? `<p class="hint">${esc(host ? t('Photos are kept in Nextcloud, in the folder moestuin-photos beside the garden. A share link does not hold them.') : t('Photos stay in this browser. “Save” puts them in the file; a share link and Google Drive do not hold them.'))}</p>` : ''}
         ${list.length > 60 && !ui.logAll ? button('logAll', 'Show all') : ''}</section></div>`;
   },
   click: {

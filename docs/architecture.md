@@ -71,6 +71,11 @@ keeping counts only where it fits (`usable()`): nothing frozen in a salad, only 
 - **Animals, compost and manure**: `data/animals.js`, `analysis/balance.js`; the shopping list buys only the rest.
 - **Photos** (`ui/photos.js`) are in IndexedDB; the diary holds their ids. A saved file has them in `photos`.
 
+## Where it runs
+
+`ui/host.js`: `host` is null on the public site. In Nextcloud (docs/nextcloud.md) it tells the user and the addresses, names in the
+browser's storage get the user in front (`key()`), and `ui/cloudmenu.js` keeps every garden in step with its file.
+
 ## 3D view
 
 `output/scene.js` says, without the DOM, what stands where on a day: size, ripeness, colours, season, sun. The looks per crop are

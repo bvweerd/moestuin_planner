@@ -25,7 +25,8 @@ One button fills the beds from a wish list, with rotation, season, sun, neighbou
 you change yourself stays. In autumn the next year starts with the same wishes in new places.
 
 A garden lives in the browser, in a file, in a share link, or – once the site has its keys – in your own Google Drive, also to
-work on it together.
+work on it together. With a Nextcloud of your own it can [run there as an app](docs/nextcloud.md): every garden is then a file in
+Nextcloud, saved by itself, on all your devices.
 
 ![Homestead with grain fields near Stockholm](docs/img/homestead.png)
 
@@ -43,9 +44,10 @@ No build step and no framework: plain ES modules on GitHub Pages.
 ```sh
 npm start        # http://127.0.0.1:8000/app/
 npm ci && npm test && npm run check && npm run i18n && npm run ui
+npm run nextcloud    # packs the Nextcloud app; npm run ui:nextcloud tests it in a real Nextcloud (needs PHP 8.3)
 npm run sw       # after every change in app/: renews the offline file list
 ```
 
-[Plan](docs/plan.md) · [Architecture](docs/architecture.md) · [Sources](docs/sources.md) · [Google Drive](docs/drive.md) · [Open work](docs/open-work.md) · [Working agreements](CLAUDE.md)
+[Plan](docs/plan.md) · [Architecture](docs/architecture.md) · [Sources](docs/sources.md) · [Google Drive](docs/drive.md) · [Nextcloud](docs/nextcloud.md) · [Open work](docs/open-work.md) · [Working agreements](CLAUDE.md)
 
 All rights reserved, see [LICENSE](LICENSE). Climate data: KNMI and SMHI, CC BY 4.0.

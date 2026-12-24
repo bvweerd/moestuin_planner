@@ -39,6 +39,8 @@ Begin je midden in het seizoen, dan plant de app vanaf vandaag: koop plantjes wa
   oppervlakte opnieuw. Druk daarna op *Als mijn wensenlijst gebruiken* en vul de bedden.
 - **Google Drive**: bewaar de tuin in je eigen Drive en werk er samen aan. De knop verschijnt als de site is ingesteld
   ([docs/drive.md](docs/drive.md)).
+- **Nextcloud**: heb je een eigen Nextcloud-server, dan kan de planner daar als app draaien. Elke tuin is dan een bestand dat vanzelf
+  wordt opgeslagen, op al je apparaten ([docs/nextcloud.md](docs/nextcloud.md)).
 
 ## Goed om te weten
 

@@ -2,34 +2,26 @@
 // when somebody else saved in the meantime the user chooses. A newer version comes in by itself only when nothing was
 // changed here. Which file belongs to a garden is kept in this browser, so a share link or file holds no Drive id.
 import { Drive, driveConfig, revisionOf } from './drive.js';
-import { Store } from './store.js';
+import { Store, mark } from './store.js';
 import { normalise, newId } from '../core/model.js';
 import { t } from './i18n.js';
 import { $, esc, dialog, toast } from './dom.js';
-
-/** A short fingerprint of a garden, to see whether it was changed since the last save. */
-function mark(project) {
-  const s = JSON.stringify(normalise({ ...project, id: 'x' }));
-  let a = 5381, b = 52711;
-  for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = (a * 33) ^ c; b = (b * 31) ^ c; a |= 0; b |= 0; }
-  return `${s.length}.${(a >>> 0).toString(36)}.${(b >>> 0).toString(36)}`;
-}
 
 export async function driveMenu({ store, goto }) {
   const cfg = await driveConfig();
   if (!cfg) return;
   const drive = new Drive(cfg), b = $('#drive');
   let shared = new URL(location.href).searchParams.get('drive'), told = null;
-  const link = () => store.project && Store.drive(store.project.id);
+  const link = () => store.project && Store.link(store.project.id);
   const show = () => { b.classList.toggle('linked', Boolean(link())); };
-  const remember = (meta, project) => { Store.setDrive(store.project.id, { id: meta.id, rev: revisionOf(meta), name: meta.name, view: /^https:\/\//.test(meta.webViewLink ?? '') ? meta.webViewLink : null, saved: mark(project) }); show(); };
+  const remember = (meta, project) => { Store.setLink(store.project.id, { id: meta.id, rev: revisionOf(meta), name: meta.name, view: /^https:\/\//.test(meta.webViewLink ?? '') ? meta.webViewLink : null, saved: mark(project) }); show(); };
   const who = (meta) => meta.lastModifyingUser?.displayName ?? t('Somebody');
   const fileName = () => `${store.project.name || t('Kitchen garden')}.json`;
 
   /** A file from Drive: in the place of the same garden when that has no changes, else as a garden of its own. */
   function put(meta, project) {
     normalise(project); // throws on a file that is not a garden
-    const known = store.gardens().find((g) => Store.drive(g.id)?.id === meta.id);
+    const known = store.gardens().find((g) => Store.link(g.id)?.id === meta.id);
     if (known && known.id !== store.project?.id) store.openId(known.id);
     if (known && mark(store.project) === link().saved) { store.take(project); store.saveNow(); } else store.open({ ...project, id: newId('g') });
     remember(meta, store.project);
@@ -45,7 +37,7 @@ export async function driveMenu({ store, goto }) {
     if (a?.action === 'new') { remember(await drive.files.create(fileName().replace(/\.json$/, ' (2).json'), project), project); toast(t('Saved in Google Drive.')); }
     if (a?.action === 'theirs') {
       const x = await drive.files.read(l.id); normalise(x.project);
-      Store.setDrive(project.id, null); // mine goes on without the file
+      Store.setLink(project.id, null); // mine goes on without the file
       put(x.meta, x.project); goto('garden');
     }
   }
@@ -87,7 +79,7 @@ export async function driveMenu({ store, goto }) {
     if (r?.action === 'save') await guard(save);
     if (r?.action === 'open') await guard(() => open());
     if (r?.action === 'copy') await guard(copyLink);
-    if (r?.action === 'forget') { Store.setDrive(store.project.id, null); show(); toast(t('Unlinked. The file stays in Google Drive.')); }
+    if (r?.action === 'forget') { Store.setLink(store.project.id, null); show(); toast(t('Unlinked. The file stays in Google Drive.')); }
     if (r?.action === 'shared') await guard(async () => { if (await open(shared)) { shared = null; const u = new URL(location.href); u.searchParams.delete('drive'); history.replaceState(null, '', u.href); } });
   }
   b.hidden = false; b.addEventListener('click', menu);

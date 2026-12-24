@@ -12,8 +12,11 @@ import { grouped } from '../analysis/tasks.js';
 import { doyOf, today } from '../core/dates.js';
 import { NotAProject } from '../core/sanitize.js';
 import { newId } from '../core/model.js';
+import { T } from '../core/text.js';
 import { forecast } from './weather.js';
 import { driveMenu } from './drivemenu.js';
+import { cloudMenu } from './cloudmenu.js';
+import { host, key } from './host.js';
 import garden, { loadPicture } from './garden.js';
 import crops from './crops.js';
 import calendar from './calendar.js';
@@ -27,6 +30,7 @@ import self from './self.js';
 const VIEWS = [garden, crops, calendar, tasks, diary, pantry, recipes, shop, self];
 const NAV_ICON = { garden: '🗺️', crops: '🥕', calendar: '📅', tasks: '✅', diary: '📓', pantry: '🫙', recipes: '🍲', shop: '🛒', self: '🌾' };
 const store = new Store(), root = $('#view');
+let cloud = null; // in Nextcloud: the gardens as files
 const ctx = {
   store, root, view: garden, weather: null, weatherError: false,
   ui: { tool: 'select', tab: 'sel', wholeYear: true, doy: doyOf(today()), sun: false, grid: true, calSort: 'start', setTool() {} },
@@ -123,10 +127,10 @@ const saveFile = async () => { document.activeElement?.blur(); // a field that i
   download(`${(store.project.name || 'moestuin').replace(/[^\p{L}\p{N}]+/gu, '-').toLowerCase()}-${store.project.year}.json`, JSON.stringify(await withPhotos(store.project), null, 1)); toast(t('Saved as a file in your downloads.')); };
 const on = (id, fn) => $(id).addEventListener('click', fn);
 on('#undo', () => store.undo()); on('#redo', () => store.redo());
-on('#gardens', () => gardenList(ctx)); on('#settings', () => settings(ctx)); on('#help', () => help()); on('#printBtn', () => print(ctx)); on('#save', saveFile);
+on('#gardens', () => (cloud ? cloud.menu() : gardenList(ctx))); on('#settings', () => settings(ctx)); on('#help', () => help()); on('#printBtn', () => print(ctx)); on('#save', saveFile);
 on('#openBtn', () => $('#fileOpen').click());
 on('#share', async () => {
-  const url = `${location.origin}${location.pathname}#p=${await encodeShare(store.project)}`;
+  const url = `${host?.share ?? location.origin + location.pathname}#p=${await encodeShare(store.project)}`;
   try { await navigator.clipboard.writeText(url); toast(t('Link copied. It holds the plan, without diary, store, notes and picture.')); } catch { window.prompt(t('Copy this link'), url); }
 });
 on('#prev', () => { store.selected = null; store.commit((p) => { p.year -= 1; }); });
@@ -150,12 +154,12 @@ $('#filePicture').addEventListener('change', (e) => { const f = e.target.files[0
 // --- language --------------------------------------------------------------------------------------------------------
 async function useLanguage(code) {
   let dict = {};
-  if (code !== 'en') try { dict = await (await fetch(`i18n/${code}.json`)).json(); } catch { code = 'en'; }
+  if (code !== 'en') try { dict = await (await fetch(host ? host.texts.replace(/xx$/, code) : `i18n/${code}.json`)).json(); } catch { code = 'en'; }
   setLanguage(code, dict);
   document.documentElement.lang = code;
-  try { localStorage.setItem('mp.lang', code); } catch { /* private window */ }
+  try { localStorage.setItem(key('mp.lang'), code); } catch { /* private window */ }
   $('#lang').innerHTML = Object.entries(LANGUAGES).map(([k, [short, long]]) => `<button type="button" data-lang="${k}" lang="${k}" aria-label="${long}" title="${long}" aria-pressed="${k === code}">${short}</button>`).join('');
-  translateDom(); render();
+  translateDom(); render(); cloud?.relabel();
 }
 $('#lang').addEventListener('click', (e) => { const l = e.target.closest('[data-lang]')?.dataset.lang; if (l) useLanguage(l); });
 
@@ -167,17 +171,21 @@ async function boot() {
     try { store.open(await decodeShare(link)); toast(t('Garden from the link opened as a copy of your own.')); return; } catch { toast(t('This link is damaged or incomplete.')); }
   }
   const saved = Store.restore();
+  if (!saved && await cloud?.first()) return;
   try { if (saved) { store.open(saved); return; } } catch { /* damaged: start anew */ }
   for (;;) if (await newGarden(ctx, true)) return; // the welcome dialog is the only way in
 }
 let saved = null;
-try { saved = localStorage.getItem('mp.lang'); } catch { /* private window */ }
-await useLanguage(chooseLanguage(new URLSearchParams(location.search).get('lang'), saved, navigator.languages));
+try { saved = localStorage.getItem(key('mp.lang')); } catch { /* private window */ }
+await useLanguage(chooseLanguage(new URLSearchParams(location.search).get('lang'), saved, [host?.lang, ...navigator.languages].filter(Boolean)));
+if (host) { $('#save').dataset.key = T('Download'); translateDom(); } // the gardens are saved by themselves: this button makes a copy
 window.__app = { store, ctx, missing, language };
+if (host) cloud = window.__app.cloud = await cloudMenu({ store, goto, newGarden: () => newGarden(ctx) });
 await boot();
-tidy(store.gardens().map((g) => { try { return JSON.parse(localStorage.getItem(`mp.garden.${g.id}`)) ?? {}; } catch { return {}; } })).catch(() => {});
-window.__app.drive = driveMenu({ store, goto }); // hidden when this site has no keys (app/drive.json)
-if ('serviceWorker' in navigator && location.protocol === 'https:') {
+tidy(store.gardens().map((g) => Store.read(g.id) ?? {})).catch(() => {});
+if (cloud) cloud.begin();
+else window.__app.drive = driveMenu({ store, goto }); // hidden when this site has no keys (app/drive.json)
+if (!host && 'serviceWorker' in navigator && location.protocol === 'https:') {
   const had = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.register('sw.js').catch(() => {});
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast(t('A new version is ready; it opens the next time.')); });
