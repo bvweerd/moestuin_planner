@@ -13,7 +13,7 @@ const colours = (page) => page.evaluate(async () => { // the number of different
 test('3D: plants through the year, sun, select, back to the plan', async ({ page }) => {
   await start(page, { template: 'greenhouse' });
   await page.click('[data-act=threeD]');
-  await expect(page.locator('#canvas3d')).toBeVisible();
+  await expect(page.locator('#canvas3d')).toBeVisible({ timeout: 30_000 }); // three.js and the first picture, drawn on the processor
   expect(await plants(page)).toBeGreaterThan(300); expect(await colours(page)).toBeGreaterThan(200);
   const july = await plants(page);
   await page.locator('[data-live=doy]').fill('15'); await expect(page.locator('#doyText')).toContainText('15');
