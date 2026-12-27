@@ -19,7 +19,7 @@ place → dates, rotation and jobs → diary, harvest and winter store. Structur
   goes into the lists of `core/sanitize.js`, or it is lost on loading.
 - The content security policy in `app/index.html` allows no inline scripts and only Open-Meteo and
   Google (Drive, `docs/drive.md`) as other hosts.
-- After every change in `app/`: `npm run sw` (offline file list; a test fails without it).
+- After every change in `app/`: `npm run sw` (offline file list and preload links; a test fails without it).
 
 ## Rules for the domain
 

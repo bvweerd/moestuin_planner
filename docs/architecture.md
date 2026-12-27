@@ -114,5 +114,5 @@ only the PHP namespace differs. What an app calls itself, its files and its fold
 | `npm run check` | layers, `sw.js`, all crop data, and 688 plans: 43 places × 4 templates × 4 years |
 | `npm run i18n` | missing, unused or damaged translations (`node tools/i18n.mjs --list` prints all texts) |
 | `npm run ui` | Playwright: every screen, three languages, light and dark, phone and desktop, axe. `CHROMIUM=/path` uses your own browser |
-| `npm run sw` | renews the file list and version in `app/sw.js` |
+| `npm run sw` | renews the `modulepreload` links in `app/index.html` (so the browser fetches every module at once) and the file list and version in `app/sw.js` |
 | `npm run climate` | fetches the climate data anew from KNMI and SMHI (some minutes) |
