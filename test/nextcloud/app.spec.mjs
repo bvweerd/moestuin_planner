@@ -155,8 +155,10 @@ test('jobs as tasks in a calendar: ticks go both ways, own additions stay, and o
   await cal('PUT', 'moestuin/dentist.ics', { body: 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nPRODID:x\r\nBEGIN:VEVENT\r\nUID:dentist\r\nDTSTAMP:20260101T000000Z\r\nDTSTART;VALUE=DATE:20260105\r\nSUMMARY:Dentist\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n', headers: { 'Content-Type': 'text/calendar' } });
   await a.change("p.jobs = p.jobs.filter((j) => j.id !== 'jB')"); await a.sync();
   await expect.poll(async () => (await objects('moestuin')).some((n) => n.includes('-jB.'))).toBe(false);
+  // off, while the server is busy for a moment: asked again, so nothing stays behind
+  let refused = 0; await a.context.route('**/remote.php/dav/calendars/**', (r) => (r.request().method() === 'DELETE' && !refused++ ? r.fulfill({ status: 500, body: '' }) : r.fallback()));
   await a.open(); await expect(a.app.locator('dialog [name=calendar]')).toHaveValue('moestuin'); await a.app.locator('dialog [name=calendar]').selectOption(''); await a.app.locator('dialog [value=ok]').click();
-  await expect.poll(() => objects('moestuin')).toEqual(['dentist.ics']);
+  await expect.poll(() => objects('moestuin')).toEqual(['dentist.ics']); expect(refused).toBeGreaterThan(1);
 });
 test('the week list comes by mail, on request and on the chosen day', async ({ device }) => {
   await mailbox(async (mails) => {
