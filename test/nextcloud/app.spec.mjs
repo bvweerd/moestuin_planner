@@ -21,8 +21,7 @@ const test = base.extend({
       page.on('pageerror', (e) => { if (/\/moestuin\//.test(e.stack)) bad.push(e.stack); });
       page.on('console', (m) => { if (m.type() === 'error' && /Content.Security|moestuin\/web/.test(m.text() + m.location().url)) bad.push(m.text()); });
       page.on('request', (r) => { const u = new URL(r.url()); if (u.protocol.startsWith('http') && u.hostname !== '127.0.0.1') bad.push(`request to ${u.hostname}`); });
-      await page.goto(`${SITE}/index.php/login`); await page.fill('#user', uid(user)); await page.fill('#password', PASS); await page.keyboard.press('Enter'); await page.waitForURL(/apps/, { waitUntil: 'commit' });
-      await page.goto(`${SITE}/index.php/apps/moestuin/`);
+      await page.goto(`${SITE}/index.php/login?redirect_url=${encodeURIComponent('/index.php/apps/moestuin/')}`); await page.fill('#user', uid(user)); await page.fill('#password', PASS); await page.keyboard.press('Enter'); await page.waitForURL('**/apps/moestuin/', { waitUntil: 'commit' });
       const app = page.frameLocator('#moestuin');
       if (fresh) { await app.locator('[value=kitchen]').check(); await app.locator('button[value=ok]').click(); }
       await app.locator('#canvas .plot').waitFor();
