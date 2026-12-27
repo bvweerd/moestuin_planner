@@ -14,11 +14,20 @@ const NS = 'xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:cs="htt
 const xml = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 const last = (href) => decodeURIComponent(href.replace(/\/$/, '').split('/').pop());
 
+/** A server that is busy for a moment (“database is locked”) is asked again; only for what may safely be asked twice. */
+async function patient(fn) {
+  for (const wait of [500, 1500, 4000]) {
+    try { return await fn(); } catch (e) { if (!(e.status >= 500 || e.status === 423)) throw e; }
+    await new Promise((ok) => setTimeout(ok, wait));
+  }
+  return fn();
+}
+
 /** The calendars of this user, and the objects of one garden in them. */
 class Calendars {
   constructor(cloud) { this.cloud = cloud; this.home = `${cloud.host.dav}/calendars/${encodeURIComponent(cloud.host.uid)}/`; }
   async ask(method, path, body, depth) {
-    const r = await this.cloud.call(method, path, { body: `<?xml version="1.0"?>${body}`, headers: { Depth: depth, 'Content-Type': 'application/xml; charset=utf-8' } });
+    const r = await patient(() => this.cloud.call(method, path, { body: `<?xml version="1.0"?>${body}`, headers: { Depth: depth, 'Content-Type': 'application/xml; charset=utf-8' } }));
     return [...new DOMParser().parseFromString(await r.text(), 'text/xml').getElementsByTagNameNS('DAV:', 'response')].map((el) => ({ el, href: el.getElementsByTagNameNS('DAV:', 'href')[0].textContent, get: (n) => el.getElementsByTagNameNS('*', n)[0]?.textContent ?? '', has: (n) => el.getElementsByTagNameNS('*', n).length > 0 }));
   }
   /** Those in which this user may write: [{ id, name, tasks, events }] */
@@ -50,8 +59,8 @@ class Calendars {
     return out;
   }
   // 412: somebody was there in the meantime; the next look sees it
-  put(id, { name, text, etag }) { return this.cloud.call('PUT', this.path(id, name), { body: text, headers: { 'Content-Type': 'text/calendar; charset=utf-8', ...(etag ? { 'If-Match': etag } : { 'If-None-Match': '*' }) }, fine: [412] }); }
-  remove(id, { name, etag }) { return this.cloud.call('DELETE', this.path(id, name), { headers: etag ? { 'If-Match': etag } : {}, fine: [404, 412] }); }
+  put(id, { name, text, etag }) { return patient(() => this.cloud.call('PUT', this.path(id, name), { body: text, headers: { 'Content-Type': 'text/calendar; charset=utf-8', ...(etag ? { 'If-Match': etag } : { 'If-None-Match': '*' }) }, fine: [412] })); }
+  remove(id, { name, etag }) { return patient(() => this.cloud.call('DELETE', this.path(id, name), { headers: etag ? { 'If-Match': etag } : {}, fine: [404, 412] })); }
 }
 /** One at a time: a Nextcloud with SQLite refuses (“database is locked”) what is written side by side. */
 async function each(list, fn) { for (const x of list) await fn(x); }
@@ -62,8 +71,8 @@ export function cloudJobs({ store }) {
   const link = () => store.project && Store.link(store.project.id), url = (file) => host.jobs.replace(/0$/, file);
   const send = async (method, path, data) => (await cloud.call(method, path, { body: data && JSON.stringify(data), headers: { 'Content-Type': 'application/json' } })).json();
   const queue = (fn) => { const r = chain.then(fn); chain = r.catch(() => {}); return r; };
-  async function choice(file) { if (!known.has(file)) known.set(file, await send('GET', url(file))); return known.get(file); }
-  const save = async (file, set) => known.set(file, { ...known.get(file), ...await send('PUT', url(file), set) }).get(file);
+  async function choice(file) { if (!known.has(file)) known.set(file, await patient(() => send('GET', url(file)))); return known.get(file); }
+  const save = async (file, set) => known.set(file, { ...known.get(file), ...await patient(() => send('PUT', url(file), set)) }).get(file);
 
   /** Calendar and garden together: ticks come in, new and changed jobs go out. */
   async function agenda(file, set, l) {

@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # A real Nextcloud for the tests, with the app installed and the users "anna x@test" and bo (password Test-geheim-123).
-# tools/nextcloud-server.sh <folder>: downloads the pinned version there the first time, then serves on 127.0.0.1:8130, 8131
+# tools/nextcloud-server.sh <folder> [prepare]: downloads the pinned version there the first time, then serves on 127.0.0.1:8130, 8131
 # and 8132: for each worker a server with a database of its own, because SQLite does not take many writers at once.
+# With `prepare` it stops after the installation, before the app is in it: CI keeps that folder (actions/cache).
 set -euo pipefail
 VERSION=35.0.4 ROOT=$(cd "$(dirname "$0")/.." && pwd) DIR=${1:?folder} PASS=Test-geheim-123
 mkdir -p "$DIR"; DIR=$(cd "$DIR" && pwd)
@@ -20,6 +21,7 @@ if [ ! -f "$DIR/ready" ]; then
   OC_PASS=$PASS php occ user:add --password-from-env --display-name Bo bo
   touch "$DIR/ready"
 fi
+if [ "${2:-}" = prepare ]; then exit 0; fi
 node "$ROOT/tools/nextcloud.mjs"
 rm -rf "$DIR/nextcloud/apps/moestuin"; cp -r "$ROOT/dist/moestuin" "$DIR/nextcloud/apps/moestuin"
 cd "$DIR/nextcloud"; php occ app:enable moestuin; php occ upgrade -q || true # another version than the last time
