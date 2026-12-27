@@ -30,10 +30,9 @@ php occ config:system:set mail_smtpmode --value smtp; php occ config:system:set 
 php occ config:system:set mail_from_address --value garden; php occ config:system:set mail_domain --value example.test
 trap 'kill $(jobs -p) 2>/dev/null' EXIT
 trap 'exit 0' TERM INT
-rm -rf "$DIR/opcache"; mkdir "$DIR/opcache" # compiled PHP, shared by the servers
 for n in 2 1 0; do # 8130 last: the tests start when that one answers
   rm -rf "$DIR/data$n" "$DIR/config$n"; cp -r "$DIR/data" "$DIR/data$n"; cp -r config "$DIR/config$n"
   sed -i "s|'$DIR/data'|'$DIR/data$n'|; s|127.0.0.1:8130|127.0.0.1:813$n|g; s|=> 8230|=> 823$n|" "$DIR/config$n/config.php"
-  NEXTCLOUD_CONFIG_DIR="$DIR/config$n" PHP_CLI_SERVER_WORKERS=5 php -d opcache.enable=1 -d opcache.enable_cli=1 -d opcache.file_cache="$DIR/opcache" -S "127.0.0.1:813$n" 2>"$DIR/server$n.log" &
+  NEXTCLOUD_CONFIG_DIR="$DIR/config$n" PHP_CLI_SERVER_WORKERS=5 php -d opcache.enable=1 -d opcache.enable_cli=1 -S "127.0.0.1:813$n" 2>"$DIR/server$n.log" &
 done
 wait
