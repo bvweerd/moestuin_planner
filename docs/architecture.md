@@ -72,6 +72,14 @@ keeping counts only where it fits (`usable()`): nothing frozen in a salad, only 
   Their feed from the own land is `plan/feed.js`: crops that ripen here, and a mixture for poultry with its limits.
 - **Photos** (`ui/photos.js`) are in IndexedDB; the diary holds their ids. A saved file has them in `photos`.
 
+## Pages for search engines
+
+Search engines ignore what is after a `#`. `npm run pages` (`tools/pages.mjs`) therefore writes plain HTML in the three languages: a
+home (`index.html` is the English one), a page per crop of `tools/pages-crops.mjs` and one per month, from the same data and timing as
+the app. They are never edited by hand. Dates are in words ("half mei"), because the model is right to about two weeks; the month
+pages keep the usual time apart from what is still possible. An address that is live stays. `google*.html` proves to Google Search
+Console who owns the site.
+
 ## Where it runs
 
 `ui/host.js`: `host` is null on the public site. In Nextcloud (docs/nextcloud.md) it tells the user and the addresses, names in the

@@ -20,6 +20,8 @@ place → dates, rotation and jobs → diary, harvest and winter store. Structur
 - The content security policy in `app/index.html` allows no inline scripts and only Open-Meteo and
   Google (Drive, `docs/drive.md`) as other hosts.
 - After every change in `app/`: `npm run sw` (offline file list and preload links; a test fails without it).
+- After a change to crops, climate, timing, pests, preserving or their texts: `npm run pages` (the pages for search engines; a test
+  fails without it).
 
 ## Rules for the domain
 

@@ -9,6 +9,7 @@
     "test": "node --test test/*.test.mjs",
     "check": "node tools/layers.mjs && node tools/preload.mjs --check && node tools/sw.mjs --check && node tools/check.mjs",
     "i18n": "node tools/i18n.mjs",
+    "pages": "node tools/pages.mjs",
     "sw": "node tools/preload.mjs && node tools/sw.mjs",
     "nextcloud": "node tools/nextcloud.mjs",
     "climate": "node tools/climate.mjs",

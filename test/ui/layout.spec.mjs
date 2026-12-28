@@ -51,3 +51,20 @@ test('a narrow phone with a wide font: no page is wider than the screen', async 
   await page.addStyleTag({ content: '* { letter-spacing: 0.06em !important; }' });
   for (const v of VIEWS) { await go(page, v); await fits(page, v); }
 });
+for (const colorScheme of ['light', 'dark']) {
+  test.describe(`pages for search engines, ${colorScheme}`, () => {
+    test.use({ colorScheme });
+    test('fit the screen, are accessible and lead to the app', async ({ page }) => {
+      for (const p of ['', 'nl/', 'nl/tomaten/', 'sv/sa-i-maj/', 'en/kale/']) {
+        await page.goto(`../${p}`);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), p).toBeLessThanOrEqual(1);
+        const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).analyze();
+        expect(r.violations.map((x) => `${p}: ${x.id} ${x.nodes.slice(0, 3).map((n) => n.target).join(' | ')}`)).toEqual([]);
+      }
+      await page.goto('../nl/tomaten/');
+      await page.click('main .button');
+      await expect(page).toHaveURL(/app\/\?lang=nl#crops$/);
+      await expect(page.locator('html')).toHaveAttribute('lang', 'nl');
+    });
+  });
+}
