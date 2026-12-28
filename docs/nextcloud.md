@@ -7,19 +7,24 @@ seconds after each change. Nothing goes through Google or another site; only the
 
 For Nextcloud 35 with PHP 8.3 or later, on a server where you may add apps.
 
-1. Get `moestuin.tar.gz`: `npm run nextcloud` makes it in `dist/`.
-2. Unpack it in the folder for apps, as the user of the web server:
-   ```sh
-   cd /var/www/nextcloud/apps        # or custom_apps
-   sudo -u www-data tar xzf /path/to/moestuin.tar.gz
-   sudo -u www-data php ../occ app:enable moestuin
-   ```
-   In Docker (official image): `docker cp moestuin.tar.gz <container>:/tmp/`, then
-   `docker exec -u www-data <container> sh -c 'cd custom_apps && tar xzf /tmp/moestuin.tar.gz && php ../occ app:enable moestuin'`.
-3. *Kitchen garden* is in the menu of apps. For some people only: *Apps* → the app → *Limit to groups*.
+On the server itself (over SSH):
 
-**Update**: remove the folder `moestuin`, unpack the new one and run `php occ upgrade` in the same way (without it Nextcloud shows its update page). The gardens are in Files, not in that folder.
-**Remove**: `occ app:remove moestuin`; the gardens stay in Files.
+```sh
+curl -fsSL https://bvweerd.github.io/moestuin_planner/site/nextcloud.sh | sudo bash
+```
+
+That is all: the script finds Nextcloud, also in Docker or Podman, puts the app in the folder for apps and switches it on. After that it is in
+the menu of apps. For some people only: *Apps* → the app → *Limit to groups*; an update keeps that.
+
+- **Update**: the same line again. The gardens are in Files, not in the folder of the app. When something goes wrong the version you had comes back.
+- **Not found**: give the folder with `occ`, `… | sudo bash -s -- /path/to/nextcloud`, or the container, `… | sudo bash -s -- --container <name>`.
+- **Remove**: `occ app:remove moestuin`; the gardens stay in Files.
+- **By hand**: unpack [moestuin.tar.gz](https://github.com/bvweerd/moestuin_planner/releases/download/nextcloud/moestuin.tar.gz) in the folder for apps as the
+  user of the web server, and `occ app:enable moestuin`.
+- Where you cannot run commands on the server (hosted Nextcloud, the snap) this does not work.
+
+CI puts the package there after every change on main, once all tests are green (the release *nextcloud*). `npm run nextcloud` makes the same one in
+`dist/`; `site/nextcloud.sh --package <file>` installs that. The app store is no option: it asks for an open licence.
 
 An existing garden comes along with *Open* and a file saved on the public site.
 

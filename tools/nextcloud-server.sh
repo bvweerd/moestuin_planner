@@ -23,8 +23,8 @@ if [ ! -f "$DIR/ready" ]; then
 fi
 if [ "${2:-}" = prepare ]; then exit 0; fi
 node "$ROOT/tools/nextcloud.mjs"
-rm -rf "$DIR/nextcloud/apps/moestuin"; cp -r "$ROOT/dist/moestuin" "$DIR/nextcloud/apps/moestuin"
-cd "$DIR/nextcloud"; php occ app:enable moestuin; php occ upgrade -q || true # another version than the last time
+bash "$ROOT/site/nextcloud.sh" --package "$ROOT/dist/moestuin.tar.gz" "$DIR/nextcloud" # as somebody installs it, or updates it
+cd "$DIR/nextcloud"
 php occ user:setting "anna x@test" settings email anna@example.test
 php occ config:system:set mail_smtpmode --value smtp; php occ config:system:set mail_smtphost --value 127.0.0.1; php occ config:system:set mail_smtpport --type integer --value 8230
 php occ config:system:set mail_from_address --value garden; php occ config:system:set mail_domain --value example.test
