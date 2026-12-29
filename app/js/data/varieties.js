@@ -112,14 +112,40 @@ const RANGE = {
   clover: { nl: 'Arimaiciai|v;Axi|v;Jura|v;Lightning|v;Pier|v', se: 'Blodklöver|r;Perserklöver|r' },
 };
 
+// How early the other varieties are, checked the same day (docs/sources.md).
+//   ELSEWHERE  days, in the days of Runåbergs: the same variety under another spelling there, or the days of other seed houses
+//              divided by what those give for the varieties they share with Runåbergs.
+//   SAID       only a word of the seller or the breeder: shown, not calculated with.
+const ELSEWHERE = {
+  tomato: { 'Lemon Boy': 71, 'Noire de Crimée': 78, 'Rio Grande': 77 },
+  'tomato-cherry': { 'Black Cherry': 66, 'Cherry Falls': 59, 'Deep Red Desire': 61, 'Principe Borghese': 67, Sungold: 64 },
+  pepper: { 'California Wonder': 70 }, pumpkin: { 'Baby Bear': 109, Hunter: 87 }, 'sugar-pea': { Nairobi: 60, 'Oregon Sugar Pod': 63, Record: 70 },
+  'runner-bean': { Admires: 54, 'Blue Lake': 75, Carminat: 67, Celebration: 70, Cobra: 61, Preisgewinner: 67 },
+  kale: { 'Half Tall': 60, 'Westlandse Winter': 70 }, radish: { Amethyst: 23, 'French Breakfast 3': 24 }, turnip: { Snowball: 50 },
+  leek: { 'Blaugrüner Winter': 105 }, 'spring-onion': { 'Long White Ishikura': 65 }, carrot: { 'Flakkée 2': 140, Oxheart: 120 },
+  beetroot: { 'Detroit 2': 54 }, lettuce: { 'Hilde II': 48, 'Merveille des quatre saisons': 65, 'New Red Fire': 49 }, chard: { 'White silver 2': 52 },
+};
+const SAID = {
+  early: {
+    tomato: ['Agro', 'Hildares'], pepper: ['Amyka', 'Spiralus', 'Warrior'], chilli: ['Hyper', 'Japo', 'Toofan'], aubergine: ['Teresa'],
+    'tomato-cherry': ['Balconi Red', 'Balconi Yellow', 'Bronzy', 'Cocktail Crush', 'Funnyplums Creamy Yellow', 'Golden Pearl', 'Krebs Brown Tasty', 'Petita', 'Sunpeach', 'Tiger', 'Twiggy Orange', 'Twiggy Red'],
+    cucumber: ['Baby'], melon: ['Little Darling', 'Stellio'], 'broad-bean': ['Express'], bean: ['Saxa'], cabbage: ['Beatrix'], cauliflower: ['Blumini'],
+    radish: ['De dix-huit jours', 'National 2', 'Saxa 2'], garlic: ['Aulxito', 'Messidrome', 'Precosem', 'Primor', 'Thermidrome'],
+  },
+  mid: { 'pointed-cabbage': ['Express'], chilli: ['Damián', 'Kilián', 'Kristián'] },
+  late: { pepper: ['Hamik'] },
+};
+const said = (crop, name) => Object.keys(SAID).find((w) => SAID[w][crop]?.includes(name)) ?? null;
 const known = new Map();
-/** What is for sale of a crop in a country ('NL' or 'SE'): [{ name, shops, now, zone, days }]; null when it was not looked up (own crops). */
+/** What is for sale of a crop in a country ('NL' or 'SE'): [{ name, shops, now, zone, days, about, said }]; null when it was not looked up (own crops).
+ *  about: the days come from ELSEWHERE; said: 'early', 'mid' or 'late' when there is only a word. */
 export function forSale(crop, country) {
   const land = country.toLowerCase(), text = RANGE[crop]?.[land], key = `${crop}/${land}`;
   if (text == null) return null;
   if (!known.has(key)) known.set(key, text.split(';').filter(Boolean).map((x) => {
     const [name, shops, zone, days] = x.split('|');
-    return { name, shops: [...shops.toLowerCase()], now: shops !== shops.toUpperCase(), zone: zone ? Number(zone) : null, days: days ? Number(days) : null };
+    const own = days ? Number(days) : null, other = ELSEWHERE[crop]?.[name] ?? null;
+    return { name, shops: [...shops.toLowerCase()], now: shops !== shops.toUpperCase(), zone: zone ? Number(zone) : null, days: own ?? other, about: own == null && other != null, said: own ?? other ? null : said(crop, name) };
   }));
   return known.get(key);
 }
@@ -128,7 +154,7 @@ const pace = new Map();
 export function earliness(crop, variety) {
   if (!RANGE[crop]) return null;
   if (!pace.has(crop)) {
-    const list = forSale(crop, 'SE').filter((v) => v.days), sorted = list.map((v) => v.days).sort((a, b) => a - b), n = sorted.length;
+    const list = forSale(crop, 'SE').filter((v) => v.days), sorted = list.filter((v) => !v.about).map((v) => v.days).sort((a, b) => a - b), n = sorted.length;
     const middle = n < 3 ? null : (sorted[(n - 1) >> 1] + sorted[n >> 1]) / 2;
     pace.set(crop, new Map(middle ? list.map((v) => [v.name.toLowerCase(), v.days / middle]) : []));
   }

@@ -85,6 +85,8 @@ test('early varieties: which ripen in the north, and a crop that only an early v
   await page.click('.croprow[data-crop=cabbage]'); await page.click('dialog .sale summary');
   const row = (name) => page.locator('dialog .sorts li', { hasText: name });
   await expect(row('Golden Acre')).toContainText('Grows well here'); await expect(row('Dottenfelder Dauer')).toContainText('too late here');
+  await page.keyboard.press('Escape'); await page.click('.croprow[data-crop=tomato]'); await page.click('dialog .sale summary');
+  await expect(row('Lemon Boy')).toContainText('≈ 71 days'); await expect(row('Agro')).toContainText('early, says the seller'); await expect(row('Ravello')).toContainText('earliness not known');
   await page.keyboard.press('Escape'); await page.click('.croprow[data-crop=sprouts]');
   await expect(page.locator('dialog .msg.error')).toContainText('an early one may just do'); await expect(page.locator('dialog [value=wish]')).toBeVisible();
 });

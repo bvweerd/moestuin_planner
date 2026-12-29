@@ -36,6 +36,16 @@ Where they give a range, the longest counts. It agrees with most of what they sa
 'Türkis' (they: up to zone 5) and the squash 'Blue Hubbard' (they: also in the north). Two borlotto-type beans whose days are for
 fresh beans have none here, as a dry bean takes longer.
 
+Nelson Garden hardly gives days. For its varieties (`ELSEWHERE`): the same variety under another spelling at Runåbergs, or the days of
+[Tomato Growers](https://www.tomatogrowers.com/), [Territorial](https://territorialseed.com/), [West Coast Seeds](https://www.westcoastseeds.com/),
+[William Dam](https://www.damseeds.com/), [MIgardener](https://migardener.com/), [Baker Creek](https://www.rareseeds.com/),
+[Pinetree](https://www.superseeds.com/) and [Burpee](https://www.burpee.com/), the middle one, divided by the usual ratio between
+them and Runåbergs for the varieties both sell (108 pairs; correlation of the earliness 0.57, so a rough estimate). Not used where that
+ratio rests on fewer than three varieties or does not hold: chillies, beans, chard, courgettes, fennel, onions, broccoli and herbs. The two kinds
+of tomatoes share one ratio, and so do the two kinds of peas. Where there is only a word (`SAID`) it comes from Nelson Garden or the breeder
+[Semo](https://www.semo.cz/en/); 'Blumini' and 'Beatrix' are called early because Nelson Garden gives 9 weeks and 2.5 months from sowing. A word is
+worth less: Nelson Garden calls 'Noire de Crimée' early, the days say otherwise.
+
 ## Food needs (`needs.js`)
 
 Rounded kilograms per adult per year for a diet that leans on the garden; a child counts as 0.6. A starting point for the land

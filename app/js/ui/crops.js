@@ -8,6 +8,7 @@ import { ENVS } from '../plan/climate.js';
 import { suitability, varietyFit, windowOf, defaultMethod, LEVELS } from '../plan/timing.js';
 import { dayOf, today, doyOf, yearOf, fromIso } from '../core/dates.js';
 import { t, L, num, dayText, dayLong, monthName } from './i18n.js';
+import { T } from '../core/text.js';
 import { cropForm, varietyText } from './own.js';
 import { esc, dialog, dot, options, KIND_NAMES, toast } from './dom.js';
 
@@ -122,6 +123,7 @@ const rank = (ctx, crop, name) => LEVELS.indexOf(varietyFit(ctx.project, CROP.ge
 export const possible = (ctx, crop) => suitability(crop, ctx.a.climate).level !== 'no'
   || (!crop.perennial && sortNames(ctx, crop.id).some((n) => varietyFit(ctx.project, crop, n, ctx.a.climate).level !== 'no'));
 export const sortList = (listId, ctx, crop) => `<datalist id="${listId}">${sortNames(ctx, crop).map((n) => `<option value="${esc(n)}"></option>`).join('')}</datalist>`;
+const SAYS = { early: T('early, says the seller'), mid: T('fairly early, says the seller'), late: T('rather late, says the seller') };
 /** The varieties for sale in the country of the garden, best first: early enough, and hardy enough for its growing zone. */
 function saleText(ctx, crop) {
   const { id } = crop, { climate } = ctx.a, list = forSale(id, climate.station.country), country = countryName(climate);
@@ -131,12 +133,12 @@ function saleText(ctx, crop) {
   const fit = new Map(list.map((v) => [v, varietyFit(ctx.project, crop, v.name, climate)])), known = list.filter((v) => fit.get(v).known);
   const differ = known.some((v) => fit.get(v).level !== 'good'), low = (v) => cold(v) || (fit.get(v).known && fit.get(v).level === 'no');
   // what is not known goes after what does well here and before what surely ripens too late
-  const place = (v) => (cold(v) ? 99 : !differ ? 0 : !fit.get(v).known ? LEVELS.length - 1.5 : LEVELS.indexOf(fit.get(v).level));
-  const ripe = (v) => (!differ ? '' : !fit.get(v).known ? t('earliness not known') : fit.get(v).level === 'no' ? t('too late here') : t(LEVEL[fit.get(v).level]));
-  const note = (v) => [ripe(v), v.days ? t('{n} days', { n: v.days }) : '', v.shops.map((s) => SHOPS[s][0]).join(', '), v.zone ? t('to zone {n}', { n: v.zone }) : '', v.now ? '' : t('was sold out')].filter(Boolean).join(' · ');
+  const place = (v) => (cold(v) ? 99 : !differ ? 0 : !fit.get(v).known ? LEVELS.length - (v.said === 'early' ? 1.7 : v.said === 'late' ? 1.3 : 1.5) : LEVELS.indexOf(fit.get(v).level));
+  const ripe = (v) => (!fit.get(v).known && v.said ? t(SAYS[v.said]) : !differ ? '' : !fit.get(v).known ? t('earliness not known') : fit.get(v).level === 'no' ? t('too late here') : t(LEVEL[fit.get(v).level]));
+  const note = (v) => [ripe(v), v.days ? `${v.about ? '≈ ' : ''}${t('{n} days', { n: v.days })}` : '', v.shops.map((s) => SHOPS[s][0]).join(', '), v.zone ? t('to zone {n}', { n: v.zone }) : '', v.now ? '' : t('was sold out')].filter(Boolean).join(' · ');
   return `<details class="sale"><summary>${esc(t('For sale in {country}', { country }))} <span class="muted">(${list.length})</span></summary>
     <ul class="sorts">${[...list].sort((a, b) => place(a) - place(b) || (differ ? (a.days ?? 999) - (b.days ?? 999) : 0)).map((v) => `<li${low(v) ? ' class="cold"' : ''}><span>${esc(v.name || t('without the name of a variety'))}</span> <small class="muted">${esc(note(v))}${cold(v) ? ` · ${esc(t('not hardy enough here'))}` : ''}</small></li>`).join('')}</ul>
-    ${known.length ? `<p class="hint">${differ ? '' : `${esc(t('All varieties of which the earliness is known are early enough here.'))} `}${esc(t('Whether a variety is early enough here is an estimate: from its days to harvest in ideal weather, according to Runåbergs, compared with the other varieties, and the climate of your place. Take the earlier one when in doubt.'))}</p>` : ''}
+    ${known.length ? `<p class="hint">${differ ? '' : `${esc(t('All varieties of which the earliness is known are early enough here.'))} `}${esc(t('Whether a variety is early enough here is an estimate: from its days to harvest in ideal weather, according to Runåbergs, compared with the other varieties, and the climate of your place. ≈ comes from other seed houses, converted. Take the earlier one when in doubt.'))}</p>` : ''}
     <p class="hint">${esc(t('Seen in these shops on {date}; a part of what there is, and no promise that it is in stock. Plants, tubers and sets are often sold out in winter.', { date: dayLong(fromIso(CHECKED)) }))} ${shops.map((s) => `<a href="${esc(SHOPS[s][1])}" target="_blank" rel="noopener noreferrer">${esc(SHOPS[s][0])}</a>`).join(', ')}</p></details>`;
 }
 export function methodText(key, crop) {

@@ -763,5 +763,8 @@
  "earliness not known": "vroegheid onbekend",
  "too late here": "hier te laat",
  "All varieties of which the earliness is known are early enough here.": "Alle rassen waarvan de vroegheid bekend is, zijn hier vroeg genoeg.",
- "Whether a variety is early enough here is an estimate: from its days to harvest in ideal weather, according to Runåbergs, compared with the other varieties, and the climate of your place. Take the earlier one when in doubt.": "Of een ras hier vroeg genoeg is, is een schatting: uit de dagen tot de oogst bij ideaal weer volgens Runåbergs, vergeleken met de andere rassen, en het klimaat van je plek. Neem bij twijfel het vroegere ras."
+ "Whether a variety is early enough here is an estimate: from its days to harvest in ideal weather, according to Runåbergs, compared with the other varieties, and the climate of your place. ≈ comes from other seed houses, converted. Take the earlier one when in doubt.": "Of een ras hier vroeg genoeg is, is een schatting: uit de dagen tot de oogst bij ideaal weer volgens Runåbergs, vergeleken met de andere rassen, en het klimaat van je plek. ≈ komt van andere zaadhuizen, omgerekend. Neem bij twijfel het vroegere ras.",
+ "early, says the seller": "vroeg, volgens de verkoper",
+ "fairly early, says the seller": "middelvroeg, volgens de verkoper",
+ "rather late, says the seller": "vrij laat, volgens de verkoper"
 }
