@@ -749,5 +749,14 @@
  "This mixture has about {n} % protein, feed for laying hens {m} % or more, with amino acids that peas and grain hardly have. On this alone hens lay less. Mix it with bought feed for laying hens, and give chicks and young hens their own complete feed.": "Dit mengsel heeft ongeveer {n} % eiwit, legvoer {m} % of meer, met aminozuren die erwten en graan nauwelijks hebben. Alleen hierop leggen kippen minder. Meng het met gekocht legvoer, en geef kuikens en jonge hennen hun eigen volledige voer.",
  "Never give raw dry beans, green potatoes or mouldy grain: these are poisonous.": "Geef nooit rauwe droge bonen, groene aardappelen of beschimmeld graan: die zijn giftig.",
  "Of this, {m2} is feed for the animals.": "Hiervan is {m2} voer voor de dieren.",
- "The feed is on your wish list. Draw enough beds and fields and press “Fill the beds”.": "Het voer staat op je wensenlijst. Teken genoeg bedden en akkers en druk op “Bedden vullen”."
+ "The feed is on your wish list. Draw enough beds and fields and press “Fill the beds”.": "Het voer staat op je wensenlijst. Teken genoeg bedden en akkers en druk op “Bedden vullen”.",
+ "the Netherlands": "Nederland",
+ "No shop found in {country} that sells this in amounts for a home garden. Ask a nursery, or a seed dealer for farmers.": "Geen winkel in {country} gevonden die dit in hoeveelheden voor een moestuin verkoopt. Vraag het een kwekerij of een zaadhandel voor boeren.",
+ "No shop found in {country} that sells this in amounts for a home garden: {crops}. Ask a nursery, or a seed dealer for farmers.": "Geen winkel in {country} gevonden die dit in hoeveelheden voor een moestuin verkoopt: {crops}. Vraag het een kwekerij of een zaadhandel voor boeren.",
+ "to zone {n}": "tot zone {n}",
+ "was sold out": "was uitverkocht",
+ "For sale in {country}": "Te koop in {country}",
+ "without the name of a variety": "zonder rasnaam",
+ "not hardy enough here": "hier niet winterhard genoeg",
+ "Seen in these shops on {date}; a part of what there is, and no promise that it is in stock. Plants, tubers and sets are often sold out in winter.": "Gezien bij deze winkels op {date}; een deel van het aanbod, en geen belofte dat het op voorraad is. Planten, knollen en plantuitjes zijn in de winter vaak uitverkocht."
 }

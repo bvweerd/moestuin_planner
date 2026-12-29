@@ -27,6 +27,14 @@ test('variety with its own days: from the crop page and from the planting', asyn
   await expect.poll(harvest).toBeGreaterThan(before);
   await expect.poll(async () => (await project(page)).varieties.map((v) => v.shift).at(-1)).toBe(12);
 });
+test('varieties for sale: on the crop page, in the wish list, and a warning when there are none', async ({ page }) => {
+  await start(page); await page.evaluate(() => window.__app.store.commit((p) => { p.location.station = 'se-umea'; p.wishes = [{ crop: 'carrot', area: 2 }]; }));
+  await go(page, 'crops'); await page.selectOption('[data-set=level]', ''); await page.click('.croprow[data-crop=apple]'); await page.click('dialog .sale summary');
+  await expect(page.locator('dialog .sale')).toContainText('Sweden'); await expect(page.locator('dialog .sale .cold').first()).toContainText('not hardy enough here');
+  await page.keyboard.press('Escape'); await page.click('.croprow[data-crop=oats]'); await expect(page.locator('dialog .msg.warn', { hasText: 'No shop found' })).toBeVisible(); await page.keyboard.press('Escape');
+  await go(page, 'garden'); await page.click('#tab-wish'); await page.selectOption('[data-set=wishVariety]', 'Oxhella');
+  await expect.poll(async () => (await project(page)).wishes[0].variety).toBe('Oxhella');
+});
 test('own job: repeat, tick off, change, delete', async ({ page }) => {
   await start(page); await go(page, 'tasks'); await page.click('[data-act=ownJob]');
   await page.fill('dialog [name=title]', 'Turn the heap'); await page.fill('dialog [name=date]', '2027-05-12'); await page.selectOption('dialog [name=every]', 'month'); await page.click('dialog [value=ok]');

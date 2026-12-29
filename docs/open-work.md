@@ -2,7 +2,9 @@
 
 Known limits, most useful first.
 
-- **Varieties**: only the days to harvest differ; frost, size and yield are those of the crop.
+- **Varieties**: only the days to harvest differ; frost, size and yield are those of the crop. What is for sale
+  (`data/varieties.js`) was collected once, by hand and script, and gets old; for Sweden no shop was found with small amounts of
+  grain (but buckwheat), rapeseed or named walnuts. Which varieties are early is not in the list.
 - **Learning** is per crop, not per variety or bed, and believes the scales: half a harvest weighed looks like a poor year.
 - **Animals and compost**: round numbers per year; no young stock, no grazing land or hay meadow; own feed is one
   mixture for poultry and grain for the others.

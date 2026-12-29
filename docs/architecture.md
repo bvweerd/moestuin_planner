@@ -67,6 +67,8 @@ keeping counts only where it fits (`usable()`): nothing frozen in a salad, only 
   `modelOf(crop)` where code asks for a certain crop by id.
 - **Varieties** (`project.varieties`: crop, name, `shift` in days) are matched by the name on a planting or wish. `sortOf()` gives the
   crop with those days, only for timing; `s.crop` stays the crop itself.
+- **For sale** (`data/varieties.js`): names, shops and Swedish zones per crop and country, to choose from; nothing is calculated with
+  them. `null` is not looked up, an empty list is looked up and not found.
 - **Learning** (`analysis/learn.js`): weighed against expected in earlier years gives a factor per crop, `s.learned`.
 - **Animals, compost and manure**: `data/animals.js`, `analysis/balance.js`; the shopping list buys only the rest.
   Their feed from the own land is `plan/feed.js`: crops that ripen here, and a mixture for poultry with its limits.

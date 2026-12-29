@@ -1,12 +1,13 @@
 // The crop screen: what grows at this place, and when; with a page per crop.
 import { CROPS, CROP, KINDS, modelOf } from '../data/crops.js';
 import { FAMILIES, PESTS } from '../data/families.js';
+import { forSale, SHOPS, CHECKED } from '../data/varieties.js';
 import { newId } from '../core/model.js';
 import { METHODS } from '../data/preserve.js';
 import { ENVS } from '../plan/climate.js';
 import { suitability, windowOf, defaultMethod, LEVELS } from '../plan/timing.js';
-import { dayOf, today, doyOf, yearOf } from '../core/dates.js';
-import { t, L, num, dayText, monthName } from './i18n.js';
+import { dayOf, today, doyOf, yearOf, fromIso } from '../core/dates.js';
+import { t, L, num, dayText, dayLong, monthName } from './i18n.js';
 import { cropForm, varietyText } from './own.js';
 import { esc, dialog, dot, options, KIND_NAMES, toast } from './dom.js';
 
@@ -87,8 +88,9 @@ export async function cropDialog(ctx, id) {
       ${fact('Feeding', esc(t(['None', 'Light', 'Medium', 'Heavy'][c.feed])))}${fact('Water', esc(t(['', 'Little', 'Medium', 'A lot'][c.water])))}${fact('Sun', esc(t(['', 'Bears shade', 'Half a day', 'Full sun'][c.sun])))}${fact('Soil pH', `${num(c.ph[0])}–${num(c.ph[1])}`)}
       ${c.perennial ? fact('First harvest', esc(t('year {n}', { n: c.perennial.first }))) + fact('Hardy to zone', c.perennial.zone) : fact('Rotation', FAMILIES[c.fam].rest ? esc(t('{n} years', { n: FAMILIES[c.fam].rest })) : '–')}${c.kcal ? fact('Energy', `${c.kcal} kcal/100 g`) : ''}</dl>
     <h3>${esc(t('Varieties'))}</h3>${mine.length ? `<ul class="chips">${mine.map((v) => `<li>${esc(v.name)} <small class="muted">${esc(varietyText(v))}</small> <button class="x" value="dropVariety:${esc(v.id)}" formnovalidate aria-label="${esc(t('Remove {crop}', { crop: v.name }))}">×</button></li>`).join('')}</ul>` : ''}
-    <div class="formrow"><label>${esc(t('Variety'))} <input name="vname" maxlength="80"></label><label>${esc(t(c.perennial ? 'Days earlier (−) or later (+)' : 'Days to harvest'))} <input type="number" name="vdays" step="1" ${c.perennial ? 'min="-120" max="120"' : `min="15" max="400" placeholder="${usual}"`}></label><button class="btn" value="variety" formnovalidate>${esc(t('Add'))}</button></div>
+    <div class="formrow"><label>${esc(t('Variety'))} <input name="vname" maxlength="80" list="onSale"></label>${sortList('onSale', ctx, id)}<label>${esc(t(c.perennial ? 'Days earlier (−) or later (+)' : 'Days to harvest'))} <input type="number" name="vdays" step="1" ${c.perennial ? 'min="-120" max="120"' : `min="15" max="400" placeholder="${usual}"`}></label><button class="btn" value="variety" formnovalidate>${esc(t('Add'))}</button></div>
     ${c.perennial ? '' : `<p class="hint">${esc(t(c.tdays != null ? 'Usual here in the catalogue: {n} days from planting out. Packets often count that way too; if yours counts from sowing, take off the weeks indoors.' : 'Usual in the catalogue: {n} days from sowing or planting outside.', { n: usual }))}</p>`}
+    ${saleText(id, climate)}
     <p><b>${esc(t('Good neighbours'))}:</b> ${names(c.good)}<br><b>${esc(t('Bad neighbours'))}:</b> ${names(c.bad)}</p>
     ${c.keep.length ? `<h3>${esc(t('For the winter'))}</h3>${c.keep.map((k) => `<details><summary>${METHODS[k].icon} ${esc(L(METHODS[k].name))} <span class="muted">${esc(t('about {n} months', { n: METHODS[k].months }))}</span></summary>${methodText(k, c)}</details>`).join('')}` : ''}
     ${pests.length ? `<h3>${esc(t('Watch out for'))}</h3>${pests.map((p) => `<details><summary>${esc(L(p.name))}</summary><p>${esc(L(p.do))}</p></details>`).join('')}` : ''}
@@ -104,6 +106,25 @@ export async function cropDialog(ctx, id) {
     ctx.store.commit((p) => { const w = p.wishes.find((x) => x.crop === id); if (w) w.area = +(w.area + Number(r.data.area)).toFixed(1); else p.wishes.push({ crop: id, area: Number(r.data.area) }); });
     toast(t('{crop} is on the wish list.', { crop: L(c.name) }));
   }
+}
+export const countryName = (climate) => (climate.station.country === 'SE' ? t('Sweden') : t('the Netherlands'));
+const tooCold = (v, climate) => v.zone != null && v.zone < climate.zone;
+/** Names to choose from for a crop: the user's own varieties first, then what is for sale in the country and hardy enough. */
+export function sortNames(ctx, crop) {
+  const mine = ctx.project.varieties.filter((v) => v.crop === crop).map((v) => v.name), known = new Set(mine.map((n) => n.toLowerCase()));
+  return [...mine, ...(forSale(crop, ctx.a.climate.station.country) ?? []).filter((v) => !tooCold(v, ctx.a.climate)).map((v) => v.name).filter((n) => n && !known.has(n.toLowerCase()))];
+}
+export const sortList = (listId, ctx, crop) => `<datalist id="${listId}">${sortNames(ctx, crop).map((n) => `<option value="${esc(n)}"></option>`).join('')}</datalist>`;
+/** The varieties for sale in the country of the garden; those not hardy enough for its growing zone last. */
+function saleText(id, climate) {
+  const list = forSale(id, climate.station.country), country = countryName(climate);
+  if (!list) return '';
+  if (!list.length) return `<p class="msg warn">${esc(t('No shop found in {country} that sells this in amounts for a home garden. Ask a nursery, or a seed dealer for farmers.', { country }))}</p>`;
+  const cold = (v) => tooCold(v, climate), shops = [...new Set(list.flatMap((v) => v.shops))];
+  const note = (v) => [v.shops.map((s) => SHOPS[s][0]).join(', '), v.zone ? t('to zone {n}', { n: v.zone }) : '', v.now ? '' : t('was sold out')].filter(Boolean).join(' · ');
+  return `<details class="sale"><summary>${esc(t('For sale in {country}', { country }))} <span class="muted">(${list.length})</span></summary>
+    <ul class="sorts">${[...list].sort((a, b) => cold(a) - cold(b)).map((v) => `<li${cold(v) ? ' class="cold"' : ''}><span>${esc(v.name || t('without the name of a variety'))}</span> <small class="muted">${esc(note(v))}${cold(v) ? ` · ${esc(t('not hardy enough here'))}` : ''}</small></li>`).join('')}</ul>
+    <p class="hint">${esc(t('Seen in these shops on {date}; a part of what there is, and no promise that it is in stock. Plants, tubers and sets are often sold out in winter.', { date: dayLong(fromIso(CHECKED)) }))} ${shops.map((s) => `<a href="${esc(SHOPS[s][1])}" target="_blank" rel="noopener noreferrer">${esc(SHOPS[s][0])}</a>`).join(', ')}</p></details>`;
 }
 export function methodText(key, crop) {
   const m = METHODS[key];

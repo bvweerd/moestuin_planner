@@ -749,5 +749,14 @@
  "This mixture has about {n} % protein, feed for laying hens {m} % or more, with amino acids that peas and grain hardly have. On this alone hens lay less. Mix it with bought feed for laying hens, and give chicks and young hens their own complete feed.": "Blandningen har ungefär {n} % protein, värpfoder {m} % eller mer, med aminosyror som ärter och säd nästan saknar. På enbart detta värper hönsen mindre. Blanda med köpt värpfoder, och ge kycklingar och unghöns eget helfoder.",
  "Never give raw dry beans, green potatoes or mouldy grain: these are poisonous.": "Ge aldrig råa torkade bönor, grön potatis eller möglig säd: det är giftigt.",
  "Of this, {m2} is feed for the animals.": "Av detta är {m2} foder till djuren.",
- "The feed is on your wish list. Draw enough beds and fields and press “Fill the beds”.": "Fodret står på din önskelista. Rita tillräckligt med bäddar och åkrar och tryck på “Fyll bäddarna”."
+ "The feed is on your wish list. Draw enough beds and fields and press “Fill the beds”.": "Fodret står på din önskelista. Rita tillräckligt med bäddar och åkrar och tryck på “Fyll bäddarna”.",
+ "the Netherlands": "Nederländerna",
+ "No shop found in {country} that sells this in amounts for a home garden. Ask a nursery, or a seed dealer for farmers.": "Ingen butik hittades i {country} som säljer detta i mängder för en köksträdgård. Fråga en plantskola eller en utsädeshandel för lantbrukare.",
+ "No shop found in {country} that sells this in amounts for a home garden: {crops}. Ask a nursery, or a seed dealer for farmers.": "Ingen butik hittades i {country} som säljer detta i mängder för en köksträdgård: {crops}. Fråga en plantskola eller en utsädeshandel för lantbrukare.",
+ "to zone {n}": "till zon {n}",
+ "was sold out": "var slutsåld",
+ "For sale in {country}": "Till salu i {country}",
+ "without the name of a variety": "utan sortnamn",
+ "not hardy enough here": "inte tillräckligt härdig här",
+ "Seen in these shops on {date}; a part of what there is, and no promise that it is in stock. Plants, tubers and sets are often sold out in winter.": "Sett i de här butikerna den {date}; en del av utbudet, och inget löfte om att det finns i lager. Plantor, knölar och sättlök är ofta slutsålda på vintern."
 }

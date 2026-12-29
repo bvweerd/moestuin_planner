@@ -16,7 +16,7 @@ import { esc, field, input, number, check, select, button, cropOptions, options,
 import { icon as uiIcon } from './common/icons.js';
 import { Canvas } from './canvas.js';
 import { dragOut } from './common/onplan.js';
-import { cropDialog, setVariety, monthsHead } from './crops.js';
+import { cropDialog, setVariety, sortList, sortNames, monthsHead } from './crops.js';
 
 const ICONS = {
   select: '<path d="M5 3l14 8-6 2-3 6z"/>', bed: '<rect x="3" y="7" width="18" height="10" rx="1"/><path d="M7 10v4M12 10v4M17 10v4"/>', field: '<path d="M3 4h18v16H3zM3 9h18M3 14h18"/>',
@@ -334,7 +334,7 @@ function plantingPanel(ctx, p) {
     <dl class="facts">${line('Sow indoors', s.sow)}${line(s.method === 'direct' && !c.sets ? 'Sow outside' : 'Plant out', s.from)}${line('First harvest', s.harvest)}${line('Bed free', c.perennial ? null : s.to)}
       <div><dt>${esc(t('Plants'))}</dt><dd>${n == null ? `${num(need.grams, 0)} g ${esc(t('seed'))}` : num(n, 0)}</dd></div><div><dt>${esc(t('Expected'))}</dt><dd>${c.yield ? esc(kgText(c.perennial && s.harvest == null ? 0 : expectedKg(p, s, project.year))) : '–'}</dd></div></dl>
     ${field('Crop', `<select data-set="o.crop">${cropOptions(c.id)}</select>`)}
-    ${field('Variety', input('o.variety', p.variety, { maxlength: 80, list: 'sorts' }))}<datalist id="sorts">${project.varieties.filter((v) => v.crop === c.id).map((v) => `<option value="${esc(v.name)}"></option>`).join('')}</datalist>
+    ${field('Variety', input('o.variety', p.variety, { maxlength: 80, list: 'sorts' }))}${sortList('sorts', ctx, c.id)}
     ${p.variety ? (c.perennial ? field('Days earlier (−) or later (+)', number('o.shift', shift, { min: -120, max: 120, step: 1 })) : field('Days to harvest', number('o.days', daysOf(c, s.method) + shift, { min: 15, max: 400, step: 1 }))) + `<p class="hint">${esc(c.perennial ? t('Compared with the usual time; for this variety everywhere in the garden.') : t('Usual: {n}. For this variety everywhere in the garden.', { n: daysOf(c, s.method) }))}</p>` : ''}
     ${field('How', select('o.method', methodsOf(c).map((m) => [m, t(c.sets && m !== 'indoor' ? 'Plant sets or tubers' : METHOD[m])]), s.method))}
     ${field(s.method === 'direct' && !c.sets ? 'Sow outside on' : 'Plant out on', input('o.start', p.start ?? toIso(s.from), { type: 'date' }))}
@@ -352,7 +352,7 @@ const WHY = { climate: 'does not ripen here', greenhouse: 'needs a greenhouse', 
 function wishPanel(ctx) {
   const { project: p, a, ui } = ctx, planted = (id) => a.plan.filter((x) => x.p.crop === id && (x.p.year === p.year || x.s.crop.perennial)).reduce((s, x) => s + x.p.w * x.p.h, 0);
   const total = p.wishes.reduce((s, w) => s + w.area, 0), room = beds(p).reduce((s, b) => s + area(b), 0);
-  const sorts = (w) => { const list = p.varieties.filter((v) => v.crop === w.crop); return list.length ? `<select data-set="wishVariety" data-crop="${esc(w.crop)}" aria-label="${esc(t('Variety'))}">${options([['', '–'], ...list.map((v) => [v.name, v.name])], w.variety ?? '')}</select>` : ''; };
+  const sorts = (w) => { const list = sortNames(ctx, w.crop); if (w.variety && !list.includes(w.variety)) list.unshift(w.variety); return list.length ? `<select data-set="wishVariety" data-crop="${esc(w.crop)}" aria-label="${esc(t('Variety'))}">${options([['', '–'], ...list.map((n) => [n, n])], w.variety ?? '')}</select>` : ''; };
   return `<h2>${esc(t('What do you want to grow?'))}</h2>
     <p class="hint">${esc(t('Say how many square metres you want of each crop. The app then looks for the best bed and time, with rotation, neighbours, sun and your climate.'))}</p>
     <div class="row">${button('suggest', 'Fill the beds', { cls: 'primary' })}${button('clearPlan', 'Clear suggestions')}</div>

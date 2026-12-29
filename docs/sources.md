@@ -17,6 +17,18 @@ ranges from ordinary sowing calendars. Energy and protein are rounded values as 
 fruit of trees differ per variety and rootstock: ask the nursery. Yields are for an ordinary
 home garden, not for a professional.
 
+## Varieties for sale (`varieties.js`, collected 2026-12-29)
+
+Names and stock from the public product pages and product lists of [Vreeken's Zaden](https://www.vreeken.nl/) and
+[Fruitbomen.net](https://fruitbomen.net/) for the Netherlands, and [Runåbergs fröer](https://www.runabergsfroer.se/),
+[Nelson Garden](https://www.nelsongarden.se/), [Blomsterlandet](https://www.blomsterlandet.se/) and
+[Organic Fruit Trees](https://organicfruittrees.eu/) for Sweden, with one product each of
+[Cramers Blommor](https://shop.cramersblommor.com/) and [Bauhaus](https://www.bauhaus.se/). Seed that was sold out is left out; plants,
+tubers and sets stay in with a mark, because winter is not their season. Nelson Garden does not say what is in stock. At most 30
+names per crop (45 for plants in Sweden), first those with more shops or for sale in both countries. **A choice from a few shops, not
+the market.** Zones are those of Blomsterlandet and Bauhaus, the lowest if they gave more. Early and maincrop potatoes were
+told apart from general knowledge. Shops whose `robots.txt` or page refuses automatic readers were not used.
+
 ## Food needs (`needs.js`)
 
 Rounded kilograms per adult per year for a diet that leans on the garden; a child counts as 0.6. A starting point for the land
