@@ -6,6 +6,7 @@
 import { clamp } from '../core/geom.js';
 import { climateOf, dayLength, meanAt, lastFrost, firstFrost } from './climate.js';
 import { CROP } from '../data/crops.js';
+import { earliness } from '../data/varieties.js';
 
 export const LIMIT = { tender: 0, half: -3, hardy: -8, very: -99 };
 const SPAN = 730;
@@ -40,10 +41,19 @@ function ready(sum, from, need) {
   return lo;
 }
 
+/** Days a variety is earlier (−) or later than usual: what the user entered, else from the catalogue of varieties, else 0. */
+export function shiftOf(project, crop, variety) {
+  const name = variety?.trim().toLowerCase();
+  if (!name) return 0;
+  const own = project.varieties?.find((v) => v.crop === crop.id && v.name.toLowerCase() === name);
+  if (own) return own.shift;
+  const share = crop.perennial ? null : earliness(crop.id, name);
+  return share == null ? 0 : Math.round((Math.max(EARLY, share) - 1) * (crop.tdays ?? crop.days));
+}
 const sorts = new WeakMap();
 /** The crop with the ripening time of one variety: `shift` days earlier (−) or later than usual. */
 export function sortOf(project, crop, variety) {
-  const name = variety?.trim().toLowerCase(), shift = name ? project.varieties?.find((v) => v.crop === crop.id && v.name.toLowerCase() === name)?.shift : 0;
+  const shift = shiftOf(project, crop, variety);
   if (!shift) return crop;
   if (!sorts.has(crop)) sorts.set(crop, new Map());
   const known = sorts.get(crop);
@@ -168,6 +178,16 @@ export function suitability(crop, climate) {
     return { ...best, level: env === 'fleece' ? 'cover' : env, why: 'season' };
   }
   return { level: 'no', why: 'season', env: 'open' };
+}
+const fits = new WeakMap();
+/** How one variety suits the place: { level, known }. known: its earliness is known, from the user or the catalogue. */
+export function varietyFit(project, crop, variety, climate) {
+  const sort = sortOf(project, crop, variety);
+  if (!fits.has(climate)) fits.set(climate, new WeakMap());
+  const m = fits.get(climate);
+  if (!m.has(sort)) m.set(sort, suitability(sort, climate).level);
+  const name = variety.trim().toLowerCase();
+  return { level: m.get(sort), known: !crop.perennial && (project.varieties.some((v) => v.crop === crop.id && v.name.toLowerCase() === name) || earliness(crop.id, name) != null) };
 }
 export const LEVELS = ['good', 'tight', 'cover', 'greenhouse', 'heated', 'no'];
 export const cropOf = (id) => CROP.get(id);

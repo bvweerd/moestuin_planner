@@ -25,9 +25,16 @@ Names and stock from the public product pages and product lists of [Vreeken's Za
 [Organic Fruit Trees](https://organicfruittrees.eu/) for Sweden, with one product each of
 [Cramers Blommor](https://shop.cramersblommor.com/) and [Bauhaus](https://www.bauhaus.se/). Seed that was sold out is left out; plants,
 tubers and sets stay in with a mark, because winter is not their season. Nelson Garden does not say what is in stock. At most 30
-names per crop (45 for plants in Sweden), first those with more shops or for sale in both countries. **A choice from a few shops, not
+names per crop (in Sweden 45 for plants and 70 for the rest), first those with more shops or for sale in both countries. **A choice from a few shops, not
 the market.** Zones are those of Blomsterlandet and Bauhaus, the lowest if they gave more. Early and maincrop potatoes were
 told apart from general knowledge. Shops whose `robots.txt` or page refuses automatic readers were not used.
+
+**Early enough?** The days are the [utvecklingsdagar of Runåbergs](https://www.runabergsfroer.se/?m=23): from sowing or planting outside,
+in ideal weather, compared by them for years in the north and the south, and by their own words a hint of how early varieties are
+among each other, not a time to harvest. So the app only uses the ratio within a crop, never less than 0.72, with its own timing model.
+Where they give a range, the longest counts. It agrees with most of what they say about zones; it is stricter for the cabbage
+'Türkis' (they: up to zone 5) and the squash 'Blue Hubbard' (they: also in the north). Two borlotto-type beans whose days are for
+fresh beans have none here, as a dry bean takes longer.
 
 ## Food needs (`needs.js`)
 

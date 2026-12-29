@@ -80,3 +80,11 @@ test('learned from earlier years, and off again', async ({ page }) => {
   await go(page, 'diary'); await expect(page.locator('#view')).toContainText('Learned from your harvest'); await page.uncheck('[data-set=learn]');
   await expect.poll(async () => (await project(page)).settings.learn).toBe(false);
 });
+test('early varieties: which ripen in the north, and a crop that only an early variety makes possible', async ({ page }) => {
+  await start(page, { station: 'se-umea' }); await go(page, 'crops'); await page.selectOption('[data-set=level]', '');
+  await page.click('.croprow[data-crop=cabbage]'); await page.click('dialog .sale summary');
+  const row = (name) => page.locator('dialog .sorts li', { hasText: name });
+  await expect(row('Golden Acre')).toContainText('Grows well here'); await expect(row('Dottenfelder Dauer')).toContainText('too late here');
+  await page.keyboard.press('Escape'); await page.click('.croprow[data-crop=sprouts]');
+  await expect(page.locator('dialog .msg.error')).toContainText('an early one may just do'); await expect(page.locator('dialog [value=wish]')).toBeVisible();
+});

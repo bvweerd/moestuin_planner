@@ -758,5 +758,10 @@
  "For sale in {country}": "Till salu i {country}",
  "without the name of a variety": "utan sortnamn",
  "not hardy enough here": "inte tillräckligt härdig här",
- "Seen in these shops on {date}; a part of what there is, and no promise that it is in stock. Plants, tubers and sets are often sold out in winter.": "Sett i de här butikerna den {date}; en del av utbudet, och inget löfte om att det finns i lager. Plantor, knölar och sättlök är ofta slutsålda på vintern."
+ "Seen in these shops on {date}; a part of what there is, and no promise that it is in stock. Plants, tubers and sets are often sold out in winter.": "Sett i de här butikerna den {date}; en del av utbudet, och inget löfte om att det finns i lager. Plantor, knölar och sättlök är ofta slutsålda på vintern.",
+ "The usual varieties ripen too late here, but an early one may just do: see what is for sale below.": "De vanliga sorterna mognar för sent här, men en tidig sort kan precis hinna: se nedan vad som finns till salu.",
+ "earliness not known": "tidighet okänd",
+ "too late here": "för sen här",
+ "All varieties of which the earliness is known are early enough here.": "Alla sorter vars tidighet är känd är tillräckligt tidiga här.",
+ "Whether a variety is early enough here is an estimate: from its days to harvest in ideal weather, according to Runåbergs, compared with the other varieties, and the climate of your place. Take the earlier one when in doubt.": "Om en sort är tillräckligt tidig här är en uppskattning: från dagarna till skörd i idealiskt väder enligt Runåbergs, jämfört med de andra sorterna, och klimatet på din plats. Ta den tidigare vid tvekan."
 }
