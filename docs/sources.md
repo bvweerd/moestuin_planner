@@ -7,7 +7,8 @@
   1 in 10 years. Rain comes from the nearest station with a long series. Stations with less than 15 good years are left out.
 - **Growing zones** (odlingszon I–VIII) are read from the map of Riksförbundet Svensk Trädgård and approximate; the Dutch
   places count as zone 1. Change them under *Place*.
-- Gains under fleece, frame, tunnel and greenhouse are rules of practice; a real greenhouse depends on its size and venting.
+- Gains under fleece, frame, tunnel and greenhouse stay rules of practice: no measurements for this climate were found (2026-12-30). Growers and sellers give 2–3 °C against frost for
+  light fleece and about 3 °C on a mild frosty night in a tunnel, some nothing at all; the app counts 1.5 to 2. [Penn State](https://extension.psu.edu/high-tunnel-production) lets a tunnel crop start four to six weeks earlier (all search summaries).
 
 ## Crops (`crops.js`, `families.js`, `chores.js`)
 
@@ -23,9 +24,19 @@ home garden, not for a professional.
   wheat 9.2 / 6.9, 59–68 %, 4.5; rye 3.7 / 6.4, 55–66 %, 3.0; spring barley 6.6 / 4.9, 61–74 %, 3.8; oats 5.3 / 4.2, 70–73 %, 3.3; peas – / 3.2, 75–85 %, 2.5;
   winter rape 3.5 / 3.5, 55–72 %, 2.2; spring rape – / 1.8, 1.2; linseed 0.8 / 1.8, 1.0; potatoes 47.6 / 36.5, 66–70 %, 28; brown beans 2.9 / –, 2.0. Rye, oats, peas, rape and linseed were
   higher before. The ratio for the Netherlands is assumed to be like that of Sweden.
-- Chaff (`hull`) is no food: oats 30 % (24 % is hull, [MTT 2004](https://journal.fi/afs/article/download/5771/4969/13951), a household loses more), barley 20 %, spelt 40 % (search summaries), buckwheat 30 % (rule of practice).
+- Chaff (`hull`) is no food: oats 30 % (24 % is hull, [MTT 2004](https://journal.fi/afs/article/download/5771/4969/13951), a household loses more), barley 20 %, spelt 40 % (search summaries), buckwheat 30 % ([70 % is left as groats](https://pmc.ncbi.nlm.nih.gov/articles/PMC10340665/), search summary; for spelt [eOrganic](https://eorganic.org/node/13028) gives 63 % left as a rule of thumb, 50 % to be careful).
 - Energy: 20 crops compared with the food database of [Livsmedelsverket](https://dataportal.livsmedelsverket.se/livsmedel/); staples within 5 %. Pumpkin is lower there (26 kcal against 40 here, for the dry-fleshed winter squash).
-Not checked: yields of vegetables, fruit, spelt, buckwheat, sunflower and spring wheat.
+- Vegetables, mean of Dutch farms 2013–2025 ([CBS 37738](https://opendata.cbs.nl/ODataApi/odata/37738)) in kg per m² → here: broccoli 1.0 → 1; cauliflower 1.8 → 1.6; kale 2.0 → 1.7; peas 0.6 → 0.6; broad beans 0.7 → 0.7;
+  fennel 1.7 → 1.5; endive 3.1 → 2.5; courgette 4.8 → 4 (these were higher here before); white cabbage 8.1 → 4; pointed cabbage 3.3 → 3; Chinese cabbage 3.3 → 3; sprouts 2.1 → 1.2; leek 3.8 → 3;
+  winter carrots 6.8 → 3.5; beetroot 5.3 → 3; celeriac 4.7 → 2.5; onions 4.6 → 2.5; lettuce 2.5 → 2; spinach 1.9 → 1.5; asparagus 0.6 → 0.4; salsify 2.2 → 1.8; strawberries in the open 2.1 → 1.2.
+  French beans 1.2 → 1.5: a machine picks once, by hand several times ([University of California](https://ucanr.edu/program/uc-master-gardener-program/approximate-yields): 15 lb per 15 ft of row in a garden).
+  Tomatoes, cucumbers and peppers on farms stand in heated greenhouses and give 8 to 9 times as much; that says nothing about a garden.
+- Fruit: apples 3.9 → 2 and pears 3.3 → 1.8 kg per m² ([CBS 84499NED](https://opendata.cbs.nl/ODataApi/odata/84499NED)); currants and gooseberries 4 to 5 kg a bush in search summaries, against 1 to 1.2 per m² here;
+  walnuts 1000 kg of kernels and hazelnuts 1800 kg per ha, against 800 here (WWF, search summary).
+- Rotation: the [RHS](https://www.rhs.org.uk/vegetables/crop-rotation) describes four years for a garden and lets cucumbers, pumpkins and salads go anywhere, not too often in the same place. Dutch organic farms keep at
+  least one in six for the carrot family, leek, cabbage and sprouts, better one in eight for winter carrots ([Zeven teelten in praktijk](https://edepot.wur.nl/41310)). The app keeps to four and says so.
+
+Not found: yields of plums, cherries, quince, buckwheat, sunflower, spelt, kohlrabi, herbs and tomatoes in a cold greenhouse. These stay rules of practice.
 
 ## Varieties for sale (`varieties.js`, collected 2026-12-29)
 
@@ -60,7 +71,8 @@ worth less: Nelson Garden calls 'Noire de Crimée' early, the days say otherwise
 
 Rounded kilograms per adult per year for a diet that leans on the garden; a child counts as 0.6. A starting point for the land
 you need, **not a diet**. Salt, sugar and vitamin B12 are outside it; milk, eggs and meat count only through the animals you enter.
-What a plan delivers is counted after a fifth of losses, and of oil seeds only the oil from a press at home (about 30 % of the
+The fifth is a rule of practice: a farm store lost 6 % of its potatoes until March ([Zeven teelten in praktijk](https://edepot.wur.nl/41310)), a house cellar 11.5 % in seven months (search summary); peeling, mice and rot in
+the garden come on top. What a plan delivers is counted after a fifth of losses, and of oil seeds only the oil from a press at home (about 30 % of the
 seed), so 100 % of the groups gives roughly 85 % of the energy. With all groups chosen, `plan/needs.js` lets potatoes, grain and pulses
 bring the rest, in the same proportion; what animals give is not counted on.
 
@@ -71,7 +83,11 @@ potatoes 17 % less ([SCB](https://scb.se/contentassets/35e4f9bb037a46948e202c1e7
 
 ## Animals and compost (`animals.js`, `balance.js`)
 
-**Rules of practice**, rounded to the cautious side; hay, manure and most feed amounts are not checked against a publication.
+**Rules of practice**, rounded to the cautious side, compared with published figures on 2026-12-30:
+- Hay: a ewe about 2 kg a day in winter (search summaries of feeding guides), so 350 kg for 175 days (it was 250; Dutch ewes that graze through the winter need only 55 kg, [CBS/WUM 2015](https://zoek.officielebekendmakingen.nl/blg-895223.pdf));
+  a goat 3–5 % of her weight in dry matter ([Alabama Extension](https://www.aces.edu/blog/topics/sheep-goats/dairy-goat-and-sheep-nutrition-and-forages/)), 600 kg beside grazing (it was 500). Without pasture she needs more.
+- Manure in kg a year, WUM → here: dairy goat 1300 → 700; ewe 2540, nearly all in the meadow → 500 from the winter in the stable; pig 1000 for a full year → 450 for half of one; rabbit with young 377 → 200.
+- Feed: ewe with lambs 45 kg of concentrates there (young included), 25 here. Feed of goats, rabbits, ducks and pigs was not found.
 Ranges that were looked up on 2026-12-24, in search summaries: about 200 eggs a year per hen
 ([Mother Earth News](https://www.motherearthnews.com/homesteading-and-livestock/food-self-sufficiency-zm0z12onzkon/)); 545–1180 kg of
 milk per goat ([Wisconsin](https://polk.extension.wisc.edu/files/2011/08/DairyGOATSFactSheet06.pdf)), here 500; honey 34–51 kg per
@@ -88,7 +104,10 @@ colony in Germany and Sweden, 11 kg in Britain, here 15; about half of the weigh
   (drier) barn manure with 0.78 kg of nitrogen excreted; the 13 kg of pellets that a hen replaces here hold about 0.5 kg.
 - Two centimetres of compost a year is less than the 1–2 inches that [Colorado State](https://extension.colostate.edu/resource/vegetable-gardens-soil-management-and-fertilization/) gives for beds older than three years, but more than
   the half inch it gives for compost with manure in it.
-Not found: litres of ripe compost per kg, kilograms of garden waste per m², and hay per goat. The shopping list counts only what the fields gave last year.
+- Garden waste, 2 kg per m²: about 2 in a Polish study of 1150 households that compost, 0.95 to 3.24 in a Portuguese one ([MDPI](https://mdpi.com/2079-9276/9/1/8) and others, search summaries). Kitchen: 24.5 kg per head a year of peelings, coffee and the like
+  that cannot be avoided, 53 kg with what is wasted (Voedingscentrum/CREM 2019, search summary); the app counts 30 (it was 60).
+- Litres: 35 to 50 % of the weight is left and ripe compost weighs 0.5 to 0.7 kg a litre (search summaries), so 0.5 to 1 litre per kg; here 0.6.
+The shopping list counts only what the fields gave last year.
 **Pests** (`families.js`, `pestTasks`, the nets on the shopping list), looked up on 2026-12-30:
 - Carrot fly: active May to October, eggs in late May and June and again in August and September ([RHS](https://www.rhs.org.uk/biodiversity/carrot-fly)); Dutch
   growers see the first flight from the middle of April. Leek moth: April to October ([RHS](https://www.rhs.org.uk/biodiversity/leek-moth)).
@@ -96,6 +115,8 @@ Not found: litres of ripe compost per kg, kilograms of garden waste per m², and
   ([RHS](https://www.rhs.org.uk/prevention-protection/insect-proof-mesh)). That 0.8 mm keeps leek moth out is a claim of sellers.
 - Carrots and onions in turns: fewer attacks while the onions are young, hardly any effect once they bulb
   ([Uvah and Coaker 1984](https://agris.fao.org/search/en/records/65deb2ea0f3e94b9e5d08c14), search summary). So the net stays the advice.
+- Cabbage root fly: in Sweden first in mid-May to early June, again seven to eight weeks later; carrot fly there from mid-May in the south to late June in the north, its larvae do harm August to October; onion fly in June and August
+  (growing sheets of [SLU](https://pub.epsilon.slu.se/), search summary). Dutch carrot fly flies until after September ([WUR](https://edepot.wur.nl/298635) and others, search summary), so its months now run to October.
 - Rule of practice: the months of the other pests, moving them with the last frost (two weeks earlier to six later than De Bilt), 1.6 m² of
   net per m² of bed, a hoop per metre, a sticky card per 5 m² of greenhouse.
 

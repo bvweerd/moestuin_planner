@@ -5,8 +5,8 @@ import { shared } from '../core/geom.js';
 import { area, beds } from '../core/model.js';
 import { eaters } from '../plan/needs.js';
 
-// kg of fresh material per year, rules of practice; about half of the weight is left after composting
-const FRESH = { bed: 2, lawn: 2, leaves: 1.5, kitchen: 60 }, LITRES = 0.6; // litres of ripe compost per kg fresh
+// kg of fresh material per year, per m² and per adult; under half of the weight is left after composting. Sources: docs/sources.md
+const FRESH = { bed: 2, lawn: 2, leaves: 1.5, kitchen: 30 }, LITRES = 0.6; // litres of ripe compost per kg fresh
 const STRAW = 0.45; // kg of straw that can be taken off per kg of grain
 const GREEN = 1; // kg per m² of green manure for the heap; about as much again stays on the field to feed the soil
 const CLOVER = 0.8; // part of the manure that clover of last year replaces: its nitrogen, not the potash and phosphate

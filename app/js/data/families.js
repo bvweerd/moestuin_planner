@@ -1,5 +1,5 @@
 // Plant families: the years a bed should rest before the same family returns, and the usual trouble per family.
-// Source of the rotation years: common practice in Dutch and Swedish kitchen gardening (rule of practice, not a standard).
+// Source of the rotation years: the four-year rotation of the RHS for gardens; organic farms keep six (docs/sources.md).
 // Names and advice are written in the three languages here: [English, Dutch, Swedish].
 
 export const FAMILIES = {
@@ -24,7 +24,7 @@ export const PESTS = [
     do: ['Rotate at least 4 years (7 after an attack), lime to pH 7 or higher, never move soil from an infected bed.', 'Minstens 4 jaar wisselteelt (7 na een aantasting), bekalken tot pH 7 of hoger, nooit grond van een besmet bed verplaatsen.', 'Minst 4 års växtföljd (7 efter angrepp), kalka till pH 7 eller högre, flytta aldrig jord från en smittad bädd.'] },
   { id: 'cabbage-fly', fam: ['brassica'], months: [4, 9], name: ['Cabbage root fly and caterpillars', 'Koolvlieg en rupsen', 'Kålfluga och kållarver'],
     do: ['Cover with insect net from planting day, closed at the edges. Look under the leaves every week.', 'Dek vanaf de plantdag af met insectengaas, rondom dicht. Kijk elke week onder het blad.', 'Täck med insektsnät från planteringsdagen, tätt i kanterna. Titta under bladen varje vecka.'] },
-  { id: 'carrot-fly', fam: ['umbel'], months: [5, 9], name: ['Carrot fly', 'Wortelvlieg', 'Morotsfluga'],
+  { id: 'carrot-fly', fam: ['umbel'], months: [5, 10], name: ['Carrot fly', 'Wortelvlieg', 'Morotsfluga'],
     do: ['Insect net from sowing, or sow after the first flight (June). Thin on a windless evening and take the thinnings away.', 'Insectengaas vanaf het zaaien, of zaai na de eerste vlucht (juni). Dun uit op een windstille avond en voer het loof af.', 'Insektsnät från sådd, eller så efter första flygningen (juni). Gallra en vindstilla kväll och ta bort blasten.'] },
   { id: 'onion-rot', fam: ['allium'], months: [5, 9], name: ['White rot, onion fly and leek moth', 'Witrot, uienvlieg en preimot', 'Vitröta, lökfluga och purjolöksmal'],
     do: ['Long rotation, insect net from April. Destroy plants with white mould at the base; the fungus survives for many years.', 'Ruime vruchtwisseling, insectengaas vanaf april. Vernietig planten met witte schimmel aan de voet; die overleeft vele jaren.', 'Lång växtföljd, insektsnät från april. Förstör plantor med vitt mögel vid basen; svampen överlever i många år.'] },

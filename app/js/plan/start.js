@@ -21,11 +21,12 @@ function feeds(p, climate) {
   }, 0);
   return kcal / LOSS / needOf(p.settings).kcal;
 }
-/** Rotation bites after the first year: does the plan still bring its share in the two years after? */
-function lasts(p, climate, sun, share) {
+/** Rotation bites after the first year: the part of the energy in the weakest of the two years after. */
+function weakest(p, climate, sun) {
   const later = clone(p);
-  for (let i = 0; i < 2; i++) { nextYear(later); suggest(later, climate, { sunOf: sun }); if (feeds(later, climate) < 0.95 * (share / 100)) return false; }
-  return true;
+  let least = Infinity;
+  for (let i = 0; i < 2; i++) { nextYear(later); suggest(later, climate, { sunOf: sun }); least = Math.min(least, feeds(later, climate)); }
+  return least;
 }
 
 /** less: { share, reserve } the plot had room for, when that is not what the settings ask. */
@@ -51,17 +52,21 @@ export function fromTemplate(key, over = {}, sunOf, from) {
     const now = { share: Math.round(share * LESS[i][1]), reserve: Math.round(reserve * LESS[i][0]) };
     wishFor({ ...p.settings, ...now }); p.plantings = [];
     const { missing } = suggest(p, climate, { sunOf: sun, from }), { wishes, plantings } = p;
-    const fits = !self || (!missing.some((m) => staple.has(m.crop) && (m.why === 'space' || m.why === 'rotation')) && lasts(p, climate, sun, now.share));
-    return { fits, wishes, plantings, missing, less: i ? now : undefined };
+    const room = !missing.some((m) => staple.has(m.crop) && (m.why === 'space' || m.why === 'rotation')), least = self && room ? weakest(p, climate, sun) : 0;
+    const fits = !self || (room && least >= 0.95 * (now.share / 100));
+    return { fits, least, wishes, plantings, missing, less: i ? now : undefined };
   };
   // a step that asks for far more ground than there is needs no try-out. Two crops a year fit on a bed: the most that ever fitted was 1.22 times the ground
   const ground = beds(p).reduce((sum, b) => sum + area(b), 0), asks = (i) => { wishFor({ ...p.settings, share: share * LESS[i][1], reserve: reserve * LESS[i][0] }); return p.wishes.reduce((sum, w) => sum + w.area, 0); };
-  let best;
+  let best, most = null; // most: the best weakest year of the steps that did not quite fit
   for (let i = 0; i < LESS.length; i++) {
     if (self && i < LESS.length - 1 && asks(i) > 1.4 * ground) continue;
     best = attempt(i);
     if (best.fits) break;
+    if (best.least > (most?.least ?? 0)) most = best;
   }
+  // a smaller plan that fits is no gain when a bigger one still brings more in its weakest year: then say what that year brings
+  if (most && most.least > best.least) best = { ...most, less: { share: Math.min(share, Math.floor(100 * most.least)), reserve: 0 } };
   p.wishes = best.wishes; p.plantings = best.plantings;
   return { project: p, missing: best.missing, ...(best.less ? { less: best.less } : {}) };
 }
