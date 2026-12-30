@@ -766,5 +766,15 @@
  "Whether a variety is early enough here is an estimate: from its days to harvest in ideal weather, according to Runåbergs, compared with the other varieties, and the climate of your place. ≈ comes from other seed houses, converted. Take the earlier one when in doubt.": "Of een ras hier vroeg genoeg is, is een schatting: uit de dagen tot de oogst bij ideaal weer volgens Runåbergs, vergeleken met de andere rassen, en het klimaat van je plek. ≈ komt van andere zaadhuizen, omgerekend. Neem bij twijfel het vroegere ras.",
  "early, says the seller": "vroeg, volgens de verkoper",
  "fairly early, says the seller": "middelvroeg, volgens de verkoper",
- "rather late, says the seller": "vrij laat, volgens de verkoper"
+ "rather late, says the seller": "vrij laat, volgens de verkoper",
+ "Also use what stays empty": "Gebruik ook wat leeg blijft",
+ "Energy in a bad year": "Energie in een slecht jaar",
+ "In a normal year something is left over: keep dry grain and peas as a store for the next year.": "In een gewoon jaar houd je over: bewaar droog graan en droge erwten als voorraad voor het volgende jaar.",
+ "More greenhouse crops from your list under cover, phacelia as green manure on the fields. Works at the next “Fill the beds”.": "Meer kasgewassen van je lijst onder glas en folie, phacelia als groenbemester op de akkers. Werkt bij de volgende “Bedden vullen”.",
+ "Reserve for a bad year (%)": "Reserve voor een slecht jaar (%)",
+ "The animals are counted first; what is then left for you is under “Energy in a bad year”. Decide after the harvest, not in February: buy feed in time or keep fewer animals through the winter.": "De dieren gaan in deze telling voor; wat er dan voor jou overblijft, staat bij “Energie in een slecht jaar”. Beslis na de oogst en niet pas in februari: koop op tijd voer of houd minder dieren de winter door.",
+ "The reserve is how much less a bad year may bring; the areas, also those for the feed, are larger by that much. In the dry summer of 2018 Sweden harvested 43 % less grain and 17 % less potatoes than usual. A single crop can fail altogether: spread the risk over several crops and sowing times.": "De reserve is hoeveel minder een slecht jaar mag opbrengen; de oppervlakten, ook die voor het voer, zijn daarop berekend. In de droge zomer van 2018 oogstte Zweden 43 % minder graan en 17 % minder aardappelen dan gewoon. Eén gewas kan helemaal mislukken: spreid het risico over meer gewassen en zaaitijden.",
+ "This plot is too small for what you asked. Planned now: {n} % of your food, with {m} % reserve for a bad year.": "Dit terrein is te klein voor wat je vraagt. Nu gepland: {n} % van je eten, met {m} % reserve voor een slecht jaar.",
+ "with {n} % less harvest": "met {n} % minder oogst",
+ "With {n} % less harvest your fields still give {a} of the {b} feed.": "Met {n} % minder oogst geven je akkers nog {a} van de {b} voer."
 }

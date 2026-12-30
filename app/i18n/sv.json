@@ -766,5 +766,15 @@
  "Whether a variety is early enough here is an estimate: from its days to harvest in ideal weather, according to Runåbergs, compared with the other varieties, and the climate of your place. ≈ comes from other seed houses, converted. Take the earlier one when in doubt.": "Om en sort är tillräckligt tidig här är en uppskattning: från dagarna till skörd i idealiskt väder enligt Runåbergs, jämfört med de andra sorterna, och klimatet på din plats. ≈ kommer från andra fröfirmor, omräknat. Ta den tidigare vid tvekan.",
  "early, says the seller": "tidig, enligt säljaren",
  "fairly early, says the seller": "medeltidig, enligt säljaren",
- "rather late, says the seller": "ganska sen, enligt säljaren"
+ "rather late, says the seller": "ganska sen, enligt säljaren",
+ "Also use what stays empty": "Använd även det som blir tomt",
+ "Energy in a bad year": "Energi ett dåligt år",
+ "In a normal year something is left over: keep dry grain and peas as a store for the next year.": "Ett vanligt år blir det över: spara torr spannmål och torra ärter som förråd till nästa år.",
+ "More greenhouse crops from your list under cover, phacelia as green manure on the fields. Works at the next “Fill the beds”.": "Fler växthusgrödor från din lista under tak, honungsört som gröngödsling på åkrarna. Gäller vid nästa “Fyll bäddarna”.",
+ "Reserve for a bad year (%)": "Reserv för ett dåligt år (%)",
+ "The animals are counted first; what is then left for you is under “Energy in a bad year”. Decide after the harvest, not in February: buy feed in time or keep fewer animals through the winter.": "Djuren räknas först; det som sedan blir kvar till er står under ”Energi ett dåligt år”. Bestäm efter skörden, inte i februari: köp foder i tid eller ha färre djur över vintern.",
+ "The reserve is how much less a bad year may bring; the areas, also those for the feed, are larger by that much. In the dry summer of 2018 Sweden harvested 43 % less grain and 17 % less potatoes than usual. A single crop can fail altogether: spread the risk over several crops and sowing times.": "Reserven är hur mycket mindre ett dåligt år får ge; ytorna, även de för fodret, är beräknade efter det. Den torra sommaren 2018 skördade Sverige 43 % mindre spannmål och 17 % mindre potatis än vanligt. En enda gröda kan slå fel helt: sprid risken på flera grödor och såtider.",
+ "This plot is too small for what you asked. Planned now: {n} % of your food, with {m} % reserve for a bad year.": "Tomten är för liten för det du vill ha. Planerat nu: {n} % av er mat, med {m} % reserv för ett dåligt år.",
+ "with {n} % less harvest": "med {n} % mindre skörd",
+ "With {n} % less harvest your fields still give {a} of the {b} feed.": "Med {n} % mindre skörd ger åkrarna ändå {a} av {b} foder."
 }

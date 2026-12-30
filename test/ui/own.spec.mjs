@@ -68,6 +68,8 @@ test('animals, compost and eggs', async ({ page }) => {
   await start(page, { template: 'homestead' }); await go(page, 'self');
   const hens = page.locator('[data-key=hen]'); await hens.fill('5'); await hens.press('Tab');
   await expect(page.locator('#animals')).toContainText('1,000 eggs'); await page.check('[data-set=feedOwn]'); await expect(page.locator('#animals')).toContainText('goes to the animals');
+  await expect(page.locator('#animals')).toContainText('With 30 % less harvest'); await expect(page.locator('.tile', { hasText: 'Energy in a bad year' })).toBeVisible();
+  await page.fill('[data-set=reserve]', '10'); await page.locator('[data-set=reserve]').blur(); await expect(page.locator('#animals')).toContainText('With 10 % less harvest');
   await expect(page.locator('#animals .msg.warn', { hasText: 'PFAS' })).toBeVisible();
   await expect(page.locator('#animals details')).toContainText('Dry field pea 2.5 kg'); await page.click('[data-act=feedWishes]'); await expect(page.locator('.sheet, #panel, body').first()).toContainText('Dry field pea'); await go(page, 'self');
   await expect(page.locator('#compost')).toContainText('litres of ripe compost');
@@ -89,4 +91,9 @@ test('early varieties: which ripen in the north, and a crop that only an early v
   await expect(row('Lemon Boy')).toContainText('≈ 71 days'); await expect(row('Agro')).toContainText('early, says the seller'); await expect(row('Ravello')).toContainText('earliness not known');
   await page.keyboard.press('Escape'); await page.click('.croprow[data-crop=sprouts]');
   await expect(page.locator('dialog .msg.error')).toContainText('an early one may just do'); await expect(page.locator('dialog [value=wish]')).toBeVisible();
+});
+test('using what stays empty can be switched off and on', async ({ page }) => {
+  await start(page, { template: 'homestead' }); await page.click('#tab-wish');
+  await expect(page.locator('[data-set=fill]')).toBeChecked(); await page.uncheck('[data-set=fill]');
+  expect(await page.evaluate(() => window.__app.store.project.settings.fill)).toBe(false);
 });

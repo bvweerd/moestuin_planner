@@ -3,10 +3,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalise, forLink } from '../app/js/core/model.js';
 import { CROP, CROPS, useOwnCrops } from '../app/js/data/crops.js';
-import { analyse } from '../app/js/analysis/index.js';
+import { analyse, sunCache } from '../app/js/analysis/index.js';
 import { onHand, cookable } from '../app/js/analysis/recipes.js';
 import { grouped, jobDays } from '../app/js/analysis/tasks.js';
 import { suggest } from '../app/js/plan/suggest.js';
+import { fromTemplate } from '../app/js/plan/start.js';
 import { selfSufficiency } from '../app/js/plan/needs.js';
 import { feedPlan, feedNeed } from '../app/js/plan/feed.js';
 import { suitability, sortOf } from '../app/js/plan/timing.js';
@@ -95,7 +96,7 @@ test('animals: food on top, own grain comes off, manure and compost count for th
 });
 
 test('feed for the animals: a mixture for poultry with crops that ripen here, on land that is counted', () => {
-  const p = garden(); p.animals.push({ id: 'a1', kind: 'hen', count: 6 }); const { climate } = analyse(again(p)), f = feedPlan(p, climate), kg = f.crops.reduce((s, x) => s + x.kg, 0);
+  const p = garden({ settings: { reserve: 0 } }); p.animals.push({ id: 'a1', kind: 'hen', count: 6 }); const { climate } = analyse(again(p)), f = feedPlan(p, climate), kg = f.crops.reduce((s, x) => s + x.kg, 0);
   assert.ok(Math.abs(kg - 6 * 45) < 1e-6); assert.deepEqual(f.without, []); assert.ok(f.area > 700 && f.area < 1100, `${f.area} m²`);
   assert.ok(f.mix.find((x) => x.crop === 'dry-pea').part <= 0.3 && !f.crops.some((x) => /bean|rye/.test(x.crop)) && f.protein > 13 && f.protein < 16);
   // what is left out is replaced or bought; other animals get grain only
@@ -108,4 +109,19 @@ test('own peas and sunflower seed that go to the hens are no longer on the table
   const p = garden({}, [[9, 5, 5, 20, 'field']]); p.plantings.push(planting('w', 'dry-pea', { bed: 'b1', w: 5, h: 20 })); p.animals.push({ id: 'a1', kind: 'hen', count: 4 });
   const a = analyse(again(p)).supply.got; p.settings.feedOwn = true; const b = analyse(again(p)).supply.got;
   assert.ok(a.groups.pulses - b.groups.pulses > 0 && Math.abs(a.groups.pulses - b.groups.pulses - b.fed) < 1e-6 && b.fed <= 45 + 1e-6 && b.kcal < a.kcal);
+});
+test('a reserve for a bad year takes more land, for the hens too, and the feed then still suffices', () => {
+  const p = garden({}, [[20, 20, 38, 38, 'field']]); p.animals.push({ id: 'a1', kind: 'hen', count: 6 }); p.settings.feedOwn = true;
+  const { climate } = analyse(again(p)); p.settings.reserve = 0; const plain = feedPlan(p, climate); p.settings.reserve = 30; const safe = feedPlan(p, climate);
+  assert.ok(Math.abs(safe.area * 0.7 / plain.area - 1) < 0.02); assert.deepEqual(safe.crops.map((x) => x.kg), plain.crops.map((x) => x.kg));
+  let y = 0; for (const x of safe.crops) { p.plantings.push(planting(x.crop, x.crop, { bed: 'b1', w: 38, h: x.area / 38, y })); y += x.area / 38; }
+  const a = analyse(again(p)); assert.ok(Math.abs(a.bad.got.fed - 6 * 45) < 2, `${a.bad.got.fed}`); assert.ok(a.bad.got.kcal < a.supply.got.kcal);
+  assert.equal(again({ ...p, settings: { ...p.settings, reserve: 99 } }).settings.reserve, 60);
+});
+test('feed on a plot that is too small does not push the vegetables and potatoes out', () => {
+  const { project: p } = fromTemplate('homestead', { year: YEAR, location: { station: 'nl-de-bilt' } }, sunCache), { climate } = analyse(p);
+  p.animals.push({ id: 'a1', kind: 'hen', count: 6 });
+  for (const { crop, area } of feedPlan(p, climate).crops) { const w = p.wishes.find((x) => x.crop === crop); if (w) w.area += area; else p.wishes.push({ crop, area }); }
+  const { missing } = suggest(p, climate);
+  assert.ok(missing.length && !missing.some((m) => ['potato', 'cabbage', 'leek', 'kale', 'pumpkin'].includes(m.crop)), JSON.stringify(missing));
 });

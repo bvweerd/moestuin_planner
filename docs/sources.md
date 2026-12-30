@@ -51,7 +51,13 @@ worth less: Nelson Garden calls 'Noire de Crimée' early, the days say otherwise
 Rounded kilograms per adult per year for a diet that leans on the garden; a child counts as 0.6. A starting point for the land
 you need, **not a diet**. Salt, sugar and vitamin B12 are outside it; milk, eggs and meat count only through the animals you enter.
 What a plan delivers is counted after a fifth of losses, and of oil seeds only the oil from a press at home (about 30 % of the
-seed), so a plan for 100 % of the groups gives roughly 85 % of the energy: the rest is what is outside it.
+seed), so 100 % of the groups gives roughly 85 % of the energy. With all groups chosen, `plan/needs.js` lets potatoes, grain and pulses
+bring the rest, in the same proportion; what animals give is not counted on.
+
+**Reserve for a bad year** (`settings.reserve`, 30 % unless changed): the areas for food and feed are divided by 1 − reserve. A rule
+of practice between two official figures for Sweden in the dry year 2018, against the mean of the five years before, both read in
+search summaries on 2026-12-30: grain 43 % less ([SCB](https://www.scb.se/contentassets/86bc59b0e8714d3c957c00a5c83394dc/jo0601_2018a01_sm_jo19sm1802.pdf), preliminary) and
+potatoes 17 % less ([SCB](https://scb.se/contentassets/35e4f9bb037a46948e202c1e790d0ae2/jo0601_2018a01_sm_jo16sm1901.pdf)). One percentage for all crops; it does not cover the loss of a whole crop.
 
 ## Animals and compost (`animals.js`, `balance.js`)
 

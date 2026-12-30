@@ -192,7 +192,7 @@ test('what is not eaten is replaced in its food group; without the whole group t
   const all = s([]);
   for (const place of [NL, 'se-karlstad', KIR]) for (const { crops } of Object.values(TOGETHER)) assert.ok(!s(crops, place).wishes.some((w) => crops.includes(w.crop)), place);
   const peas = s(TOGETHER.beans.crops);
-  assert.equal(of(peas, 'dry-pea').kg, of(all, 'dry-pea').kg + of(all, 'dry-bean').kg);
+  assert.ok(Math.abs(of(peas, 'dry-pea').kg / (of(all, 'dry-pea').kg + of(all, 'dry-bean').kg) - 1) < 0.03);
   assert.ok(peas.swaps.some((x) => x.from === 'dry-bean' && x.to === 'dry-pea')); assert.deepEqual(peas.gone, []);
   const none = s(TOGETHER.pulses.crops);
   assert.deepEqual(none.gone, ['pulses']); assert.ok(Math.abs(kcal(none) / kcal(all) - 1) < 0.02, `${kcal(none) / kcal(all)}`);
@@ -205,4 +205,29 @@ test('what is not eaten is replaced in its food group; without the whole group t
   assert.ok(!h.plantings.some((q) => TOGETHER.beans.crops.includes(q.crop)));
   h.plantings.push(planting('zz', 'dry-bean', { bed: h.plantings[0].bed, pinned: true }));
   assert.ok(analyse(h).checks.some((c) => c.code === 'avoid'));
+});
+test('the homestead leaves no field or tunnel bare, brings the energy asked, and has a reserve for a bad year', () => {
+  const pct = (x) => (100 * x.got.kcal) / x.need.kcal, make = (settings, station = NL) => fromTemplate('homestead', { year: YEAR, location: { station }, settings }, sunCache);
+  for (const station of [NL, 'se-karlstad']) {
+    const { project: p, missing, less } = make({}, station), a = analyse(p);
+    assert.deepEqual(missing, []); assert.equal(less, undefined);
+    assert.ok(pct(a.bad) >= 88 && pct(a.supply) > pct(a.bad), `${station}: ${pct(a.bad)} %`);
+    for (const b of beds(p).filter((x) => x.type === 'field' || COVERED.has(envOf(p, x)))) {
+      const mine = p.plantings.filter((q) => q.bed === b.id); let bare = 0, all = 0;
+      for (let x = 0.1; x < b.w; x += 0.2) for (let y = 0.1; y < b.h; y += 0.2) { all++; if (!mine.some((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h)) bare++; }
+      assert.ok(bare / all < 0.05, `${station} ${b.code}: ${bare} of ${all}`);
+    }
+    assert.deepEqual(a.checks.filter((c) => c.level === 'error'), []);
+  }
+  // a plot that is too small: every food group gets its part, and it is said
+  const big = make({ adults: 6 }), got = analyse(big.project).supply;
+  assert.ok((make({}, KIR).less?.share ?? 90) > 50, 'garlic that finds no room does not make the whole plan smaller');
+  assert.ok(big.less.share < 90 && big.less.reserve === 0); assert.equal(big.project.settings.share, 90);
+  for (const k of ['starch', 'grain', 'pulses', 'vegetables']) assert.ok(got.got.groups[k] / got.need.groups[k] > 0.5, k);
+});
+test('filling up is a choice: without it nothing is added to the wishes', () => {
+  const p = garden({ wishes: [{ crop: 'potato', area: 10 }] }, [[10, 10, 10, 10, 'field']]), c = at(NL);
+  suggest(p, c); assert.deepEqual([...new Set(p.plantings.map((q) => q.crop))], ['potato']);
+  p.settings.fill = true; suggest(p, c); assert.ok(p.plantings.some((q) => q.crop === 'phacelia'));
+  p.wishes = []; nextYear(p); assert.deepEqual(p.wishes.map((w) => w.crop), ['potato']);
 });

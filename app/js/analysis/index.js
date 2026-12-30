@@ -1,5 +1,6 @@
 // One call for everything the screens show. Runs without the DOM.
 import { climateOf } from '../plan/climate.js';
+import { badYear } from '../plan/needs.js';
 import { schedule, inYear } from '../plan/schedule.js';
 import { seasonSun } from './sun.js';
 import { harvestPlan, fullYear, supply } from './harvest.js';
@@ -24,6 +25,6 @@ export function analyse(project) {
   const lessons = learn(project, climate), learned = new Map(project.settings.learn ? [...lessons].map(([id, x]) => [id, x.factor]) : []);
   for (const { p, s } of plan) if (learned.has(p.crop)) s.learned = learned.get(p.crop);
   const animals = herd(project), shop = shopping(project, plan, (need) => balance(project, need));
-  const harvest = harvestPlan(project, plan);
-  return { climate, sunOf, plan, harvest, lessons, learned, animals, balance: shop.balance, supply: supply(project, fullYear(project, plan), animals), tasks: tasksOf(project, climate, plan), shopping: shop, checks: checks(project, climate, plan, sunOf) };
+  const harvest = harvestPlan(project, plan), year = fullYear(project, plan);
+  return { climate, sunOf, plan, harvest, lessons, learned, animals, balance: shop.balance, supply: supply(project, year, animals), bad: supply(project, year, animals, badYear(project.settings)), tasks: tasksOf(project, climate, plan), shopping: shop, checks: checks(project, climate, plan, sunOf) };
 }

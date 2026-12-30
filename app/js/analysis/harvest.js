@@ -49,12 +49,12 @@ export function fullYear(project, plan) {
 }
 
 /** Energy, protein and kg per food group against what the household eats in a year. After losses, and of oil
- *  seeds only the oil. animals: what they give comes on top; fed from the own field, that feed is not on the table. */
-export function supply(project, rows, animals = null) {
+ *  seeds only the oil. part: how much of the usual harvest comes in, for a bad year. animals: what they give comes on top; fed from the own field, that feed is not on the table. */
+export function supply(project, rows, animals = null, part = 1) {
   const need = needOf(project.settings), got = { kcal: 0, protein: 0, groups: Object.fromEntries(Object.keys(GROUPS).map((k) => [k, 0])) };
   const feed = { grain: { kg: 0, kcal: 0, protein: 0 }, peas: { kg: 0, kcal: 0, protein: 0 }, seed: { kg: 0, kcal: 0, protein: 0 } }; // what animals can eat
   for (const r of rows) {
-    const kg = Math.max(r.expected, r.weighed) / LOSS, oil = r.crop.kind === 'oil';
+    const kg = (Math.max(r.expected, r.weighed) * part) / LOSS, oil = r.crop.kind === 'oil';
     const kcal = kg * 10 * (oil ? OIL_KCAL : r.crop.kcal), protein = oil ? 0 : (kg * r.crop.prot) / 100;
     got.kcal += kcal; got.protein += protein;
     const g = groupOf(r.crop);

@@ -51,15 +51,18 @@ export function suggest(project, climate, { sunOf = () => null, from = 0 } = {})
     .map((w) => ({ ...w, fit: suitability(sortOf(project, w.crop, w.variety), climate) })).flatMap((w) => batches(w));
   // hardest to place first: perennials, greenhouse crops, then the big areas
   const rank = (w) => (w.crop.perennial ? 0 : w.crop.gh === 3 ? 1 : 2);
-  prepared.sort((a, b) => rank(a) - rank(b) || b.left - a.left);
+  // More asked than there is ground (winter grain and rape share theirs with an earlier crop): the small areas first, so
+  // that vegetables and potatoes find a place and only the largest fields give way.
+  const tight = prepared.reduce((s, w) => s + (w.crop.autumn ? 0 : w.left), 0) > list.reduce((s, b) => s + area(b), 0);
+  prepared.sort((a, b) => rank(a) - rank(b) || (tight ? a.left - b.left : b.left - a.left));
 
-  for (const w of prepared) {
+  /** Plant w.left m² of one crop on the best spots of these beds; returns why something is left. */
+  const place = (w, where) => {
     const { crop, fit } = w;
-    if (fit.level === 'no') { missing.push({ crop: crop.id, area: w.left, why: 'climate' }); continue; }
     let reason = 'space';
     for (let turn = 0; turn < 60 && w.left > 0.05; turn++) {
       let best = null;
-      for (const bed of list) {
+      for (const bed of where) {
         const env = envOf(project, bed), inside = COVERED.has(env);
         const allowed = inside || env === 'frame' ? crop.gh > 0 : fit.level !== 'greenhouse' && fit.level !== 'heated';
         if (!allowed) { if (!inside && !covered) reason = 'greenhouse'; continue; }
@@ -121,19 +124,42 @@ export function suggest(project, climate, { sunOf = () => null, from = 0 } = {})
       taken.get(best.bed.id).push({ p: best.p, s: schedule(project, climate, best.p, year) });
       w.left -= area(best.p);
     }
+    return reason;
+  };
+  for (const w of prepared) {
+    const { crop, fit } = w;
+    if (fit.level === 'no') { missing.push({ crop: crop.id, area: w.left, why: 'climate' }); continue; }
+    const reason = place(w, list);
     if (w.left > Math.max(0.3, 0.1 * (have(crop.id) + w.left))) {
       const m = missing.find((x) => x.crop === crop.id);
       if (m) m.area = round(m.area + w.left, 1); else missing.push({ crop: crop.id, area: round(w.left, 1), why: reason });
     }
   }
+  if (project.settings.fill) fillUp(project, climate, list, have, place);
   return { missing };
+}
+
+const MOST = 3; // times the wished area: more of one crop than that nobody eats or preserves
+/**
+ * settings.fill: use what the wishes leave empty. Beds under cover get more of the wished greenhouse crops, the summer
+ * crops first; fields get phacelia, which is related to no food crop and so stands in the way of no rotation.
+ */
+function fillUp(project, climate, list, have, place) {
+  const wish = (id) => ({ crop: CROP.get(id), fit: suitability(sortOf(project, CROP.get(id)), climate) });
+  const under = project.wishes.map((w) => ({ ...wish(w.crop), variety: w.variety, wished: w.area })).filter(({ crop, fit, wished }) => wished > 0 && fit.level !== 'no' && crop.gh >= 2 && !crop.perennial && crop.kind !== 'herb' && !project.settings.avoid.includes(crop.id));
+  for (const summer of [true, false]) for (const bed of list.filter((b) => COVERED.has(envOf(project, b)))) {
+    const some = under.filter(({ crop }) => (crop.frost === 'tender') === summer).map((w) => ({ ...w, had: have(w.crop.id) / w.wished })).sort((a, b) => a.had - b.had);
+    for (const w of some) { const left = Math.min(area(bed), w.wished * MOST - have(w.crop.id)); if (left >= 0.5) place({ ...w, left }, [bed]); }
+  }
+  const green = wish('phacelia');
+  if (green.fit.level !== 'no') for (const bed of list) if (bed.type === 'field') place({ ...green, left: area(bed) }, [bed]);
 }
 
 /** Next year: the wishes move on; perennials stay. Without a wish list the crops of this year become the wishes. */
 export function nextYear(project) {
   if (!project.wishes.length) {
     const sum = new Map();
-    for (const p of project.plantings) if (p.year === project.year && !CROP.get(p.crop).perennial) sum.set(p.crop, (sum.get(p.crop) ?? 0) + p.w * p.h);
+    for (const p of project.plantings) if (p.year === project.year && !CROP.get(p.crop).perennial && !(project.settings.fill && p.crop === 'phacelia')) sum.set(p.crop, (sum.get(p.crop) ?? 0) + p.w * p.h);
     project.wishes = [...sum].map(([crop, a]) => ({ crop, area: round(a, 1) }));
   }
   project.year += 1;

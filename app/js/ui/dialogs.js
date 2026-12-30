@@ -44,9 +44,10 @@ export async function newGarden(ctx, first = false) {
     <div class="buttons">${first ? '' : `<button class="btn" value="" formnovalidate>${esc(t('Cancel'))}</button>`}<button class="btn primary" value="ok">${esc(t('Start'))}</button></div>`, { cls: 'wide', onReady: wireNear });
   if (!r) return false;
   const { station, name, adults, children, template } = r.data;
-  const { project } = fromTemplate(template, { name: name.trim() || t(TEMPLATES[template].label), location: { station }, settings: { adults: Number(adults) || 0, children: Number(children) || 0 } }, sunCache, today());
+  const { project, less } = fromTemplate(template, { name: name.trim() || t(TEMPLATES[template].label), location: { station }, settings: { adults: Number(adults) || 0, children: Number(children) || 0 } }, sunCache, today());
   ctx.ui.wholeYear = true; ctx.ui.missing = null;
   ctx.store.open(project); ctx.goto('garden');
+  if (less) toast(t('This plot is too small for what you asked. Planned now: {n} % of your food, with {m} % reserve for a bad year.', { n: less.share, m: less.reserve }));
   return true;
 }
 
