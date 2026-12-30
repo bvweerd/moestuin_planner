@@ -6,6 +6,7 @@ import { today, toIso, weekOf, yearOf, dayOf, monthOf } from '../core/dates.js';
 import { jobForm } from './own.js';
 import { calendar } from '../output/ics.js';
 import { t, L, num, weekday, dayText, monthName } from './i18n.js';
+import { sosHtml } from './sos.js';
 import { esc, dot, download, button, toast, removed, bedName, bedCodes, bedLinks } from './dom.js';
 
 const ICON = { sow: '🌱', prick: '🪴', harden: '🌤️', plant: '🌿', direct: '🌾', thin: '✂️', feed: '💩', care: '🔧', protect: '🧣', chit: '🥔', harvest: '🧺', clear: '🍂', chore: '🧹', renew: '♻️', own: '📌', pest: '🐛' };
@@ -30,7 +31,7 @@ export function taskNote(x) {
 /** The jobs for a calendar, with the bed in the title: [{ key, day, title, text, done }] */
 export const jobItems = (project, tasks) => tasks.map((x) => { const bed = bedName(project, x.p?.bed ?? x.own?.bed); return { key: x.key, day: x.day, title: bed ? `${taskTitle(x)} · ${bed}` : taskTitle(x), text: taskNote(x), done: x.done }; });
 const item = (ctx, x) => `<li class="task${x.done != null ? ' done' : ''}"><label class="tick"><input type="checkbox" data-set="done" data-key="${esc(x.keys.join(' '))}"${x.done != null ? ' checked' : ''}><span class="sr">${esc(taskTitle(x))}</span></label>
-  <span class="ticon" aria-hidden="true">${ICON[x.kind]}</span><div class="tbody"><b>${esc(taskTitle(x))}</b><small>${esc(taskNote(x))}</small></div>
+  <span class="ticon" aria-hidden="true">${ICON[x.kind]}</span><div class="tbody"><b>${esc(taskTitle(x))}</b><small>${esc(taskNote(x))}</small>${x.kind === 'pest' ? sosHtml(ctx.a.climate, x.chore) : ''}</div>
   <span class="tmeta">${x.done != null ? `<input type="date" data-set="doneDate" data-key="${esc(x.keys.join(' '))}" value="${toIso(x.done)}" aria-label="${esc(t('Done on'))}">` : esc(weekday(x.day))}${new Set(x.spots.map((p) => p.bed)).size > 1 ? bedLinks(ctx.project, x.spots) : x.p ? `<button type="button" class="link" data-act="show" data-id="${esc(x.p.id)}">${esc(bedName(ctx.project, x.p.bed))}</button>` : ''}${x.own ? `${x.own.bed && bedName(ctx.project, x.own.bed) ? `<button type="button" class="link" data-act="show" data-id="${esc(x.own.bed)}">${esc(bedName(ctx.project, x.own.bed))}</button> ` : ''}<button type="button" class="link" data-act="ownJob" data-id="${esc(x.own.id)}">${esc(t('Change'))}</button>` : ''}</span></li>`;
 
 export default {

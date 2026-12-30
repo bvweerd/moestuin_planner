@@ -1,6 +1,7 @@
 // The crop screen: what grows at this place, and when; with a page per crop.
 import { CROPS, CROP, KINDS, modelOf } from '../data/crops.js';
 import { FAMILIES, PESTS } from '../data/families.js';
+import { sosHtml } from './sos.js';
 import { forSale, SHOPS, CHECKED } from '../data/varieties.js';
 import { newId } from '../core/model.js';
 import { METHODS } from '../data/preserve.js';
@@ -95,7 +96,7 @@ export async function cropDialog(ctx, id) {
     ${saleText(ctx, c)}
     <p><b>${esc(t('Good neighbours'))}:</b> ${names(c.good)}<br><b>${esc(t('Bad neighbours'))}:</b> ${names(c.bad)}</p>
     ${c.keep.length ? `<h3>${esc(t('For the winter'))}</h3>${c.keep.map((k) => `<details><summary>${METHODS[k].icon} ${esc(L(METHODS[k].name))} <span class="muted">${esc(t('about {n} months', { n: METHODS[k].months }))}</span></summary>${methodText(k, c)}</details>`).join('')}` : ''}
-    ${pests.length ? `<h3>${esc(t('Watch out for'))}</h3>${pests.map((p) => `<details><summary>${esc(L(p.name))}</summary><p>${esc(L(p.do))}</p></details>`).join('')}` : ''}
+    ${pests.length ? `<h3>${esc(t('Watch out for'))}</h3>${pests.map((p) => `<details><summary>${esc(L(p.name))}</summary><p>${esc(L(p.do))}</p>${sosHtml(climate, p)}</details>`).join('')}` : ''}
     <div class="buttons">${c.own ? `<button class="btn" value="editCrop" formnovalidate>${esc(t('Change'))}</button>` : ''}${!can ? '' : `<label>m² <input type="number" name="area" min="0.5" step="0.5" value="${c.kind === 'tree' ? Math.round((c.space[0] * c.space[1]) / 1e4) : c.field && c.rate ? 100 : 2}"></label><button class="btn primary" value="wish">${esc(t('Add to wish list'))}</button>`}<button class="btn" value="">${esc(t('Close'))}</button></div>`, { cls: 'wide' });
   if (r?.action === 'editCrop') { await cropForm(ctx, id); return; }
   if (r?.action.startsWith('dropVariety:')) { ctx.store.commit((p) => { p.varieties = p.varieties.filter((v) => v.id !== r.action.slice(12)); }); await cropDialog(ctx, id); return; }

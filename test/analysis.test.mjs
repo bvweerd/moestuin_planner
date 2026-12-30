@@ -6,6 +6,7 @@ import { harvestPlan, pantryState } from '../app/js/analysis/harvest.js';
 import { analyse } from '../app/js/analysis/index.js';
 import { seedState } from '../app/js/analysis/shopping.js';
 import { grouped } from '../app/js/analysis/tasks.js';
+import { PESTS, SOS } from '../app/js/data/families.js';
 import { calendar } from '../app/js/output/ics.js';
 import { compare, nameOf, readJob } from '../app/js/output/agenda.js';
 import { planMarkup } from '../app/js/output/plan.js';
@@ -62,6 +63,13 @@ test('pests: a reminder when their season starts, only for what grows, later in 
   assert.deepEqual([...nl.keys()], ['carrot-fly']); assert.deepEqual(nl.get('carrot-fly').crops.map((c) => c.id), ['carrot']);
   assert.ok(nl.get('carrot-fly').day < fromIso(`${YEAR}-05-10`)); assert.ok(north.get('carrot-fly').day > nl.get('carrot-fly').day + 20);
   assert.equal(pests('nl-de-bilt').size, 0); assert.ok(!pests('nl-de-bilt', planting('p1', 'tomato', { h: 1 })).has('greenhouse'), 'whitefly only under cover');
+});
+test('the last resort: every entry belongs to a pest, in both countries and three languages, and nothing banned in Sweden', () => {
+  for (const [id, x] of Object.entries(SOS)) {
+    assert.ok(PESTS.some((p) => p.id === id), id);
+    for (const land of ['NL', 'SE']) { assert.equal(x[land].length, 3); assert.ok(x[land].every((s) => s.length > 20)); }
+    assert.ok(!/rapeseed|mandipropamid|kurstaki/.test(x.SE[0]), `${id}: not allowed in a Swedish garden`);
+  }
 });
 test('shopping: nets with the right mesh, and hoops', () => {
   const p = garden({}, [[5, 5, 5, 5]]); p.plantings.push(planting('p1', 'carrot', { w: 5, h: 1 }), planting('p2', 'kale', { w: 5, h: 1, y: 1 }));

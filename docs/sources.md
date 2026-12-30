@@ -89,6 +89,15 @@ Not found: litres of ripe compost per kg, kilograms of garden waste per m², and
 - Rule of practice: the months of the other pests, moving them with the last frost (two weeks earlier to six later than De Bilt), 1.6 m² of
   net per m² of bed, a hoop per metre, a sticky card per 5 m² of greenhouse.
 
+**Last resort against pests** (`SOS` in `families.js`), read on 2026-12-30. Substances only: the label decides about crop, dose and waiting days.
+- The Netherlands: only products that the Ctgb approved for non-professional use, no salt, vinegar or other household products
+  ([NVWA](https://www.nvwa.nl/onderwerpen/plant/gewasbescherming/gebruiken/particulier)). Uses from the [Ctgb register](https://toelatingen.ctgb.nl/) (its public API):
+  iron(III) phosphate and rapeseed oil for the kitchen garden, Bacillus thuringiensis for cabbages, potassium bicarbonate and sulphur for
+  mildew, fatty acid soap for fruiting vegetables and cabbages, mandipropamid for the kitchen garden, pyrethrins against flea beetles, onion oil against carrot fly, granulovirus for apples and pears.
+- Sweden: a ban in gardens, allotments and private greenhouses since 2021 ([SFS 2014:425, chapter 2, 37 §](https://data.riksdagen.se/dokument/sfs-2014-425.text)); exempt substances in the
+  [list of Kemikalieinspektionen](https://www.kemi.se/lagar-och-regler/lagstiftningar-inom-kemikalieomradet/bekampningsmedel/vaxtskyddsmedel/anvandning-av-vaxtskyddsmedel/forbud-mot-viss-anvandning-av-vaxtskyddsmedel/verksamma-amnen-som-ar-undantagna-forbudet-mot-viss-anvandning). Which class 3 products exist was not looked up.
+- Rule of practice: two weeks between cutting blighted foliage and lifting, no spraying on flowers, pyrethrins harming bees and ladybirds, sulphur in hot weather, small caterpillars.
+
 **Feed for poultry** (`POULTRY_MIX`, `plan/feed.js`), looked up in search summaries on 2026-12-24, not a ration by a nutritionist. Peas at
 most 30 % and white-flowering field beans at most 5 % for laying hens: [SLU, 2024](https://slu.se/globalassets/ew/org/centrb/epok/dokument/fou-dokumentation/2024/helena-wall-presentation-ekodagar.pdf);
 sunflower seed up to 5.6 % without fewer eggs: [Brazilian trial](https://doaj.org/article/2151f83a33334ad9903614b16569f3d3); 16 % protein or more:

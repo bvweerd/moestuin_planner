@@ -101,6 +101,7 @@ test('strips of carrots and onions are one job in the list, and pests get a remi
   await start(page, { template: 'homestead' }); await go(page, 'tasks');
   await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
   await expect(page.locator('.task', { hasText: 'Watch out for: Late blight' })).toContainText('Early potato');
+  await expect(page.locator('.task', { hasText: 'Watch out for: Slugs' }).locator('.sos')).toContainText('iron(III) phosphate');
   const row = page.locator('.task', { hasText: 'Start harvesting: Carrot' }).first(), keys = (await row.locator('[data-set=done]').getAttribute('data-key')).split(' ');
   expect(keys.length).toBeGreaterThan(3); await row.locator('[data-set=done]').click();
   await expect.poll(() => page.evaluate((l) => l.every((k) => window.__app.store.project.done[k] === '2027-05-12'), keys)).toBe(true);
