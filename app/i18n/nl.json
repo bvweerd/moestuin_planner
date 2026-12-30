@@ -776,5 +776,11 @@
  "The reserve is how much less a bad year may bring; the areas, also those for the feed, are larger by that much. In the dry summer of 2018 Sweden harvested 43 % less grain and 17 % less potatoes than usual. A single crop can fail altogether: spread the risk over several crops and sowing times.": "De reserve is hoeveel minder een slecht jaar mag opbrengen; de oppervlakten, ook die voor het voer, zijn daarop berekend. In de droge zomer van 2018 oogstte Zweden 43 % minder graan en 17 % minder aardappelen dan gewoon. Eén gewas kan helemaal mislukken: spreid het risico over meer gewassen en zaaitijden.",
  "This plot is too small for what you asked. Planned now: {n} % of your food, with {m} % reserve for a bad year.": "Dit terrein is te klein voor wat je vraagt. Nu gepland: {n} % van je eten, met {m} % reserve voor een slecht jaar.",
  "with {n} % less harvest": "met {n} % minder oogst",
- "With {n} % less harvest your fields still give {a} of the {b} feed.": "Met {n} % minder oogst geven je akkers nog {a} van de {b} voer."
+ "With {n} % less harvest your fields still give {a} of the {b} feed.": "Met {n} % minder oogst geven je akkers nog {a} van de {b} voer.",
+ "straw": "stro",
+ "mown green manure": "gemaaide groenbemester",
+ "What the fields give this year is not compost until next spring. This year you buy {n} litres; the shopping list counts with that.": "Wat de akkers dit jaar geven, is pas volgend voorjaar compost. Dit jaar koop je {n} liter; de inkooplijst rekent daarmee.",
+ "Clover grew on {m2} of these fields last year: they need no manure, and that counts as your own.": "Op {m2} van deze akkers stond vorig jaar klaver: daar is geen mest nodig, en dat telt als eigen mest.",
+ "Clover on a field saves the manure for the hungry crop of the year after; it counts here once it is in the plan.": "Klaver op een akker spaart de mest uit voor het hongerige gewas van het jaar erna; het telt hier mee zodra het in het plan staat.",
+ "Counted from the fields: 350 g of straw per m² of grain and 1 kg of green manure per m²; as much green manure again stays on the field to feed the soil. Mow it before it sets seed, and mix about half green with half brown (straw, leaves).": "Van de akkers geteld: 350 g stro per m² graan en 1 kg groenbemester per m²; er blijft nog eens zoveel groenbemester op de akker als voeding voor de bodem. Maai voordat er zaad komt en meng ongeveer half groen met half bruin (stro, blad)."
 }

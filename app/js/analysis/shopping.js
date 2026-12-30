@@ -2,6 +2,7 @@
 import { T } from '../core/text.js';
 import { CROP, modelOf } from '../data/crops.js';
 import { area, beds, envOf, COVERED } from '../core/model.js';
+import { MANURE } from './balance.js';
 import { seedNeed } from '../plan/schedule.js';
 
 /** Is the seed still good in the year of the plan? */
@@ -27,9 +28,9 @@ export function shopping(project, plan, balanceOf = null) {
   const mat = (text, amount, unit, why) => { if (amount > 0) out.materials.push({ text, amount, unit, why }); };
   const small = beds(project).filter((b) => b.type !== 'field'), planted = plan.filter(({ p }) => p.year === year);
   const sum = (f) => planted.filter(f).reduce((s, { p }) => s + p.w * p.h, 0);
-  const need = { compost: small.reduce((s, b) => s + area(b), 0) * 20, pellets: sum(({ s }) => s.crop.feed >= 3 && !s.crop.rate) * 0.1, manure: sum(({ s }) => s.crop.rate && s.crop.feed >= 2) * 2.5 };
+  const need = { compost: small.reduce((s, b) => s + area(b), 0) * 20, pellets: sum(({ s }) => s.crop.feed >= 3 && !s.crop.rate) * 0.1, manure: sum(({ s }) => s.crop.rate && s.crop.feed >= 2) * MANURE };
   out.balance = balanceOf?.(need) ?? null;
-  const own = out.balance?.own ?? { compost: 0, pellets: 0, manure: 0 };
+  const own = out.balance?.now ?? { compost: 0, pellets: 0, manure: 0 };
   mat(T('Ripe compost'), Math.round(need.compost - own.compost), 'l', own.compost ? T('2 cm on every bed, each spring; your own compost is taken off') : T('2 cm on every bed, each spring'));
   mat(T('Organic fertiliser (pellets)'), +(need.pellets - own.pellets).toFixed(1), 'kg', T('100 g/m² for the heavy feeders'));
   mat(T('Stable manure for the fields'), Math.round(need.manure - own.manure), 'kg', T('2.5 kg/m² in spring, or a clover ley the year before'));

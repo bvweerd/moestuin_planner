@@ -125,3 +125,16 @@ test('feed on a plot that is too small does not push the vegetables and potatoes
   const { missing } = suggest(p, climate);
   assert.ok(missing.length && !missing.some((m) => ['potato', 'cabbage', 'leek', 'kale', 'pumpkin'].includes(m.crop)), JSON.stringify(missing));
 });
+test('straw and green manure are compost a year later, and clover saves the manure of the next crop', () => {
+  const p = garden({}, [[9, 10, 10, 20, 'field'], [2, 4, 1.2, 100]]), want = (a, s) => a.shopping.materials.find((m) => m.text.startsWith(s))?.amount ?? 0;
+  p.objects.push({ id: 'h', type: 'compost', x: 1, y: 1, w: 1, h: 1 });
+  const bare = analyse(again(p));
+  p.plantings.push(planting('g', 'winter-wheat', { w: 10, h: 10 }), planting('f', 'phacelia', { w: 10, h: 10, y: 10 }));
+  const a = analyse(again(p)); assert.equal(a.balance.fresh.straw, 35); assert.equal(a.balance.fresh.green, 100);
+  assert.ok(a.balance.own.compost > a.balance.now.compost); assert.equal(want(a, 'Ripe compost'), want(bare, 'Ripe compost'), 'nothing of it is ripe this year');
+  p.plantings.push(planting('g0', 'winter-wheat', { w: 10, h: 10, year: YEAR - 2 }), planting('g1', 'winter-wheat', { w: 10, h: 10, year: YEAR - 1 }));
+  assert.ok(Math.abs(want(bare, 'Ripe compost') - want(analyse(again(p)), 'Ripe compost') - 21) <= 1, 'only the straw cut last summer');
+  assert.equal(want(a, 'Stable manure'), 250);
+  p.plantings.push(planting('k', 'clover', { w: 4, h: 20, year: YEAR - 1 })); const c = analyse(again(p));
+  assert.equal(c.balance.clover, 40); assert.equal(want(c, 'Stable manure'), 150); assert.equal(c.balance.own.manure, 100);
+});

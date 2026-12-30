@@ -776,5 +776,11 @@
  "The reserve is how much less a bad year may bring; the areas, also those for the feed, are larger by that much. In the dry summer of 2018 Sweden harvested 43 % less grain and 17 % less potatoes than usual. A single crop can fail altogether: spread the risk over several crops and sowing times.": "Reserven är hur mycket mindre ett dåligt år får ge; ytorna, även de för fodret, är beräknade efter det. Den torra sommaren 2018 skördade Sverige 43 % mindre spannmål och 17 % mindre potatis än vanligt. En enda gröda kan slå fel helt: sprid risken på flera grödor och såtider.",
  "This plot is too small for what you asked. Planned now: {n} % of your food, with {m} % reserve for a bad year.": "Tomten är för liten för det du vill ha. Planerat nu: {n} % av er mat, med {m} % reserv för ett dåligt år.",
  "with {n} % less harvest": "med {n} % mindre skörd",
- "With {n} % less harvest your fields still give {a} of the {b} feed.": "Med {n} % mindre skörd ger åkrarna ändå {a} av {b} foder."
+ "With {n} % less harvest your fields still give {a} of the {b} feed.": "Med {n} % mindre skörd ger åkrarna ändå {a} av {b} foder.",
+ "straw": "halm",
+ "mown green manure": "slagen gröngödsling",
+ "What the fields give this year is not compost until next spring. This year you buy {n} litres; the shopping list counts with that.": "Det åkrarna ger i år blir kompost först nästa vår. I år köper du {n} liter; inköpslistan räknar med det.",
+ "Clover grew on {m2} of these fields last year: they need no manure, and that counts as your own.": "På {m2} av de här åkrarna växte klöver förra året: där behövs ingen gödsel, och det räknas som egen.",
+ "Clover on a field saves the manure for the hungry crop of the year after; it counts here once it is in the plan.": "Klöver på en åker sparar gödseln till den krävande grödan året efter; det räknas här så snart den finns i planen.",
+ "Counted from the fields: 350 g of straw per m² of grain and 1 kg of green manure per m²; as much green manure again stays on the field to feed the soil. Mow it before it sets seed, and mix about half green with half brown (straw, leaves).": "Räknat från åkrarna: 350 g halm per m² spannmål och 1 kg gröngödsling per m²; lika mycket gröngödsling till blir kvar på åkern och ger jorden näring. Slå den innan den sätter frö och blanda ungefär hälften grönt med hälften brunt (halm, löv)."
 }
