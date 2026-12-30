@@ -56,7 +56,7 @@ bring the rest, in the same proportion; what animals give is not counted on.
 
 **Reserve for a bad year** (`settings.reserve`, 30 % unless changed): the areas for food and feed are divided by 1 − reserve. A rule
 of practice between two official figures for Sweden in the dry year 2018, against the mean of the five years before, both read in
-search summaries on 2026-12-30: grain 43 % less ([SCB](https://www.scb.se/contentassets/86bc59b0e8714d3c957c00a5c83394dc/jo0601_2018a01_sm_jo19sm1802.pdf), preliminary) and
+the reports on 2026-12-30: grain 43 % less ([SCB](https://www.scb.se/contentassets/86bc59b0e8714d3c957c00a5c83394dc/jo0601_2018a01_sm_jo19sm1802.pdf), preliminary) and
 potatoes 17 % less ([SCB](https://scb.se/contentassets/35e4f9bb037a46948e202c1e790d0ae2/jo0601_2018a01_sm_jo16sm1901.pdf)). One percentage for all crops; it does not cover the loss of a whole crop.
 
 ## Animals and compost (`animals.js`, `balance.js`)
@@ -67,8 +67,18 @@ Ranges that were looked up on 2026-12-24, in search summaries: about 200 eggs a 
 milk per goat ([Wisconsin](https://polk.extension.wisc.edu/files/2011/08/DairyGOATSFactSheet06.pdf)), here 500; honey 34–51 kg per
 colony in Germany and Sweden, 11 kg in Britain, here 15; about half of the weight lost in home composting
 ([Imperial College](https://imperial.ac.uk/media/imperial-college/research-centres-and-groups/environmental-and-water-resource-engineering/ecwm/phase-1/Summary.PDF)).
-**Off the fields** (`balance.js`), rule of practice and not looked up: 350 g of straw per m² of grain, 1 kg of fresh green manure per m² for
-the heap with as much left on the field, and no manure for a hungry crop where clover grew the year before. The shopping list counts only what the fields gave last year.
+**Off the fields** (`balance.js`), read in the sources themselves on 2026-12-30:
+- Straw, 450 g per kg of grain: of a wheat crop with 11.0 t of grain about half of the other 9 t of dry matter can be baled
+  ([AHDB](https://ahdb.org.uk/knowledge-library/the-main-components-of-yield-in-wheat)); used for the other grains too.
+- Phacelia, 1 kg per m² for the heap: about 2.3 kg of fresh growth per m² ([WUR](https://edepot.wur.nl/475851)). Mustard was not looked up.
+- Clover replaces 80 % of the manure of the next crop: in a trial at Nagele it was worth 55 kg of nitrogen per ha to that crop
+  ([Ekoland 1997](https://edepot.wur.nl/110332)). The 25 t of manure per ha of the app hold about 64 kg that works in the first year: 6.4 kg
+  per tonne ([RVO table 11](https://www.rvo.nl/sites/default/files/2026-10/Tabel%2011%20-%20Normen%20en%20mestcodes%20aanvoer%20en%20afvoer%20%28dierlijke%29%20mest%20-%20oktober2026.pdf)), 40 % of it working ([RVO table 9](https://www.rvo.nl/sites/default/files/2026-06/Tabel%209%20-%20Werkzame%20stikstof%20landbouwgrond%20-%202026.pdf), search summary). The other matters in manure are not replaced.
+- Manure: [CBS](https://www.cbs.nl/nl-nl/longread/rapportages/2026/dierlijke-mest-en-mineralen-2025?onepage=true) counts 1220 kg a year for a dairy goat (here 700, on the safe side) and for a laying hen 18 kg of
+  (drier) barn manure with 0.78 kg of nitrogen excreted; the 13 kg of pellets that a hen replaces here hold about 0.5 kg.
+- Two centimetres of compost a year is less than the 1–2 inches that [Colorado State](https://extension.colostate.edu/resource/vegetable-gardens-soil-management-and-fertilization/) gives for beds older than three years, but more than
+  the half inch it gives for compost with manure in it.
+Not found: litres of ripe compost per kg, kilograms of garden waste per m², and hay per goat. The shopping list counts only what the fields gave last year.
 **Feed for poultry** (`POULTRY_MIX`, `plan/feed.js`), looked up in search summaries on 2026-12-24, not a ration by a nutritionist. Peas at
 most 30 % and white-flowering field beans at most 5 % for laying hens: [SLU, 2024](https://slu.se/globalassets/ew/org/centrb/epok/dokument/fou-dokumentation/2024/helena-wall-presentation-ekodagar.pdf);
 sunflower seed up to 5.6 % without fewer eggs: [Brazilian trial](https://doaj.org/article/2151f83a33334ad9903614b16569f3d3); 16 % protein or more:

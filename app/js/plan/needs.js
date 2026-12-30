@@ -36,7 +36,7 @@ function instead(id, group, climate, covered, avoid) {
   return CROPS.filter((x) => groupOf(x) === group && !avoid.includes(x.id) && x.yield > 0 && fits(x, climate, covered))
     .sort((a, b) => LEVEL[suitability(a, climate).level] - LEVEL[suitability(b, climate).level] || b.yield - a.yield)[0] ?? null;
 }
-const energy = (crop) => (crop.kind === 'oil' ? OIL_KCAL : crop.kcal) * 10; // kcal per kg
+export const energy = (crop) => (crop.kind === 'oil' ? OIL_KCAL : crop.kcal) * 10; // kcal per kg
 
 /**
  * Square metres per crop to feed the household for `share` percent, for the chosen groups. What is not eaten

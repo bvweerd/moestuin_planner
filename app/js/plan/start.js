@@ -1,12 +1,32 @@
 // Build a project from a template, adapted to the place: crops that do not ripen there are replaced or left out.
 import { TEMPLATES } from '../data/templates.js';
-import { newProject, newObject, number } from '../core/model.js';
+import { CROP } from '../data/crops.js';
+import { newProject, newObject, number, clone } from '../core/model.js';
 import { climateOf } from './climate.js';
-import { suggest } from './suggest.js';
-import { selfSufficiency, fitting } from './needs.js';
+import { schedule, expectedKg } from './schedule.js';
+import { suggest, nextYear } from './suggest.js';
+import { selfSufficiency, fitting, needOf, energy, LOSS } from './needs.js';
 
-// When the plot is too small: first less reserve for a bad year, then a smaller part of all food, so that no crop falls out.
-const LESS = [[1, 1], [2 / 3, 1], [1 / 3, 1], [0, 1], [0, 0.85], [0, 0.7], [0, 0.6], [0, 0.5], [0, 0.35], [0, 0.2]];
+// When the plot is too small: first less reserve for a bad year, then a smaller part of all food, so that no crop
+// falls out and the rotation leaves enough ground in the years after.
+const LESS = [[1, 1], [2 / 3, 1], [1 / 3, 1], [0, 1], [0, 0.85], [0, 0.7], [0, 0.6], [0, 0.5], [0, 0.45], [0, 0.35], [0, 0.2]];
+
+/** The part of the energy for a year that this plan brings, after losses, once the fruit bears. */
+function feeds(p, climate) {
+  const kcal = p.plantings.reduce((sum, q) => {
+    const c = CROP.get(q.crop);
+    if (!c.yield || (q.year !== p.year && !c.perennial)) return sum;
+    const s = schedule(p, climate, q);
+    return sum + (c.perennial ? (s.ripens ? c.yield * q.w * q.h : 0) : expectedKg(q, s)) * energy(c);
+  }, 0);
+  return kcal / LOSS / needOf(p.settings).kcal;
+}
+/** Rotation bites after the first year: does the plan still bring its share in the two years after? */
+function lasts(p, climate, sun, share) {
+  const later = clone(p);
+  for (let i = 0; i < 2; i++) { nextYear(later); suggest(later, climate, { sunOf: sun }); if (feeds(later, climate) < 0.95 * (share / 100)) return false; }
+  return true;
+}
 
 /** less: { share, reserve } the plot had room for, when that is not what the settings ask. */
 export function fromTemplate(key, over = {}, sunOf, from) {
@@ -30,6 +50,7 @@ export function fromTemplate(key, over = {}, sunOf, from) {
     const now = { share: Math.round(share * s), reserve: Math.round(reserve * r) };
     wishFor({ ...p.settings, ...now }); p.plantings = [];
     const { missing } = suggest(p, climate, { sunOf: sun, from });
-    if (!self || i === LESS.length - 1 || !missing.some((m) => staple.has(m.crop) && (m.why === 'space' || m.why === 'rotation'))) return { project: p, missing, ...(i && self ? { less: now } : {}) };
+    const fits = () => !missing.some((m) => staple.has(m.crop) && (m.why === 'space' || m.why === 'rotation')) && lasts(p, climate, sun, now.share);
+    if (!self || i === LESS.length - 1 || fits()) return { project: p, missing, ...(i && self ? { less: now } : {}) };
   }
 }

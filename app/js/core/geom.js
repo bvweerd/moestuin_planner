@@ -33,3 +33,5 @@ export function collide(a, b) {
   }
   return true;
 }
+/** The area that two rectangles in one bed (corner, width, height) have in common. */
+export const shared = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));

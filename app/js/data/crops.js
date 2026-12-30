@@ -237,7 +237,7 @@ export const CROPS = [
     ['Fits every rotation: related to no vegetable. Mow before it sets seed.', 'Past in elke vruchtwisseling: aan geen enkele groente verwant. Maai voor de zaadzetting.', 'Passar i alla växtföljder: inte släkt med någon grönsak. Slå av före frösättning.']),
   c('mustard', ['White mustard', 'Gele mosterd', 'Vitsenap'], 'Sinapis alba', 'brassica', 'green', { frost: 'half', start: 8, base: 2, direct: true, days: 45, pick: 40, gh: 0, space: [2, 15], depth: 1.5, rate: 2, yield: 0, kcal: 0, prot: 0, feed: 0, water: 1, field: true },
     ['Very fast, but a cabbage: do not use it with clubroot.', 'Heel snel, maar wel een koolsoort: niet gebruiken bij knolvoet.', 'Mycket snabb, men en kålväxt: använd inte vid klumprotsjuka.']),
-  c('clover', ['Clover ley', 'Klaver', 'Klövervall'], 'Trifolium', 'legume', 'green', { frost: 'very', start: 8, base: 3, direct: true, days: 80, pick: 300, gh: 0, space: [2, 12], depth: 1, rate: 2, yield: 0, kcal: 0, prot: 0, feed: 0, water: 2, field: true },
+  c('clover', ['Clover ley', 'Klaver', 'Klövervall'], 'Trifolium', 'legume', 'green', { frost: 'very', start: 8, base: 3, direct: true, days: 80, pick: 240, gh: 0, space: [2, 12], depth: 1, rate: 2, yield: 0, kcal: 0, prot: 0, feed: 0, water: 2, field: true },
     ['Binds nitrogen for the next heavy feeder; mow and leave it as mulch.', 'Bindt stikstof voor de volgende grootverbruiker; maai en laat liggen als mulch.', 'Binder kväve till nästa näringskrävande gröda; slå av och låt ligga som täckning.']),
 ];
 

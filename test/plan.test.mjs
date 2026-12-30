@@ -210,8 +210,8 @@ test('the homestead leaves no field or tunnel bare, brings the energy asked, and
   const pct = (x) => (100 * x.got.kcal) / x.need.kcal, make = (settings, station = NL) => fromTemplate('homestead', { year: YEAR, location: { station }, settings }, sunCache);
   for (const station of [NL, 'se-karlstad']) {
     const { project: p, missing, less } = make({}, station), a = analyse(p);
-    assert.deepEqual(missing, []); assert.equal(less, undefined);
-    assert.ok(pct(a.bad) >= 88 && pct(a.supply) > pct(a.bad), `${station}: ${pct(a.bad)} %`);
+    assert.deepEqual(missing, []); assert.ok(!less || (less.share === 90 && less.reserve >= 15));
+    assert.ok(pct(a.bad) >= 78 && pct(a.supply) > pct(a.bad), `${station}: ${pct(a.bad)} %`);
     for (const b of beds(p).filter((x) => x.type === 'field' || COVERED.has(envOf(p, x)))) {
       const mine = p.plantings.filter((q) => q.bed === b.id); let bare = 0, all = 0;
       for (let x = 0.1; x < b.w; x += 0.2) for (let y = 0.1; y < b.h; y += 0.2) { all++; if (!mine.some((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h)) bare++; }
@@ -223,7 +223,25 @@ test('the homestead leaves no field or tunnel bare, brings the energy asked, and
   const big = make({ adults: 6 }), got = analyse(big.project).supply;
   assert.ok((make({}, KIR).less?.share ?? 90) > 50, 'garlic that finds no room does not make the whole plan smaller');
   assert.ok(big.less.share < 90 && big.less.reserve === 0); assert.equal(big.project.settings.share, 90);
-  for (const k of ['starch', 'grain', 'pulses', 'vegetables']) assert.ok(got.got.groups[k] / got.need.groups[k] > 0.5, k);
+  for (const k of ['starch', 'grain', 'pulses', 'vegetables']) assert.ok(got.got.groups[k] / got.need.groups[k] > big.less.share / 100, k);
+});
+test('the homestead also feeds the household in the years after, with potatoes and cabbages', () => {
+  for (const adults of [2, 3]) {
+    const { project: p, less } = fromTemplate('homestead', { year: YEAR, location: { station: NL }, settings: { adults } }, sunCache);
+    for (let i = 0; i < 2; i++) {
+      nextYear(p); suggest(p, at(NL)); const { got, need } = analyse(p).supply;
+      assert.ok(got.kcal / need.kcal > 0.93 * ((less?.share ?? 90) / 100), `${adults} adults in ${p.year}`);
+      for (const c of ['potato', 'cabbage']) assert.ok(p.plantings.some((q) => q.crop === c && q.year === p.year), `${c} in ${p.year}`);
+    }
+  }
+});
+test('clover: one field a year, with peas and beans no more than a quarter of the fields, and not after them', () => {
+  const p = garden({ wishes: [{ crop: 'dry-pea', area: 30 }] }, [[10, 10, 10, 20, 'field'], [30, 10, 10, 20, 'field']]); p.settings.fill = true;
+  suggest(p, at(NL)); const mine = p.plantings.filter((q) => q.crop === 'clover'), size = mine.reduce((s, q) => s + q.w * q.h, 0);
+  assert.equal(new Set(mine.map((q) => q.bed)).size, 1); assert.ok(size >= 20 && size <= 75, `${size} m²`);
+  p.wishes.push({ crop: 'winter-wheat', area: 60 }); nextYear(p); suggest(p, at(NL));
+  assert.ok(analyse(p).balance.clover > 50, 'the grain goes where the clover was');
+  for (const q of p.plantings.filter((x) => x.year === p.year)) assert.equal(conflict(p, q), null, q.crop);
 });
 test('filling up is a choice: without it nothing is added to the wishes', () => {
   const p = garden({ wishes: [{ crop: 'potato', area: 10 }] }, [[10, 10, 10, 10, 'field']]), c = at(NL);

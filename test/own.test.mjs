@@ -130,11 +130,11 @@ test('straw and green manure are compost a year later, and clover saves the manu
   p.objects.push({ id: 'h', type: 'compost', x: 1, y: 1, w: 1, h: 1 });
   const bare = analyse(again(p));
   p.plantings.push(planting('g', 'winter-wheat', { w: 10, h: 10 }), planting('f', 'phacelia', { w: 10, h: 10, y: 10 }));
-  const a = analyse(again(p)); assert.equal(a.balance.fresh.straw, 35); assert.equal(a.balance.fresh.green, 100);
+  const a = analyse(again(p)); assert.ok(Math.abs(a.balance.fresh.straw - 20.25) < 1e-9); assert.equal(a.balance.fresh.green, 100);
   assert.ok(a.balance.own.compost > a.balance.now.compost); assert.equal(want(a, 'Ripe compost'), want(bare, 'Ripe compost'), 'nothing of it is ripe this year');
   p.plantings.push(planting('g0', 'winter-wheat', { w: 10, h: 10, year: YEAR - 2 }), planting('g1', 'winter-wheat', { w: 10, h: 10, year: YEAR - 1 }));
-  assert.ok(Math.abs(want(bare, 'Ripe compost') - want(analyse(again(p)), 'Ripe compost') - 21) <= 1, 'only the straw cut last summer');
+  assert.ok(Math.abs(want(bare, 'Ripe compost') - want(analyse(again(p)), 'Ripe compost') - 12) <= 1, 'only the straw cut last summer');
   assert.equal(want(a, 'Stable manure'), 250);
   p.plantings.push(planting('k', 'clover', { w: 4, h: 20, year: YEAR - 1 })); const c = analyse(again(p));
-  assert.equal(c.balance.clover, 40); assert.equal(want(c, 'Stable manure'), 150); assert.equal(c.balance.own.manure, 100);
+  assert.equal(c.balance.clover, 40); assert.equal(want(c, 'Stable manure'), 170); assert.equal(c.balance.own.manure, 80);
 });
