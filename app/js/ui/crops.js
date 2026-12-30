@@ -4,7 +4,7 @@ import { FAMILIES, PESTS } from '../data/families.js';
 import { sosHtml } from './sos.js';
 import { forSale, SHOPS, CHECKED } from '../data/varieties.js';
 import { newId } from '../core/model.js';
-import { METHODS } from '../data/preserve.js';
+import { METHODS, PRESSURE } from '../data/preserve.js';
 import { ENVS } from '../plan/climate.js';
 import { suitability, varietyFit, windowOf, defaultMethod, LEVELS } from '../plan/timing.js';
 import { dayOf, today, doyOf, yearOf, fromIso } from '../core/dates.js';
@@ -144,7 +144,15 @@ function saleText(ctx, crop) {
 }
 export function methodText(key, crop) {
   const m = METHODS[key];
-  return `<p>${esc(L(m.how))}</p><p class="muted">${esc(L(m.where))}${key === 'freeze' && crop?.blanch ? ` · ${esc(t('blanch {n} minutes', { n: crop.blanch }))}` : ''}</p>${m.warn ? `<p class="msg warn"><b aria-hidden="true">!</b> ${esc(L(m.warn))}</p>` : ''}`;
+  return `<p>${esc(L(m.how))}</p><p class="muted">${esc(L(m.where))}${key === 'freeze' && crop?.blanch ? ` · ${esc(t('blanch {n} minutes', { n: crop.blanch }))}` : ''}</p>${m.warn ? `<p class="msg warn"><b aria-hidden="true">!</b> ${esc(L(m.warn))}</p>` : ''}${key === 'can' ? pressureHtml(crop) : ''}${key === 'pickle' ? `<details><summary>${esc(t('Measure how sour it is'))}</summary><p>${esc(L(PRESSURE.acid))}</p></details>` : ''}`;
+}
+/** How to can vegetables with proper equipment: for one crop, or without a crop for all with a tested time. */
+function pressureHtml(crop) {
+  const list = crop ? [modelOf(crop)].filter((id) => PRESSURE.times[id]) : Object.keys(PRESSURE.times);
+  if (!list.length) return '';
+  return `<details><summary>${esc(t('Vegetables in jars after all: the semi-professional way'))}</summary><p class="msg warn"><b aria-hidden="true">!</b> ${esc(L(PRESSURE.advice))}</p><p>${esc(L(PRESSURE.buy))}</p>
+    <ul>${list.map((id) => `<li>${esc(L(CROP.get(id).name))}: <b>${esc(t('{n} minutes', { n: PRESSURE.times[id][0] }))}</b> · <a href="${esc(PRESSURE.times[id][1])}" target="_blank" rel="noopener noreferrer">${esc(t('tested recipe (in English)'))}</a></li>`).join('')}</ul>
+    <ol>${PRESSURE.steps.map((x) => `<li>${esc(L(x))}</li>`).join('')}</ol><p class="hint">${esc(L(PRESSURE.sell))}</p></details>`;
 }
 /** Remember that a variety is ready `shift` days earlier (−) or later than the crop usually is. */
 export function setVariety(project, crop, text, shift) {

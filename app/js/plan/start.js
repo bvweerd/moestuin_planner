@@ -1,7 +1,7 @@
 // Build a project from a template, adapted to the place: crops that do not ripen there are replaced or left out.
 import { TEMPLATES } from '../data/templates.js';
 import { CROP } from '../data/crops.js';
-import { newProject, newObject, number, clone } from '../core/model.js';
+import { newProject, newObject, number, clone, beds, area } from '../core/model.js';
 import { climateOf } from './climate.js';
 import { schedule, expectedKg } from './schedule.js';
 import { suggest, nextYear } from './suggest.js';
@@ -46,11 +46,22 @@ export function fromTemplate(key, over = {}, sunOf, from) {
     }
   };
   const sun = sunOf?.(p, climate), { share, reserve } = p.settings;
-  for (const [i, [r, s]] of LESS.entries()) {
-    const now = { share: Math.round(share * s), reserve: Math.round(reserve * r) };
+  /** The plan at one step of LESS; fits: every staple found room and the years after bring enough too. */
+  const attempt = (i) => {
+    const now = { share: Math.round(share * LESS[i][1]), reserve: Math.round(reserve * LESS[i][0]) };
     wishFor({ ...p.settings, ...now }); p.plantings = [];
-    const { missing } = suggest(p, climate, { sunOf: sun, from });
-    const fits = () => !missing.some((m) => staple.has(m.crop) && (m.why === 'space' || m.why === 'rotation')) && lasts(p, climate, sun, now.share);
-    if (!self || i === LESS.length - 1 || fits()) return { project: p, missing, ...(i && self ? { less: now } : {}) };
+    const { missing } = suggest(p, climate, { sunOf: sun, from }), { wishes, plantings } = p;
+    const fits = !self || (!missing.some((m) => staple.has(m.crop) && (m.why === 'space' || m.why === 'rotation')) && lasts(p, climate, sun, now.share));
+    return { fits, wishes, plantings, missing, less: i ? now : undefined };
+  };
+  // a step that asks for far more ground than there is needs no try-out. Two crops a year fit on a bed: the most that ever fitted was 1.22 times the ground
+  const ground = beds(p).reduce((sum, b) => sum + area(b), 0), asks = (i) => { wishFor({ ...p.settings, share: share * LESS[i][1], reserve: reserve * LESS[i][0] }); return p.wishes.reduce((sum, w) => sum + w.area, 0); };
+  let best;
+  for (let i = 0; i < LESS.length; i++) {
+    if (self && i < LESS.length - 1 && asks(i) > 1.4 * ground) continue;
+    best = attempt(i);
+    if (best.fits) break;
   }
+  p.wishes = best.wishes; p.plantings = best.plantings;
+  return { project: p, missing: best.missing, ...(best.less ? { less: best.less } : {}) };
 }

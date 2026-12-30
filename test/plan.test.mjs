@@ -1,11 +1,13 @@
 // The planning against what gardeners do: the ranges come from Dutch and Swedish sowing calendars, not from the app.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CROP } from '../app/js/data/crops.js';
+import { CROP, CROPS } from '../app/js/data/crops.js';
+import { PRESSURE } from '../app/js/data/preserve.js';
 import { dayLength, monthly, nearest, lastFrost, firstFrost } from '../app/js/plan/climate.js';
 import { windowOf, suitability } from '../app/js/plan/timing.js';
 import { schedule, seedNeed } from '../app/js/plan/schedule.js';
 import { suggest, nextYear, replaceable } from '../app/js/plan/suggest.js';
+import { supply } from '../app/js/analysis/harvest.js';
 import { conflict } from '../app/js/plan/rotation.js';
 import { selfSufficiency } from '../app/js/plan/needs.js';
 import { fromTemplate } from '../app/js/plan/start.js';
@@ -251,6 +253,15 @@ test('carrots and onions in turns: strips that touch, not more than asked, and o
   for (const c of ['carrot', 'onion']) assert.ok(size(on, c) >= 3.9 && size(on, c) < 5, `${c} ${size(on, c)}`);
   assert.equal(make(false).filter((q) => q.crop === 'carrot').length, 1);
   const wide = make(true, [[20, 20, 20, 10, 'field']]); assert.ok(size(wide, 'carrot') < 11, 'no strip per part across a wide field');
+});
+test('chaff is no food: a household grows more oats for the same energy, and the hens still get all of the grain', () => {
+  const p = garden(), of = (id) => supply(p, [{ crop: CROP.get(id), expected: 120, weighed: 0 }]).got;
+  assert.ok(Math.abs(of('oats').groups.grain - 70) < 1e-6); assert.ok(Math.abs(of('oats').kcal - 700 * CROP.get('oats').kcal) < 1); assert.ok(Math.abs(of('winter-wheat').groups.grain - 100) < 1e-6);
+});
+test('vegetables in jars: every one that is not sour has a tested time under pressure and a recipe', () => {
+  const sour = ['tomato', 'tomato-cherry', 'rhubarb', 'pear', 'plum', 'cherry'];
+  for (const c of CROPS.filter((x) => !x.own && x.keep.includes('can') && !sour.includes(x.id))) assert.ok(PRESSURE.times[c.id]?.[0] >= 25, c.id);
+  for (const [id, [, url]] of Object.entries(PRESSURE.times)) assert.ok(CROP.has(id) && url.startsWith('https://nchfp.uga.edu/how/can/'), id);
 });
 test('filling up is a choice: without it nothing is added to the wishes', () => {
   const p = garden({ wishes: [{ crop: 'potato', area: 10 }] }, [[10, 10, 10, 10, 'field']]), c = at(NL);

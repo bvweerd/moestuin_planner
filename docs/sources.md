@@ -17,6 +17,16 @@ ranges from ordinary sowing calendars. Energy and protein are rounded values as 
 fruit of trees differ per variety and rootstock: ask the nursery. Yields are for an ordinary
 home garden, not for a professional.
 
+**Checked on 2026-12-30:**
+- Field yields, set near the level of organic farms. Means of the Netherlands 2013–2022 ([CBS 7100oogs](https://opendata.cbs.nl/ODataApi/odata/7100oogs)), and for Sweden the standard yields
+  of 2020 with the ratio of organic farms 2016–2018 ([Jordbruksverket JO 15 SM 2001](https://jordbruksverket.se/download/18.514d3694172cce07237d4c87/1592779265210/JO15SM2001.pdf)). In tonnes per ha, the Netherlands / Sweden, ratio, here: winter
+  wheat 9.2 / 6.9, 59–68 %, 4.5; rye 3.7 / 6.4, 55–66 %, 3.0; spring barley 6.6 / 4.9, 61–74 %, 3.8; oats 5.3 / 4.2, 70–73 %, 3.3; peas – / 3.2, 75–85 %, 2.5;
+  winter rape 3.5 / 3.5, 55–72 %, 2.2; spring rape – / 1.8, 1.2; linseed 0.8 / 1.8, 1.0; potatoes 47.6 / 36.5, 66–70 %, 28; brown beans 2.9 / –, 2.0. Rye, oats, peas, rape and linseed were
+  higher before. The ratio for the Netherlands is assumed to be like that of Sweden.
+- Chaff (`hull`) is no food: oats 30 % (24 % is hull, [MTT 2004](https://journal.fi/afs/article/download/5771/4969/13951), a household loses more), barley 20 %, spelt 40 % (search summaries), buckwheat 30 % (rule of practice).
+- Energy: 20 crops compared with the food database of [Livsmedelsverket](https://dataportal.livsmedelsverket.se/livsmedel/); staples within 5 %. Pumpkin is lower there (26 kcal against 40 here, for the dry-fleshed winter squash).
+Not checked: yields of vegetables, fruit, spelt, buckwheat, sunflower and spring wheat.
+
 ## Varieties for sale (`varieties.js`, collected 2026-12-29)
 
 Names and stock from the public product pages and product lists of [Vreeken's Zaden](https://www.vreeken.nl/) and
@@ -114,7 +124,7 @@ polluted site and none of the three in the countryside. Registration of all poul
 
 ## Preserving (`preserve.js`)
 
-Rules of practice. These safety limits were compared on 2026-12-23 with published advice:
+Rules of practice. These safety limits were read in the sources on 2026-12-30:
 
 - Vegetables that are not sour only from a pressure canner; tomatoes with 2 tablespoons of bottled lemon juice per litre:
   [Penn State Extension](https://extension.psu.edu/acidifying-canned-products-for-safety),
@@ -123,7 +133,18 @@ Rules of practice. These safety limits were compared on 2026-12-23 with publishe
   [Livsmedelsverket L 2021 no. 16](https://www.livsmedelsverket.se/globalassets/publikationsdatabas/rapporter/2021/l-2021-nr-16-heminlaggning-av-gronsaker_.pdf),
   also for vegetables in oil.
 
-The comparison used search summaries of these pages, not a full reading. Follow the authority in your country when in doubt.
+- Times in boiling water, at most 1 litre and up to 300 m above the sea: crushed hot tomatoes 45 minutes, but
+  [raw whole ones](https://nchfp.uga.edu/how/can/how-do-i-can-tomatoes/whole-or-halved-tomatoes-packed-raw-without-added-liquid/) 85, so the app says 85 for all; [berries](https://nchfp.uga.edu/how/can/how-do-i-can-fruit/berries-whole/) 15–20,
+  [plums](https://nchfp.uga.edu/how/can/how-do-i-can-fruit/plums-halved-or-whole/) 20–25, [apples](https://nchfp.uga.edu/how/can/how-do-i-can-fruit/apples-sliced/) 20; the app says 30 for fruit. Until then it said 85–90 °C and 45 minutes.
+- [Voedingscentrum](https://www.voedingscentrum.nl/encyclopedie/wecken.aspx): only fruit is suited to canning at home; it advises against vegetables and meat.
+- The Swedish 1-2-3 brine has a good margin (pH 2.5); vinegar of 6 % has to be doubled against ättika of 12 % (Livsmedelsverket, the report above, which also
+  wants vegetables in oil at 3 °C or colder). Herbs in oil: 2 to 4 days in the refrigerator ([Penn State](https://extension.psu.edu/how-to-safely-make-infused-oils)).
+
+- Vegetables under pressure (`PRESSURE`): minutes for a quart jar from the nine NCHFP recipes the app links to; equipment, venting 10 minutes, starting again after a drop in pressure and
+  cooling from its page on [canners](https://nchfp.uga.edu/how/can/general-information/recommended-canners/). A quart is 0.95 litre, so larger jars have no tested time. Boiling before eating is 10 minutes there and 15 at Voedingscentrum: the app
+  says 15. Measuring pH: [University of Minnesota](https://extension.umn.edu/cottage-food/using-ph-meter-test-cottage-foods) (4.6 or lower); the margin of 4.2 is a rule of practice. Registering for sale: search summaries of NVWA and Livsmedelsverket.
+
+The lemon juice, the salt for fermenting and drying were compared in search summaries only. Follow the authority in your country when in doubt.
 
 ## Recipes (`recipes.js`)
 

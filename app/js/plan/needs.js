@@ -36,7 +36,8 @@ function instead(id, group, climate, covered, avoid) {
   return CROPS.filter((x) => groupOf(x) === group && !avoid.includes(x.id) && x.yield > 0 && fits(x, climate, covered))
     .sort((a, b) => LEVEL[suitability(a, climate).level] - LEVEL[suitability(b, climate).level] || b.yield - a.yield)[0] ?? null;
 }
-export const energy = (crop) => (crop.kind === 'oil' ? OIL_KCAL : crop.kcal) * 10; // kcal per kg
+export const edible = (crop) => 1 - (crop.hull ?? 0); // kg of food per kg that is threshed
+export const energy = (crop) => (crop.kind === 'oil' ? OIL_KCAL : crop.kcal * edible(crop)) * 10; // kcal per kg of harvest
 
 /**
  * Square metres per crop to feed the household for `share` percent, for the chosen groups. What is not eaten
@@ -48,7 +49,7 @@ export const energy = (crop) => (crop.kind === 'oil' ? OIL_KCAL : crop.kcal) * 1
 export function selfSufficiency(settings, climate, { share = settings.share, covered = false, groups = Object.keys(GROUPS), learned = new Map() } = {}) {
   const need = needOf(settings), avoid = settings.avoid ?? [], wishes = new Map(), without = [], swaps = [], gone = [];
   let lost = 0;
-  const add = (crop, kg, g) => { const w = wishes.get(crop.id) ?? { crop: crop.id, kg: 0, group: g }; w.kg += kg; wishes.set(crop.id, w); };
+  const add = (crop, kg, g) => { const w = wishes.get(crop.id) ?? { crop: crop.id, kg: 0, group: g }; w.kg += kg / edible(crop); wishes.set(crop.id, w); };
   for (const g of groups) {
     let left = 0, out = 0;
     for (const [id, part] of Object.entries(GROUPS[g].crops)) {
