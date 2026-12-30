@@ -10,7 +10,7 @@ crops, dates, diary and winter store. Runs in the browser, without an account; i
 
 | Screen | |
 |---|---|
-| **Garden** | Draw beds, fields, cold frame, greenhouse, polytunnel, trees, hedges and buildings in metres, over a map or photo if you like. Hours of sun per bed. Every bed has a number (B3, or F1–F14) that comes back in calendar, jobs and print. |
+| **Garden** | Draw beds, fields, cold frame, greenhouse, polytunnel, trees, hedges and buildings in metres, over a map or photo if you like. Hours of sun per bed. Three modes keep a finished plan in place: *Floor plan* for beds and buildings, *Planting* for the crops, *Look* to change nothing. Every bed has a number (B3, or F1–F14) that comes back in calendar, jobs and print. |
 | **Crops** | 95 crops judged for your place: grows well · only in a good summer · with fleece · greenhouse · not here. Dates, distances, neighbours, pests and storage per crop. Add varieties with their own days to harvest, and crops of your own. |
 | **Calendar** | A line per planting: indoors, in the bed, harvest. Prints on A4. |
 | **To do** | What to do this week, what is late, how much to water. Ticking off moves the later dates. Add jobs of your own, once or repeating. To your phone as `.ics`; an optional frost and rain forecast. |

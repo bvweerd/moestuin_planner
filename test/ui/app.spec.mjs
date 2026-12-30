@@ -9,6 +9,7 @@ test('draw a bed, fill it, move a crop, undo and redo', async ({ page }) => {
   expect(p.objects).toHaveLength(1);
   expect(p.objects[0]).toMatchObject({ type: 'bed', w: 1.2, h: 4, x: 2.6, y: 4 });
 
+  await expect(page.locator('[data-set=addCrop]')).toHaveCount(0); await page.locator('#sideBody [data-mode=plant]').click(); // the floor plan is for beds
   await page.selectOption('[data-set=addCrop]', 'carrot');
   await page.selectOption('[data-set="o.crop"]', 'beetroot');
   p = await project(page);
@@ -30,6 +31,9 @@ test('move, resize and turn a bed; the greenhouse takes its beds along', async (
   const before = await project(page), house = before.objects.find((o) => o.type === 'greenhouse'), inside = before.objects.find((o) => o.type === 'bed' && Math.abs(o.x - house.x) < 1.5 && Math.abs(o.y - house.y) < 2);
   await page.evaluate((id) => window.__app.store.select(id), house.id);
   await drag(page, [house.x, house.y], [house.x - 1, house.y + 0.5]);
+  expect((await project(page)).objects).toEqual(before.objects); // it opens for planting: nothing moves
+  await page.click('.modes [data-mode=plan]'); await page.click('[data-act=zoomFit]');
+  await drag(page, [house.x, house.y], [house.x - 1, house.y + 0.5]);
   let p = await project(page);
   const find = (id) => p.objects.find((o) => o.id === id);
   expect(find(house.id).x).toBeCloseTo(house.x - 1, 1);
@@ -45,6 +49,18 @@ test('move, resize and turn a bed; the greenhouse takes its beds along', async (
   await page.locator('[data-set="o.rot"]').fill('30'); await page.keyboard.press('Tab');
   p = await project(page);
   expect(find(bed.id).rot).toBe(30);
+});
+test('three modes: the floor plan, the crops, or only looking', async ({ page }) => {
+  await start(page); const mode = () => page.locator('.modes [aria-pressed=true]').getAttribute('data-mode'), all = await project(page), q = all.plantings[0], bed = all.objects.find((o) => o.id === q.bed);
+  expect(await mode()).toBe('plant'); await expect(page.locator('.tools')).toBeHidden();
+  const spot = [bed.x - bed.w / 2 + q.x + q.w / 2, bed.y - bed.h / 2 + q.y + q.h / 2], click = async () => { const c = await at(page, ...spot); await page.mouse.click(c.x, c.y); }, chosen = () => page.evaluate(() => window.__app.store.selected);
+  await click(); expect(all.plantings.some((x) => x.id === q.id)).toBe(true); expect((await project(page)).plantings.map((x) => x.id)).toContain(await chosen()); await expect(page.locator('.handle').first()).toBeAttached();
+  await page.locator('#canvas').focus(); await page.keyboard.press('3'); expect(await mode()).toBe('look'); await expect(page.locator('.handle')).toHaveCount(0); await expect(page.locator('.actbar')).toBeHidden();
+  await expect(page.locator('#sideBody [data-set="o.crop"]')).toBeDisabled(); await page.locator('#canvas').focus(); await page.keyboard.press('Delete'); await page.keyboard.press('ArrowDown');
+  expect(await project(page)).toEqual(all);
+  await page.reload(); await page.locator('#canvas .plot').waitFor(); expect(await mode()).toBe('look');
+  await page.locator('#canvas').focus(); await page.keyboard.press('1'); expect(await mode()).toBe('plan'); await click(); expect(await chosen()).toBe(bed.id);
+  await page.reload(); await page.locator('#canvas .plot').waitFor(); expect(await mode()).toBe('plant'); // never again on the floor plan by itself
 });
 test('fill the beds from the wish list; own changes stay', async ({ page }) => {
   await start(page);
@@ -275,6 +291,7 @@ test('a backup of the open garden opens as a copy; another tab does not undo cha
 });
 test('numbers of beds, and a drawn tree becomes a fruit tree', async ({ page }) => {
   await start(page);
+  await page.click('.modes [data-mode=plan]');
   await expect(page.locator('#canvas .code').first()).toBeVisible();
   await unfold(page, 'Number the beds');
   await page.fill('#codeLetter', 'F'); await page.click('[data-act=numberBeds]');
@@ -306,7 +323,8 @@ test('we do not eat this: beans leave the wish list, peas come instead, and can 
 test('removed by mistake: “Undo” in the message brings it back', async ({ page }) => {
   await start(page);
   const id = await page.evaluate(() => { const s = window.__app.store, o = s.project.objects[0]; s.select(o.id); return o.id; }), has = async () => (await project(page)).objects.some((o) => o.id === id);
-  await page.click('[data-act=remove]'); expect(await has()).toBe(false);
+  await page.keyboard.press('Delete'); expect(await has()).toBe(true); await page.click('.modes [data-mode=plan]');
+  await page.locator('.actbar [data-act=remove]').click(); expect(await has()).toBe(false);
   await page.click('#toast button'); expect(await has()).toBe(true); await expect(page.locator('#toast button')).toBeHidden();
 });
 test('on a phone: draw from the tools, the panel opens and closes, every screen is within reach', async ({ page }) => {

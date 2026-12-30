@@ -35,7 +35,7 @@ test('3D: plants through the year, sun, select, back to the plan', async ({ page
   expect(turned).not.toBe(stood); expect(await eye()).not.toBe(turned);
   await page.click('[data-act=threeD]');
   await expect(page.locator('#canvas .plot')).toBeVisible(); await expect(page.locator('#doyText')).toHaveText('2027');
-  await page.click('[data-act=threeD]'); await page.click('[data-tool=bed]'); // drawing is done on the plan
+  await page.click('[data-act=threeD]'); await page.click('.modes [data-mode=plan]'); await page.click('[data-tool=bed]'); // drawing is done on the plan
   await expect(page.locator('#canvas .plot')).toBeVisible(); await expect(page.locator('#canvas3d')).toHaveCount(0);
 });
 test('without WebGL the plan stays', async ({ page }) => {

@@ -798,5 +798,17 @@
  "Vegetables in jars after all: the semi-professional way": "Toch groente in potten: de semiprofessionele manier",
  "tested recipe (in English)": "getest recept (in het Engels)",
  "{n} minutes": "{n} minuten",
- "Rotation: this is the least. Organic farms wait 6 years; do that too if you have the room or have had a soil disease.": "Wisselteelt: dit is het minimum. Biologische bedrijven wachten 6 jaar; doe dat ook als je de ruimte hebt of een bodemziekte hebt gehad."
+ "Rotation: this is the least. Organic farms wait 6 years; do that too if you have the room or have had a soil disease.": "Wisselteelt: dit is het minimum. Biologische bedrijven wachten 6 jaar; doe dat ook als je de ruimte hebt of een bodemziekte hebt gehad.",
+ "Floor plan": "Plattegrond",
+ "Draw and move beds, buildings and paths. The crops stay as they are.": "Teken en verplaats bedden, gebouwen en paden. De gewassen blijven zoals ze zijn.",
+ "Planting": "Beplanten",
+ "Add, move and change crops. The beds stay where they are.": "Voeg gewassen toe, verplaats en wijzig ze. De bedden blijven waar ze zijn.",
+ "Look": "Bekijken",
+ "Nothing can be changed by accident.": "Er kan niets per ongeluk veranderen.",
+ "What can be changed": "Wat je kunt wijzigen",
+ "Change the floor plan": "Plattegrond wijzigen",
+ "Plant this bed": "Dit bed beplanten",
+ "Change this on the floor plan": "Wijzigen op de plattegrond",
+ "Floor plan · Planting · Look": "Plattegrond · Beplanten · Bekijken",
+ "Above the plan you choose what can be changed: the floor plan, the planting, or nothing. So a finished plan does not move by accident.": "Boven de tekening kies je wat je kunt wijzigen: de plattegrond, de beplanting of niets. Zo verschuift een plattegrond die klaar is niet per ongeluk."
 }

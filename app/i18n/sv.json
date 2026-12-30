@@ -798,5 +798,17 @@
  "Vegetables in jars after all: the semi-professional way": "Grönsaker på burk ändå: det halvprofessionella sättet",
  "tested recipe (in English)": "testat recept (på engelska)",
  "{n} minutes": "{n} minuter",
- "Rotation: this is the least. Organic farms wait 6 years; do that too if you have the room or have had a soil disease.": "Växtföljd: detta är det minsta. Ekologiska gårdar väntar 6 år; gör det också om du har plats eller har haft en jordburen sjukdom."
+ "Rotation: this is the least. Organic farms wait 6 years; do that too if you have the room or have had a soil disease.": "Växtföljd: detta är det minsta. Ekologiska gårdar väntar 6 år; gör det också om du har plats eller har haft en jordburen sjukdom.",
+ "Floor plan": "Planritning",
+ "Draw and move beds, buildings and paths. The crops stay as they are.": "Rita och flytta bäddar, byggnader och gångar. Grödorna förblir som de är.",
+ "Planting": "Plantera",
+ "Add, move and change crops. The beds stay where they are.": "Lägg till, flytta och ändra grödor. Bäddarna ligger kvar.",
+ "Look": "Titta",
+ "Nothing can be changed by accident.": "Inget kan ändras av misstag.",
+ "What can be changed": "Vad som kan ändras",
+ "Change the floor plan": "Ändra planritningen",
+ "Plant this bed": "Plantera den här bädden",
+ "Change this on the floor plan": "Ändra på planritningen",
+ "Floor plan · Planting · Look": "Planritning · Plantera · Titta",
+ "Above the plan you choose what can be changed: the floor plan, the planting, or nothing. So a finished plan does not move by accident.": "Ovanför ritningen väljer du vad som kan ändras: planritningen, planteringen eller inget. Så flyttas en färdig ritning inte av misstag."
 }

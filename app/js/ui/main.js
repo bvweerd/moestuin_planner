@@ -20,7 +20,7 @@ import { driveMenu } from './drivemenu.js';
 import { cloudMenu } from './cloudmenu.js';
 import { cloudJobs } from './cloudjobs.js';
 import { host, key } from './host.js';
-import garden, { loadPicture } from './garden.js';
+import garden, { loadPicture, firstMode } from './garden.js';
 import crops from './crops.js';
 import calendar from './calendar.js';
 import tasks from './tasks.js';
@@ -34,10 +34,11 @@ const VIEWS = [garden, crops, calendar, tasks, diary, pantry, recipes, shop, sel
 /** On a phone these four are in the bar at the bottom; the others are under “More”. */
 const FIRST = ['garden', 'tasks', 'crops', 'diary'], compact = matchMedia('(max-width: 900px)');
 const store = new Store(), root = $('#view');
+let opened = null; // the garden for which the mode was chosen
 let cloud = null; // in Nextcloud: the gardens as files
 const ctx = {
   store, root, view: garden, jobs: null, weather: null, weatherError: false,
-  ui: { tool: 'select', tab: 'sel', wholeYear: true, doy: doyOf(today()), sun: false, grid: true, calSort: 'start', setTool() {} },
+  ui: { mode: 'plant', tool: 'select', tab: 'sel', wholeYear: true, doy: doyOf(today()), sun: false, grid: true, calSort: 'start', setTool() {} },
   get project() { return store.project; }, get a() { return store.a; },
   render, goto, loadWeather,
 };
@@ -67,7 +68,7 @@ function render() {
 /** A selector that finds the same control again after drawing the screen anew. */
 function marker(el) {
   if (el.id && !/^f\d+$/.test(el.id)) return `#${CSS.escape(el.id)}`;
-  const d = ['act', 'set', 'live', 'key', 'id', 'crop', 'tab', 'tool', 'type', 'method'].filter((k) => el.dataset[k] != null).map((k) => `[data-${k}="${CSS.escape(el.dataset[k])}"]`).join('');
+  const d = ['act', 'set', 'live', 'key', 'id', 'crop', 'tab', 'tool', 'mode', 'type', 'method'].filter((k) => el.dataset[k] != null).map((k) => `[data-${k}="${CSS.escape(el.dataset[k])}"]`).join('');
   return d || (el.name ? `[name="${CSS.escape(el.name)}"]` : null);
 }
 function chrome() {
@@ -90,7 +91,7 @@ compact.addEventListener('change', () => render());
 store.on((what) => {
   if (what === 'select') { if (ctx.view === garden && $('#canvas')) garden.select(root, ctx); chrome(); return; }
   if (what === 'save-failed') { toast(t('The browser storage is full: save a file, or remove the picture.')); return; }
-  if (what === 'load') { ctx.weather = null; ctx.ui.missing = null; loadWeather(); }
+  if (what === 'load') { if (opened !== store.project.id) { opened = store.project.id; Object.assign(ctx.ui, { mode: firstMode(store.project), tool: 'select' }); } ctx.weather = null; ctx.ui.missing = null; loadWeather(); }
   render();
 });
 

@@ -71,16 +71,18 @@ export class Canvas {
       <rect class="plotline" width="${g.w}" height="${g.h}"/>
       ${planMarkup(p, a.plan, day, { nameOf, labelOf, k, selected: this.store.selected, sunOf: ui.sun ? (o) => a.sunOf(o) : null })}
       ${this.draft ? `<rect class="draft" x="${this.draft.x}" y="${this.draft.y}" width="${this.draft.w}" height="${this.draft.h}"/>` : ''}
-      ${sel ? this.frame(sel, px) : ''}${this.guides(px)}</g>
+      ${sel ? this.frame(sel, px, this.can(sel)) : ''}${this.guides(px)}</g>
       ${this.ruler(r, major)}
       ${northArrow(r.width - 26, r.height - 26, 13, g.north || 0)}`;
     this.bar(sel);
   }
+  /** What the mode allows: beds and buildings on the floor plan, crops while planting, nothing while looking. */
+  can(o) { return Boolean(o) && this.ui.mode === (o.type ? 'plan' : 'plant'); }
   /** The bar of buttons at what is selected; not while something is dragged. */
   bar(sel) {
     const bar = this.svg.parentElement?.querySelector('.actbar');
     if (!bar) return;
-    if (!sel || this.drag?.moving || this.pinch || this.ui.tool !== 'select') { bar.hidden = true; return; }
+    if (!this.can(sel) || this.drag?.moving || this.pinch || this.ui.tool !== 'select') { bar.hidden = true; return; }
     const b = bounds([this.frameOf(sel)]), r = this.svg.getBoundingClientRect(), { x, y, k } = this.view, X = (v) => r.left + (v - x) * k, Y = (v) => r.top + (v - y) * k;
     bar.querySelector('[data-act=quarter]').hidden = !sel.type;
     placeBar(bar, { left: X(b.x0), right: X(b.x1), top: Y(b.y0), bottom: Y(b.y1) }, this.svg, sel.type ? 46 : 26);
@@ -114,7 +116,7 @@ export class Canvas {
     const now = bounds([o]); this.marks = { lines: align(now, others, 0.002).lines, spaces: spaces(now, others) };
   }
   /** A quarter turn; a planting stays as it is. */
-  quarter() { const o = this.store.selected && this.store.find(this.store.selected); if (o?.type) this.store.commit(() => { o.rot = ((o.rot || 0) + 90) % 360; }); }
+  quarter() { const o = this.store.selected && this.store.find(this.store.selected); if (o?.type && this.can(o)) this.store.commit(() => { o.rot = ((o.rot || 0) + 90) % 360; }); }
   ruler(r, major) {
     const { x, y, k } = this.view, g = this.store.project.garden, len = major * k;
     let s = `<g class="scale" transform="translate(14 ${r.height - 16})"><path d="M0 -5V0H${len}V-5"/><text x="${len / 2}" y="-6">${num(major)} m</text></g>`;
@@ -123,12 +125,12 @@ export class Canvas {
     return `${s}<text class="edge" x="${ex}" y="${ey}" transform="rotate(-90 ${ex} ${ey})">${num(g.h)} m</text>`;
   }
   /** Selection frame with handles, for an object or for a planting inside its bed. */
-  frame(o, px) {
+  frame(o, px, can) {
     const f = this.frameOf(o), touch = matchMedia('(pointer: coarse)').matches ? 11 : 6, r = touch * px;
     const tiny = Math.min(f.w, f.h) / px < 44;
-    const hs = HANDLES.map(([i, j], n) => ((i === 0 || j === 0) && tiny ? '' : `<g class="handle" data-handle="${n}" transform="translate(${(i * f.w) / 2} ${(j * f.h) / 2})"><circle class="hit" r="${r * 2}"/><rect x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}" rx="${r / 3}"/></g>`)).join('');
+    const hs = !can ? '' : HANDLES.map(([i, j], n) => ((i === 0 || j === 0) && tiny ? '' : `<g class="handle" data-handle="${n}" transform="translate(${(i * f.w) / 2} ${(j * f.h) / 2})"><circle class="hit" r="${r * 2}"/><rect x="${-r}" y="${-r}" width="${2 * r}" height="${2 * r}" rx="${r / 3}"/></g>`)).join('');
     const dim = `<g class="dims" font-size="${12 * px}"><text y="${f.h / 2 + 22 * px}">${num(o.w, 2)} × ${num(o.h, 2)} m</text></g>`;
-    const turn = o.type ? `<g class="handle turn" data-handle="turn"><path d="M0 ${-f.h / 2}V${-f.h / 2 - 24 * px}" stroke-width="${px * 1.5}"/><circle class="hit" cy="${-f.h / 2 - 24 * px}" r="${r * 2}"/><circle cy="${-f.h / 2 - 24 * px}" r="${r}"/></g>` : '';
+    const turn = o.type && can ? `<g class="handle turn" data-handle="turn"><path d="M0 ${-f.h / 2}V${-f.h / 2 - 24 * px}" stroke-width="${px * 1.5}"/><circle class="hit" cy="${-f.h / 2 - 24 * px}" r="${r * 2}"/><circle cy="${-f.h / 2 - 24 * px}" r="${r}"/></g>` : '';
     return `<g class="frame" transform="translate(${f.x} ${f.y}) rotate(${f.rot || 0})"><rect class="outline" x="${-f.w / 2}" y="${-f.h / 2}" width="${f.w}" height="${f.h}" stroke-width="${2 * px}"/>${turn}${hs}${dim}</g>`;
   }
   /** World position (centre, size, turn) of an object or a planting. */
@@ -150,12 +152,12 @@ export class Canvas {
     if (this.ui.tool !== 'select') { const g = this.ghost(e); this.drag = { kind: 'new', from: this.snapped(p), usual: g }; return; }
     const sel = s.selected && s.find(s.selected);
     if (handle != null && sel) { this.drag = { kind: handle === 'turn' ? 'turn' : 'size', o: sel, h: HANDLES[handle], start: structuredClone(sel), f: { ...this.frameOf(sel) }, p }; s.beginGesture(); return; }
-    // a planting inside the selected bed, else the object under the pointer
+    // on the floor plan only objects can be hit; else the planting under the pointer, or the object where nothing grows
     const plant = e.target.closest('.planting')?.dataset.id, ob = e.target.closest('.object')?.dataset.id;
-    const hit = plant && (s.selected === ob || s.selected === plant || s.find(s.selected)?.bed === ob) ? plant : ob;
-    this.drag = { kind: 'press', hit, id: hit === s.selected ? hit : null, view: { ...this.view }, x: e.clientX, y: e.clientY, p };
-    // drag at once what is already selected; on a mouse also what was not
-    if (hit && (hit === s.selected || e.pointerType === 'mouse')) this.drag.id = hit;
+    const hit = this.ui.mode === 'plan' ? ob : plant ?? ob, free = hit && this.can(s.find(hit));
+    this.drag = { kind: 'press', hit, id: free && hit === s.selected ? hit : null, view: { ...this.view }, x: e.clientX, y: e.clientY, p };
+    // drag at once what is already selected; on the floor plan a mouse also drags what was not
+    if (free && this.ui.mode === 'plan' && e.pointerType === 'mouse') this.drag.id = hit;
   }
   span() { const [a, b] = [...this.pointers.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y), x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, view: { ...this.view } }; }
   snapped(p) { return { x: round(snap(p.x, this.step)), y: round(snap(p.y, this.step)) }; }
@@ -258,7 +260,7 @@ export class Canvas {
     if (e.key === '+' || e.key === '=') return this.zoom(1.25);
     if (e.key === '-') return this.zoom(0.8);
     if (e.key === '0') return this.fit();
-    if (!o || e.ctrlKey || e.metaKey || e.altKey) return undefined;
+    if (!this.can(o) || e.ctrlKey || e.metaKey || e.altKey) return undefined;
     if (e.key.toLowerCase() === 'r') { this.quarter(); return undefined; }
     const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (dir) {
