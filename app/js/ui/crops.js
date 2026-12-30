@@ -2,6 +2,7 @@
 import { CROPS, CROP, KINDS, modelOf } from '../data/crops.js';
 import { FAMILIES, PESTS } from '../data/families.js';
 import { sosHtml } from './sos.js';
+import { ailmentDialog } from './ailments.js';
 import { forSale, SHOPS, CHECKED } from '../data/varieties.js';
 import { newId } from '../core/model.js';
 import { METHODS, PRESSURE } from '../data/preserve.js';
@@ -67,7 +68,7 @@ export default {
   },
   live: { q(el, ctx) { ctx.ui.cropFilter.q = el.value; ctx.render(); } },
   change: { kind: (el, ctx) => { ctx.ui.cropFilter.kind = el.value; ctx.render(); }, level: (el, ctx) => { ctx.ui.cropFilter.level = el.value; ctx.render(); }, now: (el, ctx) => { ctx.ui.cropFilter.now = el.checked; ctx.render(); } },
-  click: { ownCrop: (el, ctx) => cropForm(ctx), cropInfo: (el, ctx) => cropDialog(ctx, el.dataset.crop) },
+  click: { ownCrop: (el, ctx) => cropForm(ctx), cropInfo: (el, ctx) => cropDialog(ctx, el.dataset.crop), ailment: (el, ctx) => ailmentDialog(ctx, el.dataset) },
 };
 
 export async function cropDialog(ctx, id) {
@@ -97,7 +98,9 @@ export async function cropDialog(ctx, id) {
     <p><b>${esc(t('Good neighbours'))}:</b> ${names(c.good)}<br><b>${esc(t('Bad neighbours'))}:</b> ${names(c.bad)}</p>
     ${c.keep.length ? `<h3>${esc(t('For the winter'))}</h3>${c.keep.map((k) => `<details><summary>${METHODS[k].icon} ${esc(L(METHODS[k].name))} <span class="muted">${esc(t('about {n} months', { n: METHODS[k].months }))}</span></summary>${methodText(k, c)}</details>`).join('')}` : ''}
     ${pests.length ? `<h3>${esc(t('Watch out for'))}</h3>${pests.map((p) => `<details><summary>${esc(L(p.name))}</summary><p>${esc(L(p.do))}</p>${sosHtml(climate, p)}</details>`).join('')}` : ''}
+    <p><button class="btn" value="ailment" formnovalidate>${esc(t('Something wrong with a plant?'))}</button></p>
     <div class="buttons">${c.own ? `<button class="btn" value="editCrop" formnovalidate>${esc(t('Change'))}</button>` : ''}${!can ? '' : `<label>m² <input type="number" name="area" min="0.5" step="0.5" value="${c.kind === 'tree' ? Math.round((c.space[0] * c.space[1]) / 1e4) : c.field && c.rate ? 100 : 2}"></label><button class="btn primary" value="wish">${esc(t('Add to wish list'))}</button>`}<button class="btn" value="">${esc(t('Close'))}</button></div>`, { cls: 'wide' });
+  if (r?.action === 'ailment') { await ailmentDialog(ctx, { crop: id }); return; }
   if (r?.action === 'editCrop') { await cropForm(ctx, id); return; }
   if (r?.action.startsWith('dropVariety:')) { ctx.store.commit((p) => { p.varieties = p.varieties.filter((v) => v.id !== r.action.slice(12)); }); await cropDialog(ctx, id); return; }
   if (r?.action === 'variety') {

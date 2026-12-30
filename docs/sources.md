@@ -129,6 +129,16 @@ The shopping list counts only what the fields gave last year.
   [list of Kemikalieinspektionen](https://www.kemi.se/lagar-och-regler/lagstiftningar-inom-kemikalieomradet/bekampningsmedel/vaxtskyddsmedel/anvandning-av-vaxtskyddsmedel/forbud-mot-viss-anvandning-av-vaxtskyddsmedel/verksamma-amnen-som-ar-undantagna-forbudet-mot-viss-anvandning). Which class 3 products exist was not looked up.
 - Rule of practice: two weeks between cutting blighted foliage and lifting, no spraying on flowers, pyrethrins harming bees and ladybirds, sulphur in hot weather, small caterpillars.
 
+**What you see on a plant** (`ailments.js`), looked up on 2026-12-30, mostly in search summaries. Every complaint carries its own links in the app.
+- Yellow leaves by age of the leaf, bolting, blossom end rot, splitting, greenback, mildews, rust, scab, clubroot, wireworms: RHS. Holes: UMass Extension. Seedlings: UC
+  Master Gardeners, Minnesota. Fruit set (about 32 °C by day, 13 °C at night; sources differ by some degrees): Maryland, Ontario. Purple leaves: Texas A&M. Forked roots: Utah State.
+- Weedkiller in manure: the test with beans from [NC State](https://content.ces.ncsu.edu/herbicide-carryover); not eating damaged plants from
+  [Oregon State](https://extension.oregonstate.edu/sites/default/files/documents/em9307.pdf).
+- Bitter cucurbits: do not eat, heat does not help, first taste a tiny raw piece ([ANSES](https://www.anses.fr/en/content/beware-inedible-gourds),
+  [Poison Control](https://www.poison.org/articles/toxic-squash-syndrome-if-it-s-bitter-it-s-not-dinner)); the Swedish number from [Giftinformationscentralen](https://giftinformation.se/).
+- Green potatoes: Consumentenbond and [BfR](https://www.bfr.bund.de/en/faq/solanine__glycoalkaloids__in_potatoes-204310.html). Mould on soft and firm produce: Voedingscentrum, 2016.
+- Rule of practice: the order of the causes, thrips, leaf miners, virus, pigeons, cutworms, nematodes, sunburn, 15 to 18 °C for seedlings, 12 °C for growth, the test with ten seeds.
+
 **Feed for poultry** (`POULTRY_MIX`, `plan/feed.js`), looked up in search summaries on 2026-12-24, not a ration by a nutritionist. Peas at
 most 30 % and white-flowering field beans at most 5 % for laying hens: [SLU, 2024](https://slu.se/globalassets/ew/org/centrb/epok/dokument/fou-dokumentation/2024/helena-wall-presentation-ekodagar.pdf);
 sunflower seed up to 5.6 % without fewer eggs: [Brazilian trial](https://doaj.org/article/2151f83a33334ad9903614b16569f3d3); 16 % protein or more:

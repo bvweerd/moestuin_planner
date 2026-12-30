@@ -21,7 +21,7 @@ for (const [lang, station, template, colorScheme] of [['en', 'nl-de-bilt', 'gree
       }
       await go(page, 'garden');
       for (const tab of ['wish', 'checks']) { await page.click(`#tab-${tab}`); await fits(page, tab); }
-      for (const [v, act] of [['crops', 'ownCrop'], ['tasks', 'ownJob'], ['recipes', 'ownRecipe']]) {
+      for (const [v, act] of [['crops', 'ownCrop'], ['tasks', 'ownJob'], ['tasks', 'ailment'], ['recipes', 'ownRecipe']]) {
         await go(page, v); await page.locator(`[data-act=${act}]`).first().click();
         const box = await page.locator('dialog[open]').evaluate((d) => d.scrollWidth - d.clientWidth);
         expect(box, act).toBeLessThanOrEqual(1);

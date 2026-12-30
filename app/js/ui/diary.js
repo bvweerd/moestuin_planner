@@ -19,12 +19,12 @@ async function save(ctx, j, chosen) {
   return true;
 }
 /** Write something down from the garden: bed and crop are known already. */
-export async function logDialog(ctx, { type, crop, bed }) {
+export async function logDialog(ctx, { type, crop, bed, text: start = '' }) {
   const harvest = type === 'harvest', { project: p } = ctx; let files = null;
   const r = await dialog(`<h2>${esc(harvest ? `${t('Harvest')}: ${L(CROP.get(crop).name)}` : t('Write in the diary'))}</h2><p class="hint">${esc([bed ? bedName(p, bed) : '', !harvest && crop ? L(CROP.get(crop).name) : ''].filter(Boolean).join(' · '))}</p>
     <div class="formgrid"><label>${esc(t('Date'))} <input type="date" name="date" value="${toIso(today())}" required></label>
-    ${harvest ? `<label>kg <input type="number" name="kg" min="0" step="any" inputmode="decimal" required autofocus></label>` : `<label>${esc(t('Kind'))} <select name="type">${options(['note', 'work', 'water', 'feed', 'pest'].map((k) => [k, t(LOG[k][1])]), 'note')}</select></label>`}
-    <label class="full">${esc(t('Note'))} <textarea name="text" rows="2" maxlength="4000"></textarea></label><label class="full">${esc(t('Add photos'))} <input type="file" name="photos" accept="image/*" multiple></label></div>
+    ${harvest ? `<label>kg <input type="number" name="kg" min="0" step="any" inputmode="decimal" required autofocus></label>` : `<label>${esc(t('Kind'))} <select name="type">${options(['note', 'work', 'water', 'feed', 'pest'].map((k) => [k, t(LOG[k][1])]), type)}</select></label>`}
+    <label class="full">${esc(t('Note'))} <textarea name="text" rows="2" maxlength="4000">${esc(start)}</textarea></label><label class="full">${esc(t('Add photos'))} <input type="file" name="photos" accept="image/*" multiple></label></div>
     <div class="buttons"><button class="btn" value="" formnovalidate>${esc(t('Cancel'))}</button><button class="btn primary" value="ok">${esc(t('Save'))}</button></div>`, { onReady: (f) => { const el = f.elements.photos; el.onchange = () => { files = [...el.files]; }; } });
   if (r?.action !== 'ok' || fromIso(r.data.date) == null || (harvest && !(Number(r.data.kg) >= 0 && r.data.kg !== ''))) return;
   const text = r.data.text.trim();

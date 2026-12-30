@@ -91,7 +91,7 @@ function setMode(ctx, mode) {
   ctx.render();
 }
 /** While looking, the plan cannot be changed; what was done in the garden can be written down. */
-const READING = ['pick', 'cropInfo', 'mode', 'show', 'goto', 'log', 'ownJob', 'photo'];
+const READING = ['pick', 'cropInfo', 'mode', 'show', 'goto', 'log', 'ownJob', 'photo', 'ailment'];
 function readOnly(body, mode) {
   if (mode !== 'look') return;
   for (const el of body.querySelectorAll('input, select, textarea')) if (!el.closest('.jobs')) el.disabled = true;
@@ -362,7 +362,7 @@ function objectPanel(ctx, o) {
   return `<button type="button" class="link back" data-act="pick" data-id="">← ${esc(t('This garden'))}</button>
     <h2>${esc(def.plant ? bedName(p, o.id) : o.name || t(def.label))} <span class="muted">${esc(areaText(area(o)))}</span></h2>
     ${def.plant ? `${plan ? toMode('plant', T('Plant this bed')) : ctx.ui.mode === 'look' ? '' : `<label class="add"><span>${esc(t('Add a crop'))}</span><select data-set="addCrop">${cropOptions('', (c) => (o.type === 'field' || c.kind !== 'tree') && !(COVERED.has(env) && c.gh === 0), 'Choose…')}</select></label>`}
-      <div class="plantlist">${plants.map((x) => row(x)).join('') || `<p class="muted">${esc(t('Nothing planned in {year} yet.', { year: p.year }))}</p>`}</div>${plan ? '' : `${jobsHere(ctx, o.id)}<div class="row">${button('log', 'Write in the diary', { 'data-type': 'note', 'data-bed': o.id })}</div>${backThen(ctx, o.id)}`}
+      <div class="plantlist">${plants.map((x) => row(x)).join('') || `<p class="muted">${esc(t('Nothing planned in {year} yet.', { year: p.year }))}</p>`}</div>${plan ? '' : `${jobsHere(ctx, o.id)}<div class="row">${button('log', 'Write in the diary', { 'data-type': 'note', 'data-bed': o.id })}${button('ailment', 'Something wrong with a plant?', { 'data-bed': o.id })}</div>${backThen(ctx, o.id)}`}
       <p class="hint">${esc(t(ENVS[env].label))} · ${esc(t('about {n} hours of sun a day', { n: num(a.sunOf(o), 0) }))}${hist.length ? `<br>${esc(t('Before'))}: ${hist.slice(0, 4).map((h) => `${h.year} ${h.fams.map((f) => esc(L(FAMILIES[f].name))).join(', ')}`).join(' · ')}` : ''}</p>` : ''}
     ${plan ? '' : `${o.note ? `<p>${esc(o.note)}</p>` : ''}${ctx.ui.mode === 'plant' ? toMode('plan', T('Change this on the floor plan')) : ''}`}${!plan ? '' : `${def.container ? `<p class="hint">${esc(t('Draw beds inside it: they move along and get its climate.'))}</p>` : ''}
     ${o.type === 'tree' ? `<label class="add"><span>${esc(t('Is it a fruit tree? Which one'))}</span><select data-set="fruitTree">${cropOptions('', (c) => c.kind === 'tree', 'Choose…')}</select></label><p class="hint">${esc(t('It then gets its harvest, jobs and shade by age.'))}</p>` : ''}
@@ -390,7 +390,7 @@ function plantingPanel(ctx, p) {
     ${own.map(message).join('')}
     <dl class="facts">${line('Sow indoors', s.sow)}${line(s.method === 'direct' && !c.sets ? 'Sow outside' : 'Plant out', s.from)}${line('First harvest', s.harvest)}${line('Bed free', c.perennial ? null : s.to)}
       <div><dt>${esc(t('Plants'))}</dt><dd>${n == null ? `${num(need.grams, 0)} g ${esc(t('seed'))}` : num(n, 0)}</dd></div><div><dt>${esc(t('Expected'))}</dt><dd>${c.yield ? esc(kgText(c.perennial && s.harvest == null ? 0 : expectedKg(p, s, project.year))) : '–'}</dd></div>${weighed ? `<div><dt>${esc(t('Weighed'))}</dt><dd>${esc(kgText(weighed))}</dd></div>` : ''}</dl>
-    <div class="row">${c.yield ? button('log', 'Write down a harvest', { 'data-type': 'harvest', 'data-crop': c.id, 'data-bed': p.bed }) : ''}${button('log', 'Write in the diary', { 'data-type': 'note', 'data-crop': c.id, 'data-bed': p.bed })}</div>${jobsHere(ctx, p.bed, p)}
+    <div class="row">${c.yield ? button('log', 'Write down a harvest', { 'data-type': 'harvest', 'data-crop': c.id, 'data-bed': p.bed }) : ''}${button('log', 'Write in the diary', { 'data-type': 'note', 'data-crop': c.id, 'data-bed': p.bed })}${button('ailment', 'Something wrong with a plant?', { 'data-crop': c.id, 'data-bed': p.bed })}</div>${jobsHere(ctx, p.bed, p)}
     ${field('Crop', `<select data-set="o.crop">${cropOptions(c.id)}</select>`)}
     ${field('Variety', input('o.variety', p.variety, { maxlength: 80, list: 'sorts' }))}${sortList('sorts', ctx, c.id)}
     ${p.variety ? (c.perennial ? field('Days earlier (−) or later (+)', number('o.shift', shift, { min: -120, max: 120, step: 1 })) : field('Days to harvest', number('o.days', daysOf(c, s.method) + shift, { min: 15, max: 400, step: 1 }))) + `<p class="hint">${esc(c.perennial ? t('Compared with the usual time; for this variety everywhere in the garden.') : t('Usual: {n}. For this variety everywhere in the garden.', { n: daysOf(c, s.method) }))}</p>` : ''}

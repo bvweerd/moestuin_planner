@@ -58,7 +58,7 @@ export default {
     const chip = (act, k, text, on) => `<button type="button" data-act="${act}" data-type="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(t(text))}</button>`;
     const round = ui.jobsBy === 'bed' ? perBed(p, [...sorted(ctx, at).late, ...sorted(ctx, at).now]) : null;
     return `<div class="page"><header class="pagehead split"><h1>${esc(t('To do'))} <span class="muted">${esc(t('week {n}', { n: weekOf(now) }))} · ${esc(dayText(now))}</span></h1>
-      <div class="row">${ctx.jobs ? button('agenda', 'Calendar and mail') : button('ics', 'To my calendar (.ics)')}${p.settings.weather ? button('refreshWeather', 'Refresh the weather') : button('weatherOn', 'Show frost and rain forecast')}${button('ownJob', 'Own job')}</div></header>
+      <div class="row">${button('ailment', 'Something wrong with a plant?')}${ctx.jobs ? button('agenda', 'Calendar and mail') : button('ics', 'To my calendar (.ics)')}${p.settings.weather ? button('refreshWeather', 'Refresh the weather') : button('weatherOn', 'Show frost and rain forecast')}${button('ownJob', 'Own job')}</div></header>
       <div class="jobfilter"><div class="choice" role="group" aria-label="${esc(t('Show'))}">${[['', T('Everything')], ...Object.entries(GROUPS)].map(([k, text]) => chip('jobs', k, text, (ui.jobs ?? '') === k)).join('')}</div>
         <div class="choice" role="group" aria-label="${esc(t('Order'))}">${chip('jobsBy', 'date', T('By date'), !round)}${chip('jobsBy', 'bed', T('By bed'), Boolean(round))}</div></div>
       ${weatherHtml(ctx)}

@@ -4,7 +4,7 @@
 
 ```
 app/js/core      dates, geometry, project format, cleaning of outside data
-app/js/data      crops, families and pests, ways to preserve, recipes, food needs, templates, climate (generated)
+app/js/data      crops, families and pests, complaints about plants, ways to preserve, recipes, food needs, templates, climate (generated)
 app/js/plan      climate → timing → schedule → suggest, rotation, self-sufficiency, start from a template
 app/js/analysis  sun, water, tasks and chores, harvest and store, recipes, shopping, checks; analyse() runs them all
 app/js/output    drawing (SVG markup) and calendar file

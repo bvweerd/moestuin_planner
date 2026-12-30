@@ -381,3 +381,20 @@ test('a bed dragged out of the tools lines up with the one beside it; the bar at
   // nothing selected: no bar
   await page.locator('#canvas').focus(); await page.keyboard.press('Escape'); await expect(bar).toBeHidden();
 });
+test('something wrong with a plant: from what you see to the causes, and into the diary', async ({ page }) => {
+  await start(page); await go(page, 'tasks');
+  await page.click('[data-act=ailment]');
+  const d = page.locator('#dlg'), item = (id) => d.locator(`[data-ailment=${id}]`);
+  await expect(item('bitter')).toBeVisible();
+  await d.locator('[name=crop]').selectOption('tomato');
+  await expect(item('bitter')).toHaveCount(0);
+  await item('curled').locator('summary').first().click();
+  await expect(item('curled').locator('.causes > li')).toHaveCount(4);
+  await d.locator('[name=crop]').selectOption('courgette');
+  await expect(item('curled').locator('.causes > li')).toHaveCount(3); // still open, without what only tomatoes have
+  await item('bitter').locator('summary').click(); await expect(item('bitter')).toContainText('not even cooked');
+  await expect(item('curled')).not.toHaveAttribute('open', '');
+  await item('bitter').getByRole('button', { name: 'Write in the diary' }).click();
+  await expect(d.locator('[name=text]')).toHaveValue(/Bitter courgette/); await d.locator('[value=ok]').click();
+  await expect.poll(async () => (await project(page)).journal.at(-1)).toMatchObject({ type: 'pest', crop: 'courgette' });
+});

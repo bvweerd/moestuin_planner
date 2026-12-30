@@ -836,5 +836,12 @@
  "A file with all open jobs of this year, for the calendar on your phone or computer.": "Een bestand met alle open klussen van dit jaar, voor de agenda op je telefoon of computer.",
  "At most one reminder a day, at the first job of that day. Your own calendar rings; nothing goes to a server. Did the plan change? Save the file again: most calendars then replace the old jobs.": "Hooguit één herinnering per dag, bij de eerste klus van die dag. Je eigen agenda geeft de melding; er gaat niets naar een server. Is het plan veranderd? Bewaar het bestand dan opnieuw: de meeste agenda’s vervangen dan de oude klussen.",
  "At most one reminder a day, at the first job of that day. Nextcloud itself rings only for appointments; for tasks the app on your phone does.": "Hooguit één herinnering per dag, bij de eerste klus van die dag. Nextcloud zelf geeft alleen een melding bij afspraken; bij taken doet de app op je telefoon dat.",
- "Looking back at this bed": "Terugkijken op dit bed"
+ "Looking back at this bed": "Terugkijken op dit bed",
+ "All crops": "Alle gewassen",
+ "Choose what you see and compare the causes. This helps you look; it is not a diagnosis, and more than one thing can be wrong.": "Kies wat je ziet en vergelijk de oorzaken. Dit helpt je kijken; het is geen diagnose, en er kan meer dan één ding mis zijn.",
+ "Eating it": "Eten",
+ "How to tell": "Zo herken je het",
+ "Read more": "Lees meer",
+ "Something wrong with a plant?": "Iets mis met een plant?",
+ "What to do": "Wat je doet"
 }

@@ -7,7 +7,9 @@ import { analyse } from '../app/js/analysis/index.js';
 import { seedState } from '../app/js/analysis/shopping.js';
 import { grouped, groupOf, perBed, GROUPS } from '../app/js/analysis/tasks.js';
 import { lookBack } from '../app/js/analysis/lookback.js';
-import { PESTS, SOS } from '../app/js/data/families.js';
+import { FAMILIES, PESTS, SOS } from '../app/js/data/families.js';
+import { CROP } from '../app/js/data/crops.js';
+import { AILMENTS, PARTS, ailmentsOf, causesOf } from '../app/js/data/ailments.js';
 import { calendar, reminded } from '../app/js/output/ics.js';
 import { compare, nameOf, readJob } from '../app/js/output/agenda.js';
 import { planMarkup } from '../app/js/output/plan.js';
@@ -176,4 +178,20 @@ test('drawing: names are escaped', () => {
   const p = garden(); p.objects[0].name = '<script>"&'; p.plantings.push(planting('a', 'carrot', { variety: '<b>' }));
   const s = planMarkup(p, analyse(p).plan, null, { nameOf: (c) => c.id, labelOf: (x) => x });
   assert.ok(!s.includes('<script>') && !s.includes('<b>') && s.includes('&lt;script&gt;'));
+});
+test('complaints: three languages, real crops and pests, sources, and only what fits the crop', () => {
+  const three = (x, why) => { assert.equal(x?.length, 3, why); assert.ok(x.every((s) => s.length > 2), why); };
+  assert.equal(new Set(AILMENTS.map((x) => x.id)).size, AILMENTS.length);
+  for (const x of AILMENTS) {
+    three(x.name, x.id); assert.ok(PARTS[x.part], x.id); assert.ok(x.causes.length > 1, x.id); if (x.eat) three(x.eat, x.id);
+    assert.ok(x.links.length && x.links.every(([name, url]) => name && /^https:/.test(url)), x.id);
+    for (const c of [x, ...x.causes]) { assert.ok((c.fam ?? []).every((f) => FAMILIES[f]), x.id); assert.ok((c.crops ?? []).every((id) => CROP.has(id)), `${x.id}: ${c.crops}`); }
+    for (const c of x.causes) { if (c.pest) assert.ok(PESTS.some((p) => p.id === c.pest), c.pest); for (const k of c.pest ? ['see'] : ['name', 'see', 'do']) three(c[k], `${x.id}.${k}`); }
+  }
+  const ids = (crop) => ailmentsOf(CROP.get(crop)).map((x) => x.id);
+  assert.ok(ids('tomato').includes('black-end') && !ids('potato').includes('black-end') && !ids('tomato').includes('bitter') && ids('courgette').includes('bitter'));
+  assert.ok(ids('carrot').includes('forked') && !ids('lettuce').includes('forked')); assert.equal(ailmentsOf().length, AILMENTS.length);
+  const wilting = AILMENTS.find((x) => x.id === 'wilting'), pests = (crop) => causesOf(wilting, crop && CROP.get(crop)).filter((c) => c.pest).map((c) => c.pest.id);
+  assert.deepEqual(pests('cabbage'), ['clubroot', 'cabbage-fly']); assert.deepEqual(pests('tomato'), []);
+  assert.match(AILMENTS.find((x) => x.id === 'bitter').eat[0], /not even cooked/); // safety: never softer
 });
