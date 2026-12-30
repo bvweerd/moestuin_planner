@@ -10,7 +10,7 @@ import { menu } from './common/shell.js';
 import { newGarden, settings, gardenList, help, print } from './dialogs.js';
 import { withPhotos, takePhotos, tidy } from './photos.js';
 import { nextYear, suggest } from '../plan/suggest.js';
-import { grouped } from '../analysis/tasks.js';
+import { grouped, merged } from '../analysis/tasks.js';
 import { doyOf, today } from '../core/dates.js';
 import { NotAProject } from '../core/sanitize.js';
 import { newId } from '../core/model.js';
@@ -76,7 +76,7 @@ function chrome() {
   if (document.activeElement !== $('#name')) $('#name').value = p.name;
   $('#year').textContent = p.year;
   $('#undo').disabled = !store.undoStack.length; $('#redo').disabled = !store.redoStack.length;
-  const g = grouped(store.a.tasks, today()), late = g.late.length + g.now.length;
+  const g = grouped(store.a.tasks, today()), late = merged(g.late).length + merged(g.now).length;
   $('#place').textContent = store.a.climate.station.name;
   const link = (v) => `<a href="#${v.id}" data-to="${v.id}"${v === ctx.view ? ' aria-current="page"' : ''}>${icon(v.id)}<span>${esc(t(v.title))}</span>${v === tasks && late ? `<b class="badge">${late}</b>` : ''}</a>`;
   const nav = $('#nav'), rest = VIEWS.filter((v) => !FIRST.includes(v.id)), open = $('#more')?.matches(':popover-open');

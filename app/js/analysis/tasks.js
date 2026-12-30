@@ -6,11 +6,15 @@ import { METHODS } from '../data/preserve.js';
 import { CROP } from '../data/crops.js';
 import { dayOf, fromIso, toIso, yearOf } from '../core/dates.js';
 import { lastFrost } from '../plan/climate.js';
+import { COVERED } from '../core/model.js';
+import { PESTS } from '../data/families.js';
+import { modelOf } from '../data/crops.js';
+import { REFERENCE } from '../plan/timing.js';
 
 export const KINDS = {
   sow: T('Sow indoors'), prick: T('Prick out into bigger pots'), harden: T('Harden off'), plant: T('Plant out'), direct: T('Sow outside'),
   thin: T('Thin out'), feed: T('Feed'), care: T('Look after'), protect: T('Protect from frost'), chit: T('Chit the seed potatoes'),
-  own: T('Own job'), harvest: T('Start harvesting'), clear: T('Clear the bed'), chore: T('Garden job'), renew: T('Renew the plants'),
+  own: T('Own job'), harvest: T('Start harvesting'), clear: T('Clear the bed'), chore: T('Garden job'), renew: T('Renew the plants'), pest: T('Watch out for'),
 };
 
 /** The days on which an own job falls in a year. The 31st becomes the last day of a shorter month. */
@@ -23,6 +27,22 @@ export function jobDays({ date, every }, year) {
   for (const m of every === 'year' ? [month] : Array.from({ length: 12 }, (_, i) => i + 1)) {
     const d = Math.floor(Date.UTC(year, m - 1, Math.min(day, new Date(Date.UTC(year, m, 0)).getUTCDate())) / 864e5);
     if (d >= first) out.push(d);
+  }
+  return out;
+}
+
+/**
+ * One reminder per pest: when its season begins, or when the first crop it likes goes into the ground after that. The months
+ * in the data are those of De Bilt; elsewhere they move along with the last frost, at most six weeks.
+ */
+function pestTasks(climate, plan, year) {
+  const shift = Math.max(-14, Math.min(42, lastFrost(climate, 0) - lastFrost(REFERENCE, 0))), month = (m) => dayOf(year, 1) + Math.round((m - 1) * 30.4), out = [];
+  for (const x of PESTS) {
+    const from = month(x.months[0]) + shift, to = month(x.months[1] + 1);
+    const hit = plan.filter(({ p, s }) => x.fam.includes(s.crop.fam) && !['green', 'oil'].includes(s.crop.kind) && (!x.crops || x.crops.includes(modelOf(s.crop))) && (!x.greenhouse || COVERED.has(s.env)) && s.from < to && s.to > from && p.year <= year);
+    if (!hit.length) continue;
+    const day = Math.max(from, Math.min(...hit.map(({ s }) => s.from)));
+    out.push({ key: `pest-${x.id}.${year}`, day, kind: 'pest', chore: { id: x.id, title: x.name, text: x.do }, crops: [...new Set(hit.map(({ s }) => s.crop))], text: KINDS.pest });
   }
   return out;
 }
@@ -67,6 +87,7 @@ export function tasksOf(project, climate, plan, year = project.year) {
     const days = months ? months.map((m) => [dayOf(year, 1) + Math.round((m - 1) * 30.4) + 14, `-${m}`]) : [[dayOf(year, Math.round(c.when(climate))), '']];
     for (const [day, tail] of days) out.push({ key: `${c.id}.${year}${tail}`, day, kind: 'chore', chore: c, text: KINDS.chore });
   }
+  out.push(...pestTasks(climate, plan, year));
   for (const j of project.jobs) {
     const chore = { id: j.id, title: [j.title, j.title, j.title], text: [j.note ?? '', j.note ?? '', j.note ?? ''] };
     for (const day of jobDays(j, year)) out.push({ key: `${j.id}.${toIso(day)}`, day, kind: 'own', chore, own: j, text: KINDS.own });
@@ -83,3 +104,12 @@ export function grouped(tasks, today) {
   return g;
 }
 export const keepHint = (crop) => crop.keep.map((k) => METHODS[k]);
+/** The same job for the same crop on the same day in several places is one line: [{ ...task, keys, spots }] */
+export function merged(items) {
+  const m = new Map();
+  for (const x of items) {
+    const k = x.p ? [x.kind, x.crop.id, x.p.variety ?? '', x.day, x.text, x.done ?? ''].join('|') : x.key, y = m.get(k);
+    if (y) { y.keys.push(x.key); y.spots.push(x.p); } else m.set(k, { ...x, keys: [x.key], spots: x.p ? [x.p] : [] });
+  }
+  return [...m.values()];
+}

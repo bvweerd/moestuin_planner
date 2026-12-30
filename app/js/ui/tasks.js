@@ -1,16 +1,17 @@
 // The to-do screen: what to do now, what is late and what comes; watering and, when wanted, the weather forecast.
-import { grouped } from '../analysis/tasks.js';
+import { grouped, merged } from '../analysis/tasks.js';
 import { watering } from '../analysis/water.js';
 import { METHODS } from '../data/preserve.js';
 import { today, toIso, weekOf, yearOf, dayOf, monthOf } from '../core/dates.js';
 import { jobForm } from './own.js';
 import { calendar } from '../output/ics.js';
 import { t, L, num, weekday, dayText, monthName } from './i18n.js';
-import { esc, dot, download, button, toast, removed, bedName, bedCodes } from './dom.js';
+import { esc, dot, download, button, toast, removed, bedName, bedCodes, bedLinks } from './dom.js';
 
-const ICON = { sow: '🌱', prick: '🪴', harden: '🌤️', plant: '🌿', direct: '🌾', thin: '✂️', feed: '💩', care: '🔧', protect: '🧣', chit: '🥔', harvest: '🧺', clear: '🍂', chore: '🧹', renew: '♻️', own: '📌' };
-export const taskTitle = (x) => (x.chore ? L(x.chore.title) : `${t(x.text)}: ${L(x.crop.name)}${x.p.variety ? ` (${x.p.variety})` : ''}`);
+const ICON = { sow: '🌱', prick: '🪴', harden: '🌤️', plant: '🌿', direct: '🌾', thin: '✂️', feed: '💩', care: '🔧', protect: '🧣', chit: '🥔', harvest: '🧺', clear: '🍂', chore: '🧹', renew: '♻️', own: '📌', pest: '🐛' };
+export const taskTitle = (x) => (x.kind === 'pest' ? `${t(x.text)}: ${L(x.chore.title)}` : x.chore ? L(x.chore.title) : `${t(x.text)}: ${L(x.crop.name)}${x.p.variety ? ` (${x.p.variety})` : ''}`);
 export function taskNote(x) {
+  if (x.kind === 'pest') return `${x.crops.map((c) => L(c.name)).join(', ')}. ${L(x.chore.text)}`;
   if (x.chore) return L(x.chore.text);
   const c = x.crop;
   if (x.kind === 'sow' || x.kind === 'direct') return t('{depth} cm deep; comes up in about {days} days.', { depth: num(c.depth), days: c.germ });
@@ -28,15 +29,15 @@ export function taskNote(x) {
 }
 /** The jobs for a calendar, with the bed in the title: [{ key, day, title, text, done }] */
 export const jobItems = (project, tasks) => tasks.map((x) => { const bed = bedName(project, x.p?.bed ?? x.own?.bed); return { key: x.key, day: x.day, title: bed ? `${taskTitle(x)} · ${bed}` : taskTitle(x), text: taskNote(x), done: x.done }; });
-const item = (ctx, x) => `<li class="task${x.done != null ? ' done' : ''}"><label class="tick"><input type="checkbox" data-set="done" data-key="${esc(x.key)}"${x.done != null ? ' checked' : ''}><span class="sr">${esc(taskTitle(x))}</span></label>
+const item = (ctx, x) => `<li class="task${x.done != null ? ' done' : ''}"><label class="tick"><input type="checkbox" data-set="done" data-key="${esc(x.keys.join(' '))}"${x.done != null ? ' checked' : ''}><span class="sr">${esc(taskTitle(x))}</span></label>
   <span class="ticon" aria-hidden="true">${ICON[x.kind]}</span><div class="tbody"><b>${esc(taskTitle(x))}</b><small>${esc(taskNote(x))}</small></div>
-  <span class="tmeta">${x.done != null ? `<input type="date" data-set="doneDate" data-key="${esc(x.key)}" value="${toIso(x.done)}" aria-label="${esc(t('Done on'))}">` : esc(weekday(x.day))}${x.p ? `<button type="button" class="link" data-act="show" data-id="${esc(x.p.id)}">${esc(bedName(ctx.project, x.p.bed))}</button>` : ''}${x.own ? `${x.own.bed && bedName(ctx.project, x.own.bed) ? `<button type="button" class="link" data-act="show" data-id="${esc(x.own.bed)}">${esc(bedName(ctx.project, x.own.bed))}</button> ` : ''}<button type="button" class="link" data-act="ownJob" data-id="${esc(x.own.id)}">${esc(t('Change'))}</button>` : ''}</span></li>`;
+  <span class="tmeta">${x.done != null ? `<input type="date" data-set="doneDate" data-key="${esc(x.keys.join(' '))}" value="${toIso(x.done)}" aria-label="${esc(t('Done on'))}">` : esc(weekday(x.day))}${new Set(x.spots.map((p) => p.bed)).size > 1 ? bedLinks(ctx.project, x.spots) : x.p ? `<button type="button" class="link" data-act="show" data-id="${esc(x.p.id)}">${esc(bedName(ctx.project, x.p.bed))}</button>` : ''}${x.own ? `${x.own.bed && bedName(ctx.project, x.own.bed) ? `<button type="button" class="link" data-act="show" data-id="${esc(x.own.bed)}">${esc(bedName(ctx.project, x.own.bed))}</button> ` : ''}<button type="button" class="link" data-act="ownJob" data-id="${esc(x.own.id)}">${esc(t('Change'))}</button>` : ''}</span></li>`;
 
 export default {
   id: 'tasks', title: 'To do',
   render(ctx) {
     const { a, project: p, ui } = ctx, now = today(), same = yearOf(now) === p.year, at = same || now > dayOf(p.year, 1) ? now : Math.max(now, dayOf(p.year - 1, 335));
-    const g = grouped(a.tasks, at), w = ctx.weather, water = watering(p, a.climate, a.plan, now, w?.rain ?? null);
+    const g = Object.fromEntries(Object.entries(grouped(a.tasks, at)).map(([k, l]) => [k, merged(l)])), w = ctx.weather, water = watering(p, a.climate, a.plan, now, w?.rain ?? null);
     const list = (title, items, cls = '', max = 1e9) => (items.length ? `<section class="${cls}"><h2>${esc(t(title))} <span class="muted">${items.length}</span></h2><ul class="tasks">${items.slice(0, max).map((x) => item(ctx, x)).join('')}</ul></section>` : '');
     const months = new Map(), many = g.late.length > 5; // a long list of what was missed must not hide this week
     for (const x of g.later) { const k = `${yearOf(x.day)}-${monthOf(x.day)}`; months.set(k, [...(months.get(k) ?? []), x]); }
@@ -51,12 +52,12 @@ export default {
   },
   change: {
     done: (el, ctx) => {
-      const x = ctx.a.tasks.find((q) => q.key === el.dataset.key);
-      ctx.store.commit((p) => { if (el.checked) p.done[x.key] = toIso(today()); else delete p.done[x.key]; });
+      const keys = el.dataset.key.split(' '), x = ctx.a.tasks.find((q) => q.key === keys[0]);
+      ctx.store.commit((p) => { for (const k of keys) if (el.checked) p.done[k] = toIso(today()); else delete p.done[k]; });
       if (el.checked && x.kind === 'harvest') toast(t('Enjoy! Weigh the harvest in the diary, then you see what your garden really yields.'));
       else if (el.checked && ['sow', 'plant', 'direct'].includes(x.kind)) toast(t('Noted. The harvest date moves along.'));
     },
-    doneDate: (el, ctx) => { if (el.value) ctx.store.commit((p) => { p.done[el.dataset.key] = el.value; }); },
+    doneDate: (el, ctx) => { if (el.value) ctx.store.commit((p) => { for (const k of el.dataset.key.split(' ')) p.done[k] = el.value; }); },
   },
   click: {
     ownJob: (el, ctx) => jobForm(ctx, el.dataset.id),

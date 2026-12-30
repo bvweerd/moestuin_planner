@@ -265,7 +265,6 @@
  "In your garden": "In jouw tuin",
  "In your plan": "In jouw plan",
  "Indoors": "Binnen",
- "Insect net": "Insectengaas",
  "Instead": "In plaats daarvan",
  "Is it a fruit tree? Which one": "Is het een fruitboom? Welke",
  "It then gets its harvest, jobs and shade by age.": "Dan krijgt hij een oogst, klussen en schaduw naar leeftijd.",
@@ -393,7 +392,6 @@
  "or": "of",
  "Order": "Volgorde",
  "Organic fertiliser (pellets)": "Organische mest (korrels)",
- "over cabbages, carrots and leeks": "over kool, wortels en prei",
  "over the early or tender crops": "over de vroege of vorstgevoelige gewassen",
  "Own crop": "Eigen gewas",
  "Own job": "Eigen klus",
@@ -782,5 +780,15 @@
  "What the fields give this year is not compost until next spring. This year you buy {n} litres; the shopping list counts with that.": "Wat de akkers dit jaar geven, is pas volgend voorjaar compost. Dit jaar koop je {n} liter; de inkooplijst rekent daarmee.",
  "Clover grew on {m2} of these fields last year. Its nitrogen replaces about 80 % of the manure there, and that counts as your own. It brings no potash or phosphate: manure that ground again in another year.": "Op {m2} van deze akkers stond vorig jaar klaver. De stikstof daarvan vervangt daar ongeveer 80 % van de mest, en dat telt als eigen mest. Kali en fosfaat levert klaver niet: geef die grond in een ander jaar weer mest.",
  "Clover on a field saves most of the manure for the hungry crop of the year after; it counts here in that year.": "Klaver op een akker spaart de meeste mest uit voor het hongerige gewas van het jaar erna; het telt hier in dat jaar mee.",
- "Counted from the fields: 450 g of straw per kg of grain and 1 kg of phacelia or mustard per m²; about as much of it again stays on the field to feed the soil. Mow it before it sets seed, and mix about half green with half brown (straw, leaves).": "Van de akkers geteld: 450 g stro per kg graan en 1 kg phacelia of mosterd per m²; daarvan blijft nog ongeveer eens zoveel op de akker als voeding voor de bodem. Maai voordat er zaad komt en meng ongeveer half groen met half bruin (stro, blad)."
+ "Counted from the fields: 450 g of straw per kg of grain and 1 kg of phacelia or mustard per m²; about as much of it again stays on the field to feed the soil. Mow it before it sets seed, and mix about half green with half brown (straw, leaves).": "Van de akkers geteld: 450 g stro per kg graan en 1 kg phacelia of mosterd per m²; daarvan blijft nog ongeveer eens zoveel op de akker als voeding voor de bodem. Maai voordat er zaad komt en meng ongeveer half groen met half bruin (stro, blad).",
+ "Insect net, mesh about 1.3 mm": "Insectengaas, maaswijdte ongeveer 1,3 mm",
+ "over carrots, onions and garlic, against carrot fly and onion fly": "over wortels, uien en knoflook, tegen wortelvlieg en uienvlieg",
+ "Fine insect net, mesh 0.8 mm or less": "Fijn insectengaas, maaswijdte 0,8 mm of kleiner",
+ "over cabbages, radish and leeks, also against flea beetles and leek moth": "over kool, radijs en prei, ook tegen aardvlooien en preimot",
+ "Hoops for the nets": "Bogen voor het gaas",
+ "one per metre of bed; dig the edges of the net in": "één per meter bed; graaf de randen van het gaas in",
+ "Yellow sticky cards": "Gele vangplaten",
+ "in the greenhouse, to see whitefly in time": "in de kas, om wittevlieg op tijd te zien",
+ "Carrots and onions in turns": "Wortels en uien om en om",
+ "In strips next to each other. It helps a little against carrot fly while the onions are young; the net stays necessary.": "In stroken naast elkaar. Het helpt een beetje tegen de wortelvlieg zolang de uien jong zijn; het gaas blijft nodig."
 }

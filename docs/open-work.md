@@ -9,7 +9,7 @@ Known limits, most useful first.
 - **Learning** is per crop, not per variety or bed, and believes the scales: half a harvest weighed looks like a poor year.
 - **Animals and compost**: round numbers per year; no young stock, no grazing land or hay meadow; own feed is one
   mixture for poultry and grain for the others.
-- **Neighbours** count per bed, not per row: carrots and onions are not planted in alternate rows, and in a large garden may stand in different beds.
+- **Neighbours** count per bed; only carrots and onions are laid next to each other, in strips across the bed. Mice, pigeons and deer have no advice yet.
 - **Bad year**: one percentage for all crops, not per crop or place, and no store that is carried over from year to year.
 - **Own crops** take after a crop of the catalogue; they are not in the built-in recipes.
 - **Nextcloud**: only for version 35, and not in its app store; photos of deleted notes stay in the folder.

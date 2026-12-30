@@ -37,7 +37,12 @@ export function shopping(project, plan, balanceOf = null) {
   const pots = planted.filter(({ s }) => s.method === 'indoor').reduce((s, { p, a }) => s + (seedNeed(p, CROP.get(p.crop), 'indoor').seeds ?? 0), 0);
   mat(T('Pots and module trays'), pots, 'pcs', T('for raising plants indoors'));
   mat(T('Seed and potting compost'), Math.ceil(pots * 0.3), 'l', T('0.3 l per plant'));
-  mat(T('Insect net'), Math.ceil(planted.filter(({ s }) => (s.crop.fam === 'brassica' && s.crop.kind !== 'oil' && s.crop.kind !== 'green') || ['carrot', 'leek'].includes(modelOf(s.crop))).reduce((s, { p }) => s + p.w * p.h * 1.6, 0)), 'm²', T('over cabbages, carrots and leeks'));
+  const under = (f) => planted.filter(({ s }) => f(s.crop)).reduce((n, { p }) => n + p.w * p.h, 0), kin = (...ids) => (c) => ids.includes(modelOf(c));
+  const coarse = under(kin('carrot', 'onion', 'shallot', 'garlic')), fine = under((c) => (c.fam === 'brassica' && c.kind !== 'oil' && c.kind !== 'green') || modelOf(c) === 'leek');
+  mat(T('Insect net, mesh about 1.3 mm'), Math.ceil(coarse * 1.6), 'm²', T('over carrots, onions and garlic, against carrot fly and onion fly'));
+  mat(T('Fine insect net, mesh 0.8 mm or less'), Math.ceil(fine * 1.6), 'm²', T('over cabbages, radish and leeks, also against flea beetles and leek moth'));
+  mat(T('Hoops for the nets'), Math.ceil((coarse + fine) / 1.2), 'pcs', T('one per metre of bed; dig the edges of the net in'));
+  mat(T('Yellow sticky cards'), Math.ceil(small.filter((b) => COVERED.has(envOf(project, b)) && planted.some(({ p, s }) => p.bed === b.id && ['solanum', 'cucurbit'].includes(s.crop.fam))).reduce((n, b) => n + area(b), 0) / 5), 'pcs', T('in the greenhouse, to see whitefly in time'));
   mat(T('Fleece (17 g/m²)'), Math.ceil(planted.filter(({ p }) => p.cover === 'fleece').reduce((s, { p }) => s + p.w * p.h * 1.5, 0)), 'm²', T('over the early or tender crops'));
   const stakes = planted.filter(({ p }) => ['tomato', 'tomato-cherry', 'cucumber', 'runner-bean', 'pea', 'sugar-pea'].includes(modelOf(CROP.get(p.crop)))).reduce((s, { p, s: q }) => s + Math.ceil((seedNeed(p, q.crop, 'bought').plants ?? 0) / (modelOf(q.crop).includes('pea') ? 12 : 1)), 0);
   mat(T('Stakes or strings (2 m)'), stakes, 'pcs', T('for climbers and tomatoes'));

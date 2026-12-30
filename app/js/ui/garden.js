@@ -163,6 +163,7 @@ export default {
     removePicture: (el, ctx) => { ctx.store.commit((p) => { p.background = null; }); removed(ctx.store); },
   },
   change: {
+    strips: (el, ctx) => ctx.store.commit((p) => { p.settings.strips = el.checked; }),
     fill: (el, ctx) => ctx.store.commit((p) => { p.settings.fill = el.checked; }),
     sun: (el, ctx) => { ctx.ui.sun = el.checked; draw(ctx); },
     numbers: (el, ctx) => { ctx.ui.numbers = el.checked; draw(ctx); },
@@ -358,6 +359,7 @@ function wishPanel(ctx) {
     <p class="hint">${esc(t('Say how many square metres you want of each crop. The app then looks for the best bed and time, with rotation, neighbours, sun and your climate.'))}</p>
     <div class="row">${button('suggest', 'Fill the beds', { cls: 'primary' })}${button('clearPlan', 'Clear suggestions')}</div>
     <p><label class="inline"><input type="checkbox" data-set="fill"${p.settings.fill ? ' checked' : ''}> ${esc(t('Also use what stays empty'))}</label> <small class="muted">${esc(t('More greenhouse crops from your list under cover; on the fields clover before next year’s grain (one field a year) and phacelia as green manure. Works at the next “Fill the beds”.'))}</small></p>
+    <p><label class="inline"><input type="checkbox" data-set="strips"${p.settings.strips ? ' checked' : ''}> ${esc(t('Carrots and onions in turns'))}</label> <small class="muted">${esc(t('In strips next to each other. It helps a little against carrot fly while the onions are young; the net stays necessary.'))}</small></p>
     <table class="wishes"><thead><tr><th>${esc(t('Crop'))}</th><th class="num">m²</th><th class="num">${esc(t('In plan'))}</th><th></th></tr></thead><tbody>
     ${p.wishes.map((w) => { const c = CROP.get(w.crop), lack = ui.missing?.find((m) => m.crop === w.crop), got = planted(w.crop); return `<tr><td>${dot(c)}<button type="button" class="link" data-act="cropInfo" data-crop="${c.id}">${esc(L(c.name))}</button>${lack && got < w.area * 0.9 ? `<small class="warn">${esc(t(WHY[lack.why]))}</small>` : ''}${sorts(w)}</td><td class="num"><input type="number" min="0" step="0.5" data-set="wishArea" data-crop="${c.id}" value="${w.area}" aria-label="${esc(L(c.name))} m²"></td><td class="num">${num(got, got < 10 ? 1 : 0)}</td><td><button type="button" class="x" data-act="removeWish" data-crop="${c.id}" aria-label="${esc(t('Remove {crop}', { crop: L(c.name) }))}">×</button></td></tr>`; }).join('')}
     </tbody><tfoot><tr><th>${esc(t('Total'))}</th><th class="num">${num(total, 0)}</th><th class="num">${esc(t('of {n} m² bed', { n: num(room, 0) }))}</th><th></th></tr></tfoot></table>

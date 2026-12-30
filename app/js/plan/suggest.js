@@ -64,6 +64,8 @@ function attempt(project, climate, { sunOf = () => null, from = 0 }, small) {
   const rank = (w) => (w.crop.perennial ? 0 : w.crop.gh === 3 ? 1 : 2);
   prepared.sort((a, b) => rank(a) - rank(b) || (small ? a.left - b.left : b.left - a.left));
 
+  if (project.settings.strips) inStrips(prepared);
+
   /** Plant w.left m² of one crop on the best spots of these beds; returns why something is left. */
   const place = (w, where) => {
     const { crop, fit } = w;
@@ -115,6 +117,7 @@ function attempt(project, climate, { sunOf = () => null, from = 0 }, small) {
               if (crop.gh === 2 && inside) score += crop.frost === 'tender' ? 2.5 : -2;
               if (crop.gh === 1 && inside) score -= 5;
               if (method === (fit.method ?? method)) score += 0.5;
+              if (w.near) for (const t of taken.get(bed.id)) if (t.p.year === year && overlaps(t.p, rect, -0.05)) score += t.p.crop === w.near ? 4 : t.p.crop === crop.id ? -2 : 0;
               const sun = sunOf(bed);
               if (sun != null) score -= Math.max(0, crop.sun * 2 - sun) * 1.2;
               for (const n of near) {
@@ -132,12 +135,13 @@ function attempt(project, climate, { sunOf = () => null, from = 0 }, small) {
       if (!best || best.score < -8) break;
       project.plantings.push(best.p);
       taken.get(best.bed.id).push({ p: best.p, s: schedule(project, climate, best.p, year) });
-      w.left -= area(best.p);
+      w.left -= area(best.p); if (w.pool) w.pool.left -= area(best.p);
     }
     return reason;
   };
   for (const w of prepared) {
     const { crop, fit } = w;
+    if (w.pool) w.left = Math.max(0, Math.min(w.left, w.pool.left)); // a strip across a field is soon larger than its part
     if (fit.level === 'no') { missing.push({ crop: crop.id, area: w.left, why: 'climate' }); continue; }
     const reason = place(w, list);
     if (w.left > Math.max(0.3, 0.1 * (have(crop.id) + w.left))) {
@@ -147,6 +151,20 @@ function attempt(project, climate, { sunOf = () => null, from = 0 }, small) {
   }
   if (project.settings.fill) fillUp(project, climate, list, have, place, taken);
   return { missing };
+}
+
+/** Carrots and onions (or else shallots or leek) in turns: both are cut into strips that look for each other.
+ * The strips of one crop share a pool, so that together they do not grow past the wish. */
+function inStrips(prepared) {
+  const only = (id) => { const l = prepared.filter((w) => w.crop.id === id); return l.length === 1 ? l[0] : null; };
+  const carrot = only('carrot'), other = only('onion') ?? only('shallot') ?? only('leek');
+  const n = carrot && other ? Math.min(10, Math.floor(Math.min(carrot.left, other.left) / 0.6)) : 0;
+  if (n < 2) return;
+  const at = Math.min(prepared.indexOf(carrot), prepared.indexOf(other)), pools = new Map([carrot, other].map((w) => [w, { left: w.left }]));
+  const part = (w, near) => ({ ...w, left: w.left / n, near: near.crop.id, pool: pools.get(w) });
+  const strips = Array.from({ length: n }, () => [part(carrot, other), part(other, carrot)]).flat();
+  for (const w of [carrot, other]) prepared.splice(prepared.indexOf(w), 1);
+  prepared.splice(at, 0, ...strips);
 }
 
 const MOST = 3; // times the wished area: more of one crop than that nobody eats or preserves

@@ -79,6 +79,16 @@ colony in Germany and Sweden, 11 kg in Britain, here 15; about half of the weigh
 - Two centimetres of compost a year is less than the 1–2 inches that [Colorado State](https://extension.colostate.edu/resource/vegetable-gardens-soil-management-and-fertilization/) gives for beds older than three years, but more than
   the half inch it gives for compost with manure in it.
 Not found: litres of ripe compost per kg, kilograms of garden waste per m², and hay per goat. The shopping list counts only what the fields gave last year.
+**Pests** (`families.js`, `pestTasks`, the nets on the shopping list), looked up on 2026-12-30:
+- Carrot fly: active May to October, eggs in late May and June and again in August and September ([RHS](https://www.rhs.org.uk/biodiversity/carrot-fly)); Dutch
+  growers see the first flight from the middle of April. Leek moth: April to October ([RHS](https://www.rhs.org.uk/biodiversity/leek-moth)).
+- Mesh of 1.3 mm stops carrot, cabbage root and onion fly, but not flea beetles and leek moth; edges at least 5 cm under the soil
+  ([RHS](https://www.rhs.org.uk/prevention-protection/insect-proof-mesh)). That 0.8 mm keeps leek moth out is a claim of sellers.
+- Carrots and onions in turns: fewer attacks while the onions are young, hardly any effect once they bulb
+  ([Uvah and Coaker 1984](https://agris.fao.org/search/en/records/65deb2ea0f3e94b9e5d08c14), search summary). So the net stays the advice.
+- Rule of practice: the months of the other pests, moving them with the last frost (two weeks earlier to six later than De Bilt), 1.6 m² of
+  net per m² of bed, a hoop per metre, a sticky card per 5 m² of greenhouse.
+
 **Feed for poultry** (`POULTRY_MIX`, `plan/feed.js`), looked up in search summaries on 2026-12-24, not a ration by a nutritionist. Peas at
 most 30 % and white-flowering field beans at most 5 % for laying hens: [SLU, 2024](https://slu.se/globalassets/ew/org/centrb/epok/dokument/fou-dokumentation/2024/helena-wall-presentation-ekodagar.pdf);
 sunflower seed up to 5.6 % without fewer eggs: [Brazilian trial](https://doaj.org/article/2151f83a33334ad9903614b16569f3d3); 16 % protein or more:

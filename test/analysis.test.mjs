@@ -56,6 +56,18 @@ test('tasks: in order, with stable keys, and ticked off', () => {
   assert.deepEqual(g.done.map((t) => t.key), ['p1.sow']);
   assert.ok(g.late.some((t) => t.key === 'p1.plant'));
 });
+test('pests: a reminder when their season starts, only for what grows, later in the north', () => {
+  const pests = (station, ...list) => { const p = garden({ location: { station } }); p.plantings.push(...list); return new Map(analyse(p).tasks.filter((x) => x.kind === 'pest').map((x) => [x.chore.id, x])); };
+  const nl = pests('nl-de-bilt', planting('p1', 'carrot', { h: 1 })), north = pests('se-umea', planting('p1', 'carrot', { h: 1 }));
+  assert.deepEqual([...nl.keys()], ['carrot-fly']); assert.deepEqual(nl.get('carrot-fly').crops.map((c) => c.id), ['carrot']);
+  assert.ok(nl.get('carrot-fly').day < fromIso(`${YEAR}-05-10`)); assert.ok(north.get('carrot-fly').day > nl.get('carrot-fly').day + 20);
+  assert.equal(pests('nl-de-bilt').size, 0); assert.ok(!pests('nl-de-bilt', planting('p1', 'tomato', { h: 1 })).has('greenhouse'), 'whitefly only under cover');
+});
+test('shopping: nets with the right mesh, and hoops', () => {
+  const p = garden({}, [[5, 5, 5, 5]]); p.plantings.push(planting('p1', 'carrot', { w: 5, h: 1 }), planting('p2', 'kale', { w: 5, h: 1, y: 1 }));
+  const m = new Map(analyse(p).shopping.materials.map((x) => [x.text, x.amount]));
+  assert.equal(m.get('Insect net, mesh about 1.3 mm'), 8); assert.equal(m.get('Fine insect net, mesh 0.8 mm or less'), 8); assert.equal(m.get('Hoops for the nets'), 9); assert.ok(!m.has('Yellow sticky cards'));
+});
 test('harvest: what is weighed counts, and what is left over gets a way to keep it', () => {
   const p = garden({}, [[5, 5, 5, 5]]); p.plantings.push(planting('p1', 'potato', { w: 5, h: 5 }));
   p.journal.push({ id: 'j1', date: `${YEAR}-09-10`, type: 'harvest', crop: 'potato', kg: 31 });

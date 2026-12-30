@@ -265,7 +265,6 @@
  "In your garden": "I din trädgård",
  "In your plan": "I din plan",
  "Indoors": "Inomhus",
- "Insect net": "Insektsnät",
  "Instead": "I stället",
  "Is it a fruit tree? Which one": "Är det ett fruktträd? Vilket",
  "It then gets its harvest, jobs and shade by age.": "Då får det skörd, sysslor och skugga efter ålder.",
@@ -393,7 +392,6 @@
  "or": "eller",
  "Order": "Ordning",
  "Organic fertiliser (pellets)": "Organiskt gödsel (pellets)",
- "over cabbages, carrots and leeks": "över kål, morötter och purjolök",
  "over the early or tender crops": "över tidiga eller känsliga grödor",
  "Own crop": "Egen gröda",
  "Own job": "Egen syssla",
@@ -782,5 +780,15 @@
  "What the fields give this year is not compost until next spring. This year you buy {n} litres; the shopping list counts with that.": "Det åkrarna ger i år blir kompost först nästa vår. I år köper du {n} liter; inköpslistan räknar med det.",
  "Clover grew on {m2} of these fields last year. Its nitrogen replaces about 80 % of the manure there, and that counts as your own. It brings no potash or phosphate: manure that ground again in another year.": "På {m2} av de här åkrarna växte klöver förra året. Kvävet från den ersätter ungefär 80 % av gödseln där, och det räknas som egen. Kalium och fosfor ger klöver inte: gödsla den marken igen ett annat år.",
  "Clover on a field saves most of the manure for the hungry crop of the year after; it counts here in that year.": "Klöver på en åker sparar det mesta av gödseln till den krävande grödan året efter; det räknas här det året.",
- "Counted from the fields: 450 g of straw per kg of grain and 1 kg of phacelia or mustard per m²; about as much of it again stays on the field to feed the soil. Mow it before it sets seed, and mix about half green with half brown (straw, leaves).": "Räknat från åkrarna: 450 g halm per kg spannmål och 1 kg honungsört eller senap per m²; ungefär lika mycket till blir kvar på åkern och ger jorden näring. Slå den innan den sätter frö och blanda ungefär hälften grönt med hälften brunt (halm, löv)."
+ "Counted from the fields: 450 g of straw per kg of grain and 1 kg of phacelia or mustard per m²; about as much of it again stays on the field to feed the soil. Mow it before it sets seed, and mix about half green with half brown (straw, leaves).": "Räknat från åkrarna: 450 g halm per kg spannmål och 1 kg honungsört eller senap per m²; ungefär lika mycket till blir kvar på åkern och ger jorden näring. Slå den innan den sätter frö och blanda ungefär hälften grönt med hälften brunt (halm, löv).",
+ "Insect net, mesh about 1.3 mm": "Insektsnät, maskvidd ungefär 1,3 mm",
+ "over carrots, onions and garlic, against carrot fly and onion fly": "över morötter, lök och vitlök, mot morotsfluga och lökfluga",
+ "Fine insect net, mesh 0.8 mm or less": "Fint insektsnät, maskvidd 0,8 mm eller mindre",
+ "over cabbages, radish and leeks, also against flea beetles and leek moth": "över kål, rädisor och purjolök, även mot jordloppor och purjolöksmal",
+ "Hoops for the nets": "Bågar till näten",
+ "one per metre of bed; dig the edges of the net in": "en per meter bädd; gräv ner nätets kanter",
+ "Yellow sticky cards": "Gula klisterskivor",
+ "in the greenhouse, to see whitefly in time": "i växthuset, för att se vita flygare i tid",
+ "Carrots and onions in turns": "Morötter och lök växelvis",
+ "In strips next to each other. It helps a little against carrot fly while the onions are young; the net stays necessary.": "I remsor bredvid varandra. Det hjälper lite mot morotsfluga så länge löken är ung; nätet behövs ändå."
 }

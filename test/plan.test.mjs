@@ -243,6 +243,15 @@ test('clover: one field a year, with peas and beans no more than a quarter of th
   assert.ok(analyse(p).balance.clover > 50, 'the grain goes where the clover was');
   for (const q of p.plantings.filter((x) => x.year === p.year)) assert.equal(conflict(p, q), null, q.crop);
 });
+test('carrots and onions in turns: strips that touch, not more than asked, and only when wanted', () => {
+  const make = (strips, fields = [[10, 10, 1.2, 10]]) => { const p = garden({ wishes: [{ crop: 'carrot', area: 4 }, { crop: 'onion', area: 4 }] }, fields); p.settings.strips = strips; suggest(p, at(NL)); return p.plantings; };
+  const on = make(true), carrots = on.filter((q) => q.crop === 'carrot'), size = (l, c) => l.filter((q) => q.crop === c).reduce((s, q) => s + q.w * q.h, 0);
+  assert.ok(carrots.length >= 3);
+  for (const c of carrots) assert.ok(on.some((q) => q.crop === 'onion' && (Math.abs(q.y + q.h - c.y) < 0.02 || Math.abs(c.y + c.h - q.y) < 0.02)), 'an onion strip next to every carrot strip');
+  for (const c of ['carrot', 'onion']) assert.ok(size(on, c) >= 3.9 && size(on, c) < 5, `${c} ${size(on, c)}`);
+  assert.equal(make(false).filter((q) => q.crop === 'carrot').length, 1);
+  const wide = make(true, [[20, 20, 20, 10, 'field']]); assert.ok(size(wide, 'carrot') < 11, 'no strip per part across a wide field');
+});
 test('filling up is a choice: without it nothing is added to the wishes', () => {
   const p = garden({ wishes: [{ crop: 'potato', area: 10 }] }, [[10, 10, 10, 10, 'field']]), c = at(NL);
   suggest(p, c); assert.deepEqual([...new Set(p.plantings.map((q) => q.crop))], ['potato']);

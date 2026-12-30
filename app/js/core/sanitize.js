@@ -31,7 +31,7 @@ const pos = num(-1e4, 1e4), size = num(0.05, 1e4);
 const SPEC = {
   location: { station: id, offset: num(-5, 5), lastFrost: nullable(num(1, 200)), firstFrost: nullable(num(200, 365)), zone: nullable(num(1, 8)) },
   garden: { w: num(1, 2000), h: num(1, 2000), north: num(-360, 360) },
-  settings: { careful: bool, adults: num(0, 50), children: num(0, 50), share: num(1, 200), weather: bool, rest: bool, diet: oneOf('all', 'vegetarian', 'vegan'), avoid: cropList, learn: bool, feedOwn: bool, reserve: num(0, 60), fill: bool },
+  settings: { careful: bool, adults: num(0, 50), children: num(0, 50), share: num(1, 200), weather: bool, rest: bool, diet: oneOf('all', 'vegetarian', 'vegan'), avoid: cropList, learn: bool, feedOwn: bool, reserve: num(0, 60), fill: bool, strips: bool },
   background: { src: image, x: pos, y: pos, w: size, h: size, opacity: num(0.05, 1) },
 };
 const MAX = { crops: 200, varieties: 1000, jobs: 200, recipes: 500, animals: 20 };

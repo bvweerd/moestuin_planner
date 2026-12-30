@@ -97,3 +97,13 @@ test('using what stays empty can be switched off and on', async ({ page }) => {
   await expect(page.locator('[data-set=fill]')).toBeChecked(); await page.uncheck('[data-set=fill]');
   expect(await page.evaluate(() => window.__app.store.project.settings.fill)).toBe(false);
 });
+test('strips of carrots and onions are one job in the list, and pests get a reminder', async ({ page }) => {
+  await start(page, { template: 'homestead' }); await go(page, 'tasks');
+  await page.evaluate(() => document.querySelectorAll('details').forEach((d) => { d.open = true; }));
+  await expect(page.locator('.task', { hasText: 'Watch out for: Late blight' })).toContainText('Early potato');
+  const row = page.locator('.task', { hasText: 'Start harvesting: Carrot' }).first(), keys = (await row.locator('[data-set=done]').getAttribute('data-key')).split(' ');
+  expect(keys.length).toBeGreaterThan(3); await row.locator('[data-set=done]').click();
+  await expect.poll(() => page.evaluate((l) => l.every((k) => window.__app.store.project.done[k] === '2027-05-12'), keys)).toBe(true);
+  await go(page, 'garden'); await page.click('#tab-wish'); await page.uncheck('[data-set=strips]');
+  expect(await page.evaluate(() => window.__app.store.project.settings.strips)).toBe(false);
+});
