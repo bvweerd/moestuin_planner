@@ -47,6 +47,8 @@ An existing garden comes along with *Open* and a file saved on the public site.
 
 - **Calendar**: a new calendar or one of your own. The jobs go there as tasks (also in *Tasks*, and on a phone through DAVx⁵ or another
   CalDAV app), as all-day appointments, or both. When the plan changes, they follow; what you add yourself, such as a reminder, stays.
+- **Remind me**: on the day at 8:00, or the evening before. At most one reminder a day, at its first job. Nextcloud itself gives a
+  notification only for appointments, so choose those for it; for tasks the app on your phone rings.
 - **A tick goes both ways.** The app reads the calendar while it is open, so a job ticked off on a phone is ticked off in the garden the
   next time somebody opens it. In a garden that you may only read, your ticks stay in your calendar.
 - A job deleted in the calendar comes back as long as it is in the plan: tick it off, or remove it in the planner. *Not in a calendar* takes

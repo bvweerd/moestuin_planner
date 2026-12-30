@@ -828,5 +828,13 @@
  "Write in the diary": "Notitie maken",
  "Written in the diary.": "In het logboek gezet.",
  "Bought in {year}: check that it is still good.": "Gekocht in {year}: kijk of het nog goed is.",
- "Every year has its own list; nets, pots and other things that last stay ticked.": "Elk jaar heeft een eigen lijst; netten, potten en andere dingen die langer meegaan blijven aangevinkt."
+ "Every year has its own list; nets, pots and other things that last stay ticked.": "Elk jaar heeft een eigen lijst; netten, potten en andere dingen die langer meegaan blijven aangevinkt.",
+ "No reminder": "Geen herinnering",
+ "On the day itself, at 8:00": "Op de dag zelf, om 8.00 uur",
+ "The evening before, at 19:00": "De avond ervoor, om 19.00 uur",
+ "Remind me": "Herinner mij",
+ "A file with all open jobs of this year, for the calendar on your phone or computer.": "Een bestand met alle open klussen van dit jaar, voor de agenda op je telefoon of computer.",
+ "At most one reminder a day, at the first job of that day. Your own calendar rings; nothing goes to a server. Did the plan change? Save the file again: most calendars then replace the old jobs.": "Hooguit één herinnering per dag, bij de eerste klus van die dag. Je eigen agenda geeft de melding; er gaat niets naar een server. Is het plan veranderd? Bewaar het bestand dan opnieuw: de meeste agenda’s vervangen dan de oude klussen.",
+ "At most one reminder a day, at the first job of that day. Nextcloud itself rings only for appointments; for tasks the app on your phone does.": "Hooguit één herinnering per dag, bij de eerste klus van die dag. Nextcloud zelf geeft alleen een melding bij afspraken; bij taken doet de app op je telefoon dat.",
+ "Looking back at this bed": "Terugkijken op dit bed"
 }

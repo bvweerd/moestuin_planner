@@ -99,8 +99,9 @@ test('tick off a job: the harvest moves and the tick stays', async ({ page }) =>
   await page.reload();
   await expect.poll(async () => (await project(page)).done[key]).toBe('2027-05-12');
   const file = page.waitForEvent('download');
-  await page.click('[data-act=ics]');
-  expect(fs.readFileSync(await (await file).path(), 'utf8')).toContain('BEGIN:VEVENT');
+  await page.click('[data-act=ics]'); await page.selectOption('dialog [name=remind]', '-5'); await page.click('dialog .primary');
+  const ics = fs.readFileSync(await (await file).path(), 'utf8'); expect(ics).toContain('BEGIN:VEVENT'); expect(ics).toContain('TRIGGER:-PT5H');
+  await page.click('[data-act=ics]'); await expect(page.locator('dialog [name=remind]')).toHaveValue('-5'); await page.keyboard.press('Escape');
 });
 test('diary and winter store', async ({ page }) => {
   await start(page);
@@ -147,6 +148,7 @@ test('write down a harvest and tick a job at the bed, also while only looking', 
   await page.click('#sideBody .back'); await page.locator('.jobs .task', { hasText: 'Fix the edge' }).locator('[data-set=done]').click(); await expect.poll(async () => (await project(page)).done['j1.2027-05-12']).toBe('2027-05-12');
   await page.click('#sideBody [data-type=note]'); await page.selectOption('dialog [name=type]', 'water'); await page.setInputFiles('dialog [name=photos]', 'app/icons/icon-512.png'); await page.click('dialog .primary');
   await expect.poll(async () => (await project(page)).journal[1]?.photos?.length).toBe(1); expect((await project(page)).plantings).toEqual(p.plantings);
+  await unfold(page, 'Looking back'); await expect(page.locator('.back-then .log')).toContainText('first'); await expect(page.locator('.back-then img').first()).toHaveAttribute('src', /^data:image/); await page.locator('.back-then .photos button').click(); await expect(page.locator('dialog img.photo')).toBeVisible();
 });
 test('self-sufficiency: the wish list follows from the household', async ({ page }) => {
   await start(page, { template: 'homestead', station: 'se-stockholm' });

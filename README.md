@@ -10,10 +10,10 @@ crops, dates, diary and winter store. Runs in the browser, without an account; i
 
 | Screen | |
 |---|---|
-| **Garden** | Draw beds, fields, cold frame, greenhouse, polytunnel, trees, hedges and buildings in metres, over a map or photo if you like. Hours of sun per bed. Three modes keep a finished plan in place: *Floor plan* for beds and buildings, *Planting* for the crops, *Look* to change nothing. At a bed you see what is to be done there, and write down a harvest or a note. Every bed has a number (B3, or F1–F14) that comes back in calendar, jobs and print. |
+| **Garden** | Draw beds, fields, cold frame, greenhouse, polytunnel, trees, hedges and buildings in metres, over a map or photo if you like. Hours of sun per bed. Three modes keep a finished plan in place: *Floor plan* for beds and buildings, *Planting* for the crops, *Look* to change nothing. At a bed you see what is to be done there, write down a harvest or a note, and look back at what grew there in earlier years. Every bed has a number (B3, or F1–F14) that comes back in calendar, jobs and print. |
 | **Crops** | 95 crops judged for your place: grows well · only in a good summer · with fleece · greenhouse · not here. Dates, distances, neighbours, pests and storage per crop. Add varieties with their own days to harvest, and crops of your own. |
 | **Calendar** | A line per planting: indoors, in the bed, harvest. Prints on A4. |
-| **To do** | What to do this week, what is late, how much to water. Ticking off moves the later dates. By kind of job, or bed by bed for a round through the garden. Add jobs of your own, once or repeating. To your phone as `.ics`; an optional frost and rain forecast. |
+| **To do** | What to do this week, what is late, how much to water. Ticking off moves the later dates. By kind of job, or bed by bed for a round through the garden. Add jobs of your own, once or repeating. To your phone as `.ics`, with one reminder a day if you like; an optional frost and rain forecast. |
 | **Diary** | Notes, photos, eggs and weighed harvests against the expectation. Next year's expectation learns from what you weighed. |
 | **Winter store** | What is left over after eating fresh, twelve ways to keep it, and what to eat first. |
 | **3D view** | Walk around your garden in 3D on any day: plants grow, ripen and are gone, trees blossom, snow falls. With the real sun and shade by the hour, and the year as a film. |

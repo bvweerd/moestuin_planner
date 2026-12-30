@@ -63,6 +63,7 @@ class Jobs {
 			'calendar' => is_string($set['calendar'] ?? null) ? mb_substr($set['calendar'], 0, 200) : '',
 			'task' => (bool)($set['task'] ?? true),
 			'event' => (bool)($set['event'] ?? false),
+			'remind' => in_array((int)(is_numeric($set['remind'] ?? null) ? $set['remind'] : 0), [8, -5], true) ? (int)$set['remind'] : 0, // hours from the start of the day; 0: no reminder
 			'mail' => $day >= 0 && $day <= 6 ? $day : -1, // 0 is Sunday
 			'name' => is_string($set['name'] ?? null) ? $this->line($set['name']) : '',
 			'lang' => in_array($set['lang'] ?? null, ['nl', 'sv'], true) ? $set['lang'] : 'en',

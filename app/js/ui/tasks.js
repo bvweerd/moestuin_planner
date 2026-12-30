@@ -4,11 +4,12 @@ import { watering } from '../analysis/water.js';
 import { METHODS } from '../data/preserve.js';
 import { today, toIso, weekOf, yearOf, dayOf, monthOf } from '../core/dates.js';
 import { jobForm } from './own.js';
-import { calendar } from '../output/ics.js';
+import { calendar, reminded } from '../output/ics.js';
+import { key } from './host.js';
 import { t, L, num, weekday, dayText, monthName } from './i18n.js';
 import { sosHtml } from './sos.js';
 import { T } from '../core/text.js';
-import { esc, dot, download, button, toast, removed, bedName, bedCodes, bedLinks } from './dom.js';
+import { esc, dot, download, button, toast, removed, bedName, bedCodes, bedLinks, dialog, options } from './dom.js';
 
 const ICON = { sow: '🌱', prick: '🪴', harden: '🌤️', plant: '🌿', direct: '🌾', thin: '✂️', feed: '💩', care: '🔧', protect: '🧣', chit: '🥔', harvest: '🧺', clear: '🍂', chore: '🧹', renew: '♻️', own: '📌', pest: '🐛' };
 export const taskTitle = (x) => (x.kind === 'pest' ? `${t(x.text)}: ${L(x.chore.title)}` : x.chore ? L(x.chore.title) : `${t(x.text)}: ${L(x.crop.name)}${x.p.variety ? ` (${x.p.variety})` : ''}`);
@@ -30,7 +31,9 @@ export function taskNote(x) {
   return '';
 }
 /** The jobs for a calendar, with the bed in the title: [{ key, day, title, text, done }] */
-export const jobItems = (project, tasks) => tasks.map((x) => { const bed = bedName(project, x.p?.bed ?? x.own?.bed); return { key: x.key, day: x.day, title: bed ? `${taskTitle(x)} · ${bed}` : taskTitle(x), text: taskNote(x), done: x.done }; });
+export const jobItems = (project, tasks) => tasks.map((x) => { const bed = bedName(project, x.p?.bed ?? x.own?.bed); return { key: x.key, day: x.day, title: bed ? `${taskTitle(x)} · ${bed}` : taskTitle(x), text: taskNote(x), done: x.done, watch: x.kind === 'pest' }; });
+/** The choice for a reminder, for the file and for Nextcloud. */
+export const REMINDERS = { 0: T('No reminder'), 8: T('On the day itself, at 8:00'), '-5': T('The evening before, at 19:00') };
 /** One job with its tick. inBed: it stands under the name of its bed, which need not be said again. */
 export const item = (ctx, x, inBed = false) => `<li class="task${x.done != null ? ' done' : ''}"><label class="tick"><input type="checkbox" data-set="done" data-key="${esc(x.keys.join(' '))}"${x.done != null ? ' checked' : ''}><span class="sr">${esc(taskTitle(x))}</span></label>
   <span class="ticon" aria-hidden="true">${ICON[x.kind]}</span><div class="tbody"><b>${esc(taskTitle(x))}</b><small>${esc(taskNote(x))}</small>${x.kind === 'pest' ? sosHtml(ctx.a.climate, x.chore) : ''}</div>
@@ -78,8 +81,15 @@ export default {
     jobs: (el, ctx) => { ctx.ui.jobs = el.dataset.type; ctx.render(); }, jobsBy: (el, ctx) => { ctx.ui.jobsBy = el.dataset.type; ctx.render(); },
     ownJob: (el, ctx) => jobForm(ctx, el.dataset.id),
     agenda: (el, ctx) => ctx.jobs.menu(),
-    ics: (el, ctx) => {
-      const items = jobItems(ctx.project, ctx.a.tasks).filter((x) => x.done == null && x.day >= today() - 7);
+    ics: async (el, ctx) => {
+      let last = 8; try { last = JSON.parse(localStorage.getItem(key('mp.remind'))) ?? 8; } catch { /* private window */ }
+      const r = await dialog(`<h2>${esc(t('To my calendar (.ics)'))}</h2><p>${esc(t('A file with all open jobs of this year, for the calendar on your phone or computer.'))}</p>
+        <div class="field"><label for="jr">${esc(t('Remind me'))}</label><select id="jr" name="remind">${options(Object.entries(REMINDERS).map(([k, x]) => [k, t(x)]), last)}</select></div>
+        <p class="hint">${esc(t('At most one reminder a day, at the first job of that day. Your own calendar rings; nothing goes to a server. Did the plan change? Save the file again: most calendars then replace the old jobs.'))}</p>
+        <div class="buttons"><button class="btn" value="">${esc(t('Cancel'))}</button><button class="btn primary" value="ok">${esc(t('Save'))}</button></div>`);
+      if (r?.action !== 'ok') return;
+      const remind = Number(r.data.remind); try { localStorage.setItem(key('mp.remind'), remind); } catch { /* private window */ }
+      const items = reminded(jobItems(ctx.project, ctx.a.tasks).filter((x) => x.done == null && x.day >= today() - 7), remind, today());
       download('moestuin.ics', calendar(items, ctx.project.name || t('Kitchen garden')), 'text/calendar');
       toast(t('{n} jobs saved. Open the file to put them in your calendar.', { n: items.length }));
     },

@@ -56,6 +56,6 @@ class JobsController extends Controller {
 	}
 
 	private function shown(IUser $user, array $set): array {
-		return ['calendar' => $set['calendar'], 'task' => $set['task'], 'event' => $set['event'], 'mail' => $set['mail'], 'email' => $user->getEMailAddress() ?? ''];
+		return ['calendar' => $set['calendar'], 'task' => $set['task'], 'event' => $set['event'], 'remind' => $set['remind'], 'mail' => $set['mail'], 'email' => $user->getEMailAddress() ?? ''];
 	}
 }

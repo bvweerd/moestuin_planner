@@ -6,8 +6,9 @@ import { harvestPlan, pantryState } from '../app/js/analysis/harvest.js';
 import { analyse } from '../app/js/analysis/index.js';
 import { seedState } from '../app/js/analysis/shopping.js';
 import { grouped, groupOf, perBed, GROUPS } from '../app/js/analysis/tasks.js';
+import { lookBack } from '../app/js/analysis/lookback.js';
 import { PESTS, SOS } from '../app/js/data/families.js';
-import { calendar } from '../app/js/output/ics.js';
+import { calendar, reminded } from '../app/js/output/ics.js';
 import { compare, nameOf, readJob } from '../app/js/output/agenda.js';
 import { planMarkup } from '../app/js/output/plan.js';
 import { newObject } from '../app/js/core/model.js';
@@ -148,6 +149,28 @@ test('agenda: what goes to the calendar and what comes back', () => {
   assert.deepEqual(go([job], ['task']).slice(1), [1, 1]); assert.deepEqual(go([]), [{}, 0, 1]);
   there.set('dentist.ics', { text: 'BEGIN:VCALENDAR', etag: 'e' }); there.set(nameOf(70, 'p1.sow', 'task'), { text: '', etag: 'e' });
   assert.deepEqual(go([], []), [{}, 0, 0]); // of others and of another garden
+});
+test('reminders: one a day, at the first open job, and your own reminder stays', () => {
+  const now = fromIso('2027-05-01'), job = (key, day, o = {}) => ({ key, day: now + day, title: key, text: '', done: null, ...o });
+  const list = [job('pest', 1, { watch: true }), job('a', 1), job('b', 1), job('done', 2, { done: now }), job('c', 2), job('old', -3)], rings = (h, from) => reminded(list, h, from).filter((x) => x.alarm).map((x) => x.key);
+  assert.deepEqual(rings(8, now), ['a', 'c']); assert.deepEqual(rings(0), []); assert.deepEqual(rings(-5), ['a', 'c', 'old']);
+  const file = calendar(reminded(list, -5, now), 'x'); assert.equal(file.match(/BEGIN:VALARM/g).length, 2); assert.match(file, /TRIGGER:-PT5H\r\n/);
+  const there = new Map(), go = (h, kinds, jobs = [job('a', 1)]) => { const c = compare(7, there, reminded(jobs, h), kinds, { now }); for (const x of c.put) there.set(x.name, { text: x.text, etag: 'e' }); for (const x of c.remove) there.delete(x.name); return c.put.length; };
+  const task = nameOf(7, 'a', 'task'), event = nameOf(7, 'a', 'event'), alarms = (n) => there.get(n).text.match(/BEGIN:VALARM/g)?.length ?? 0;
+  go(0, ['task']); assert.equal(alarms(task), 0); assert.equal(go(8, ['task']), 1); assert.match(there.get(task).text, /TRIGGER;RELATED=END:PT8H/); assert.equal(go(8, ['task']), 0);
+  there.set(task, { etag: 'e', text: there.get(task).text.replace('END:VTODO', 'BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-PT1H\r\nEND:VALARM\r\nEND:VTODO') });
+  assert.equal(go(-5, ['task']), 1); assert.equal(alarms(task), 2); assert.match(there.get(task).text, /RELATED=END:-PT5H/);
+  go(8, ['task', 'event']); assert.deepEqual([alarms(task), alarms(event)], [1, 1]); assert.match(there.get(task).text, /-PT1H/); // both: only the appointment rings
+  assert.equal(readJob(there.get(task).text, 'task').done, null);
+});
+test('looking back at a bed: crops, what was weighed and notes per year, only of that bed', () => {
+  const p = garden(); p.plantings.push(planting('p1', 'carrot', { year: YEAR - 1 }), planting('p2', 'beetroot'), planting('p3', 'strawberry', { year: YEAR - 2, y: 2 }));
+  const j = (id, date, o) => ({ id, date, type: 'harvest', bed: 'b1', ...o });
+  p.journal.push(j('a', `${YEAR - 1}-08-01`, { crop: 'carrot', kg: 2 }), j('b', `${YEAR - 1}-09-01`, { crop: 'carrot', kg: 1.5, text: 'nice' }), j('c', `${YEAR - 1}-09-01`, { crop: 'carrot', kg: 9, bed: 'other' }), j('d', `${YEAR}-05-01`, { type: 'pest', text: 'slugs' }));
+  const [now, last, first] = lookBack(p, 'b1');
+  assert.deepEqual([now.year, now.crops.length, now.notes.map((x) => x.id)], [YEAR, 0, ['d']]);
+  assert.deepEqual([last.year, last.crops.map((x) => [x.crop.id, x.kg]).sort(), last.notes.map((x) => x.id)], [YEAR - 1, [['carrot', 3.5], ['strawberry', 0]], ['b']]);
+  assert.equal(first.year, YEAR - 2); assert.deepEqual(lookBack(p, 'nowhere'), []);
 });
 test('drawing: names are escaped', () => {
   const p = garden(); p.objects[0].name = '<script>"&'; p.plantings.push(planting('a', 'carrot', { variety: '<b>' }));

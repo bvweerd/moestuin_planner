@@ -828,5 +828,13 @@
  "Write in the diary": "Skriv i dagboken",
  "Written in the diary.": "Skrivet i dagboken.",
  "Bought in {year}: check that it is still good.": "Köpt {year}: kontrollera att det fortfarande är helt.",
- "Every year has its own list; nets, pots and other things that last stay ticked.": "Varje år har sin egen lista; nät, krukor och annat som håller länge förblir avbockat."
+ "Every year has its own list; nets, pots and other things that last stay ticked.": "Varje år har sin egen lista; nät, krukor och annat som håller länge förblir avbockat.",
+ "No reminder": "Ingen påminnelse",
+ "On the day itself, at 8:00": "Samma dag, kl. 8.00",
+ "The evening before, at 19:00": "Kvällen innan, kl. 19.00",
+ "Remind me": "Påminn mig",
+ "A file with all open jobs of this year, for the calendar on your phone or computer.": "En fil med årets alla öppna jobb, för kalendern i telefonen eller datorn.",
+ "At most one reminder a day, at the first job of that day. Your own calendar rings; nothing goes to a server. Did the plan change? Save the file again: most calendars then replace the old jobs.": "Högst en påminnelse per dag, vid dagens första jobb. Din egen kalender påminner; inget skickas till en server. Har planen ändrats? Spara filen igen: de flesta kalendrar ersätter då de gamla jobben.",
+ "At most one reminder a day, at the first job of that day. Nextcloud itself rings only for appointments; for tasks the app on your phone does.": "Högst en påminnelse per dag, vid dagens första jobb. Nextcloud påminner bara om möten; för uppgifter gör appen i telefonen det.",
+ "Looking back at this bed": "Titta tillbaka på den här bädden"
 }

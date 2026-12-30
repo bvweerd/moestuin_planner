@@ -8,7 +8,7 @@
 	<summary lang="nl">Plan een moestuin of zelfvoorzienend erf, van plattegrond tot wintervoorraad</summary>
 	<summary lang="sv">Planera en köksträdgård eller ett självhushåll, från ritning till vinterförråd</summary>
 	<description>Crops that suit your place in the Netherlands or Sweden, sowing dates, rotation, jobs, diary and winter store. Every garden is a file in your own Nextcloud; the jobs can go to your calendar and tasks, and by mail once a week.</description>
-	<version>1.1.0</version>
+	<version>1.2.0</version>
 	<author>bvweerd</author>
 	<namespace>Moestuin</namespace>
 	<category>organization</category>

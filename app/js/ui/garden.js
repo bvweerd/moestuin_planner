@@ -7,6 +7,7 @@ import { windowOf, methodsOf, defaultMethod, daysOf, shiftOf } from '../plan/tim
 import { schedule, plantCount, seedNeed, expectedKg } from '../plan/schedule.js';
 import { history } from '../plan/rotation.js';
 import { suggest, replaceable } from '../plan/suggest.js';
+import { lookBack } from '../analysis/lookback.js';
 import { NOT_CHECKED } from '../analysis/checks.js';
 import { dayOf, toIso, fromIso, today } from '../core/dates.js';
 import { round, clamp } from '../core/geom.js';
@@ -17,7 +18,8 @@ import { icon as uiIcon } from './common/icons.js';
 import { key } from './host.js';
 import { Canvas } from './canvas.js';
 import tasks, { bedJobs, item } from './tasks.js';
-import { logDialog } from './diary.js';
+import diary, { logDialog, LOG } from './diary.js';
+import { showPhotos } from './photos.js';
 import { dragOut } from './common/onplan.js';
 import { cropDialog, possible, setVariety, sortList, sortNames, monthsHead } from './crops.js';
 
@@ -89,7 +91,7 @@ function setMode(ctx, mode) {
   ctx.render();
 }
 /** While looking, the plan cannot be changed; what was done in the garden can be written down. */
-const READING = ['pick', 'cropInfo', 'mode', 'show', 'goto', 'log', 'ownJob'];
+const READING = ['pick', 'cropInfo', 'mode', 'show', 'goto', 'log', 'ownJob', 'photo'];
 function readOnly(body, mode) {
   if (mode !== 'look') return;
   for (const el of body.querySelectorAll('input, select, textarea')) if (!el.closest('.jobs')) el.disabled = true;
@@ -133,7 +135,7 @@ export default {
     canvas.pid = ctx.project.id; window.__canvas = canvas;
     if (view) { Object.assign(canvas, { view, home, last, fitted: true }); canvas.draw(); }
     if (ctx.ui.threeD) open3d(root, ctx); else playing = false;
-    readOnly($('#sideBody', root), ctx.ui.mode);
+    readOnly($('#sideBody', root), ctx.ui.mode); photosIn($('#sideBody', root));
     $('.tools', root).addEventListener('pointerdown', (e) => fromTools(e, ctx));
   },
   /** A change of selection only needs the panel and the drawing. */
@@ -143,7 +145,7 @@ export default {
   },
   panel(root, ctx) {
     const what = `${ctx.ui.tab} ${ctx.store.selected}`, body = $('#sideBody', root);
-    body.innerHTML = side(ctx); readOnly(body, ctx.ui.mode); if (what !== ctx.ui.shown) body.scrollTop = 0; ctx.ui.shown = what;
+    body.innerHTML = side(ctx); readOnly(body, ctx.ui.mode); photosIn(body); if (what !== ctx.ui.shown) body.scrollTop = 0; ctx.ui.shown = what;
     for (const b of root.querySelectorAll('[role=tab]')) b.setAttribute('aria-selected', b.dataset.tab === ctx.ui.tab);
     $('#tab-sel .tabtext', root).textContent = selName(ctx);
     $('#sideBody', root).setAttribute('aria-labelledby', `tab-${ctx.ui.tab}`);
@@ -154,7 +156,7 @@ export default {
   },
   click: {
     mode: (el, ctx) => setMode(ctx, el.dataset.mode),
-    log: (el, ctx) => logDialog(ctx, el.dataset), ownJob: tasks.click.ownJob,
+    log: (el, ctx) => logDialog(ctx, el.dataset), ownJob: tasks.click.ownJob, photo: diary.click.photo,
     tool: (el, ctx) => { ctx.ui.toolsOpen = false; $('.tools').classList.remove('open'); $('.drawbtn').setAttribute('aria-expanded', false); ctx.ui.setTool(el.dataset.tool); },
     toolsOpen: (el, ctx) => { ctx.ui.toolsOpen = !ctx.ui.toolsOpen; $('.tools').classList.toggle('open', ctx.ui.toolsOpen); el.setAttribute('aria-expanded', ctx.ui.toolsOpen); if (ctx.ui.toolsOpen) $('.tool').focus(); },
     drawBed: (el, ctx) => { setMode(ctx, 'plan'); sheet(ctx, false); ctx.ui.setTool('bed'); },
@@ -340,6 +342,15 @@ function plotPanel(ctx) {
     : `<p class="hint">${esc(t('Use a map, sketch or aerial photo as a base and draw over it. The picture is kept with the garden; a share link does not hold it.'))}</p><div class="row">${button('picture', 'Choose picture…')}</div>`}</details>
     ${list.length > 1 ? `<details class="fold"><summary>${esc(t('Number the beds'))}</summary><div class="row"><label for="codeLetter">${esc(t('Letter'))}</label> <input id="codeLetter" class="letter" maxlength="3" value="${esc(letterOf(list))}">${button('numberBeds', 'Number again')}</div><p class="hint">${esc(t('From top left to bottom right. Without a letter: B for beds, F for fields, C for cold frames.'))}</p></details>` : ''}`}`;
 }
+const photosIn = (body) => showPhotos(body, t('This photo is on another device.'));
+/** What grew in this bed, what was weighed there and what was written about it. */
+function backThen(ctx, id) {
+  const { project: p } = ctx, years = lookBack(p, id);
+  if (!years.length) return '';
+  const crop = (x) => `<li>${dot(x.crop)}${esc(L(x.crop.name))}${x.kg ? ` <b>${esc(kgText(x.kg))}</b>${x.m2 ? ` <span class="muted">${num(x.kg / x.m2, 1)} kg/m²</span>` : ''}` : ''}</li>`;
+  const note = (j) => `<li><span aria-hidden="true">${LOG[j.type][0]}</span><div>${j.crop ? `<b>${esc(L(CROP.get(j.crop).name))}</b>` : `<b>${esc(t(LOG[j.type][1]))}</b>`}${j.text ? `<p>${esc(j.text)}</p>` : ''}${j.photos?.length ? `<div class="photos">${j.photos.map((x) => `<button type="button" data-act="photo" data-id="${esc(x)}" aria-label="${esc(t('Show the photo'))}"><img data-photo="${esc(x)}" alt=""></button>`).join('')}</div>` : ''}<small class="muted">${esc(dayText(fromIso(j.date)))}</small></div></li>`;
+  return `<details class="fold back-then"><summary>${esc(t('Looking back at this bed'))}</summary>${years.map((y) => `<h3>${y.year}</h3>${y.crops.length ? `<ul class="grew">${y.crops.map(crop).join('')}</ul>` : ''}${y.notes.length ? `<ul class="log">${y.notes.slice(0, 40).map(note).join('')}</ul>` : ''}`).join('')}</details>`;
+}
 /** What is to be done here, and buttons to write down what was done. */
 function jobsHere(ctx, bed, planting = null) {
   const list = bedJobs(ctx, bed).filter((x) => !planting || x.keys.some((k) => k.startsWith(`${planting.id}.`)));
@@ -351,7 +362,7 @@ function objectPanel(ctx, o) {
   return `<button type="button" class="link back" data-act="pick" data-id="">← ${esc(t('This garden'))}</button>
     <h2>${esc(def.plant ? bedName(p, o.id) : o.name || t(def.label))} <span class="muted">${esc(areaText(area(o)))}</span></h2>
     ${def.plant ? `${plan ? toMode('plant', T('Plant this bed')) : ctx.ui.mode === 'look' ? '' : `<label class="add"><span>${esc(t('Add a crop'))}</span><select data-set="addCrop">${cropOptions('', (c) => (o.type === 'field' || c.kind !== 'tree') && !(COVERED.has(env) && c.gh === 0), 'Choose…')}</select></label>`}
-      <div class="plantlist">${plants.map((x) => row(x)).join('') || `<p class="muted">${esc(t('Nothing planned in {year} yet.', { year: p.year }))}</p>`}</div>${plan ? '' : `${jobsHere(ctx, o.id)}<div class="row">${button('log', 'Write in the diary', { 'data-type': 'note', 'data-bed': o.id })}</div>`}
+      <div class="plantlist">${plants.map((x) => row(x)).join('') || `<p class="muted">${esc(t('Nothing planned in {year} yet.', { year: p.year }))}</p>`}</div>${plan ? '' : `${jobsHere(ctx, o.id)}<div class="row">${button('log', 'Write in the diary', { 'data-type': 'note', 'data-bed': o.id })}</div>${backThen(ctx, o.id)}`}
       <p class="hint">${esc(t(ENVS[env].label))} · ${esc(t('about {n} hours of sun a day', { n: num(a.sunOf(o), 0) }))}${hist.length ? `<br>${esc(t('Before'))}: ${hist.slice(0, 4).map((h) => `${h.year} ${h.fams.map((f) => esc(L(FAMILIES[f].name))).join(', ')}`).join(' · ')}` : ''}</p>` : ''}
     ${plan ? '' : `${o.note ? `<p>${esc(o.note)}</p>` : ''}${ctx.ui.mode === 'plant' ? toMode('plan', T('Change this on the floor plan')) : ''}`}${!plan ? '' : `${def.container ? `<p class="hint">${esc(t('Draw beds inside it: they move along and get its climate.'))}</p>` : ''}
     ${o.type === 'tree' ? `<label class="add"><span>${esc(t('Is it a fruit tree? Which one'))}</span><select data-set="fruitTree">${cropOptions('', (c) => c.kind === 'tree', 'Choose…')}</select></label><p class="hint">${esc(t('It then gets its harvest, jobs and shade by age.'))}</p>` : ''}
