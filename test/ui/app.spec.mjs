@@ -125,6 +125,29 @@ test('seed box and shopping list', async ({ page }) => {
   await page.locator('#view form .primary').click();
   await expect(page.locator('tr.have')).toContainText('Carrot');
 });
+test('shopping: tick off what is bought', async ({ page }) => {
+  await start(page); await go(page, 'shop'); const box = page.locator('.shop [data-set=bought]').first(), key = await box.getAttribute('data-key'); await expect(box).not.toBeChecked();
+  await box.click(); await expect(box).toBeChecked(); await expect(page.locator('h2').first()).toContainText('1 of');
+  await page.reload(); await expect(page.locator(`[data-key="${key}"]`)).toBeChecked(); await page.locator(`[data-key="${key}"]`).click(); await expect.poll(async () => (await project(page)).bought).toEqual([]);
+});
+test('jobs by kind and by bed; pests stand apart', async ({ page }) => {
+  await start(page); await go(page, 'tasks'); const badge = Number(await page.locator('#nav .badge').textContent());
+  await page.locator('.watch > summary').click(); const pests = await page.locator('.watch .task').count(); expect(pests).toBeGreaterThan(0);
+  await page.click('[data-act=jobs][data-type=pest]'); await expect(page.locator('.watch')).toHaveCount(0); expect(await page.locator('#view .task').count()).toBeGreaterThanOrEqual(pests); await expect(page.locator('#nav .badge')).toHaveText(String(badge));
+  await page.click('[data-act=jobs][data-type=""]'); await page.click('[data-act=jobsBy][data-type=bed]'); await expect(page.locator('#view h2').first()).toContainText('Bed B');
+  const id = (await project(page)).objects.find((o) => o.code === 'B1').id; await page.evaluate((x) => { window.__app.store.commit((p) => p.jobs.push({ id: 'j1', title: 'Fix the edge', date: '2027-05-12', bed: x })); }, id);
+  await page.locator('#view section', { hasText: 'Bed B1' }).locator('.task', { hasText: 'Fix the edge' }).locator('[data-set=done]').click(); await expect.poll(async () => (await project(page)).done['j1.2027-05-12']).toBe('2027-05-12');
+});
+test('write down a harvest and tick a job at the bed, also while only looking', async ({ page }) => {
+  await start(page); await page.click('.modes [data-mode=look]'); const p = await project(page), q = p.plantings.find((x) => !['clover', 'phacelia'].includes(x.crop));
+  await page.evaluate(([x, bed]) => { const { store } = window.__app; store.commit((g) => g.jobs.push({ id: 'j1', title: 'Fix the edge', date: '2027-05-12', bed })); store.select(x); }, [q.id, q.bed]);
+  await page.click('#sideBody [data-type=harvest]'); await page.fill('dialog [name=kg]', '1.5'); await page.fill('dialog [name=text]', 'first'); await page.click('dialog .primary');
+  await expect.poll(async () => (await project(page)).journal).toMatchObject([{ type: 'harvest', crop: q.crop, bed: q.bed, kg: 1.5, text: 'first', date: '2027-05-12' }]);
+  await expect(page.locator('#sideBody .facts')).toContainText('1.5 kg'); await expect(page.locator('#sideBody [data-set="o.crop"]')).toBeDisabled();
+  await page.click('#sideBody .back'); await page.locator('.jobs .task', { hasText: 'Fix the edge' }).locator('[data-set=done]').click(); await expect.poll(async () => (await project(page)).done['j1.2027-05-12']).toBe('2027-05-12');
+  await page.click('#sideBody [data-type=note]'); await page.selectOption('dialog [name=type]', 'water'); await page.setInputFiles('dialog [name=photos]', 'app/icons/icon-512.png'); await page.click('dialog .primary');
+  await expect.poll(async () => (await project(page)).journal[1]?.photos?.length).toBe(1); expect((await project(page)).plantings).toEqual(p.plantings);
+});
 test('self-sufficiency: the wish list follows from the household', async ({ page }) => {
   await start(page, { template: 'homestead', station: 'se-stockholm' });
   await go(page, 'self');

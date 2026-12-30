@@ -1,5 +1,5 @@
 // The to-do screen: what to do now, what is late and what comes; watering and, when wanted, the weather forecast.
-import { grouped, merged } from '../analysis/tasks.js';
+import { grouped, merged, groupOf, perBed, GROUPS } from '../analysis/tasks.js';
 import { watering } from '../analysis/water.js';
 import { METHODS } from '../data/preserve.js';
 import { today, toIso, weekOf, yearOf, dayOf, monthOf } from '../core/dates.js';
@@ -7,6 +7,7 @@ import { jobForm } from './own.js';
 import { calendar } from '../output/ics.js';
 import { t, L, num, weekday, dayText, monthName } from './i18n.js';
 import { sosHtml } from './sos.js';
+import { T } from '../core/text.js';
 import { esc, dot, download, button, toast, removed, bedName, bedCodes, bedLinks } from './dom.js';
 
 const ICON = { sow: '🌱', prick: '🪴', harden: '🌤️', plant: '🌿', direct: '🌾', thin: '✂️', feed: '💩', care: '🔧', protect: '🧣', chit: '🥔', harvest: '🧺', clear: '🍂', chore: '🧹', renew: '♻️', own: '📌', pest: '🐛' };
@@ -30,26 +31,39 @@ export function taskNote(x) {
 }
 /** The jobs for a calendar, with the bed in the title: [{ key, day, title, text, done }] */
 export const jobItems = (project, tasks) => tasks.map((x) => { const bed = bedName(project, x.p?.bed ?? x.own?.bed); return { key: x.key, day: x.day, title: bed ? `${taskTitle(x)} · ${bed}` : taskTitle(x), text: taskNote(x), done: x.done }; });
-const item = (ctx, x) => `<li class="task${x.done != null ? ' done' : ''}"><label class="tick"><input type="checkbox" data-set="done" data-key="${esc(x.keys.join(' '))}"${x.done != null ? ' checked' : ''}><span class="sr">${esc(taskTitle(x))}</span></label>
+/** One job with its tick. inBed: it stands under the name of its bed, which need not be said again. */
+export const item = (ctx, x, inBed = false) => `<li class="task${x.done != null ? ' done' : ''}"><label class="tick"><input type="checkbox" data-set="done" data-key="${esc(x.keys.join(' '))}"${x.done != null ? ' checked' : ''}><span class="sr">${esc(taskTitle(x))}</span></label>
   <span class="ticon" aria-hidden="true">${ICON[x.kind]}</span><div class="tbody"><b>${esc(taskTitle(x))}</b><small>${esc(taskNote(x))}</small>${x.kind === 'pest' ? sosHtml(ctx.a.climate, x.chore) : ''}</div>
-  <span class="tmeta">${x.done != null ? `<input type="date" data-set="doneDate" data-key="${esc(x.keys.join(' '))}" value="${toIso(x.done)}" aria-label="${esc(t('Done on'))}">` : esc(weekday(x.day))}${new Set(x.spots.map((p) => p.bed)).size > 1 ? bedLinks(ctx.project, x.spots) : x.p ? `<button type="button" class="link" data-act="show" data-id="${esc(x.p.id)}">${esc(bedName(ctx.project, x.p.bed))}</button>` : ''}${x.own ? `${x.own.bed && bedName(ctx.project, x.own.bed) ? `<button type="button" class="link" data-act="show" data-id="${esc(x.own.bed)}">${esc(bedName(ctx.project, x.own.bed))}</button> ` : ''}<button type="button" class="link" data-act="ownJob" data-id="${esc(x.own.id)}">${esc(t('Change'))}</button>` : ''}</span></li>`;
+  <span class="tmeta">${x.done != null ? `<input type="date" data-set="doneDate" data-key="${esc(x.keys.join(' '))}" value="${toIso(x.done)}" aria-label="${esc(t('Done on'))}">` : esc(weekday(x.day))}${inBed ? '' : new Set(x.spots.map((p) => p.bed)).size > 1 ? bedLinks(ctx.project, x.spots) : x.p ? `<button type="button" class="link" data-act="show" data-id="${esc(x.p.id)}">${esc(bedName(ctx.project, x.p.bed))}</button>` : ''}${x.own ? `${!inBed && x.own.bed && bedName(ctx.project, x.own.bed) ? `<button type="button" class="link" data-act="show" data-id="${esc(x.own.bed)}">${esc(bedName(ctx.project, x.own.bed))}</button> ` : ''}<button type="button" class="link" data-act="ownJob" data-id="${esc(x.own.id)}">${esc(t('Change'))}</button>` : ''}</span></li>`;
 
+/** The jobs of now, with the filter: { late, now, soon, later, done, watch }. Without a filter the pests of now stand apart, in watch. */
+function sorted(ctx, at) {
+  const only = ctx.ui.jobs ?? '', g = grouped(ctx.a.tasks.filter((x) => !only || groupOf(x) === only), at), pest = (x) => x.kind === 'pest', job = (x) => !pest(x);
+  return only ? { ...g, watch: [] } : { ...g, late: g.late.filter(job), now: g.now.filter(job), watch: [...g.late, ...g.now].filter(pest) };
+}
+/** What is late or due in a bed, for the panel of the garden. */
+export const bedJobs = (ctx, id) => { const g = grouped(ctx.a.tasks.filter((x) => (x.p?.bed ?? x.own?.bed) === id), today()); return merged([...g.late, ...g.now]); };
 export default {
   id: 'tasks', title: 'To do',
   render(ctx) {
     const { a, project: p, ui } = ctx, now = today(), same = yearOf(now) === p.year, at = same || now > dayOf(p.year, 1) ? now : Math.max(now, dayOf(p.year - 1, 335));
-    const g = Object.fromEntries(Object.entries(grouped(a.tasks, at)).map(([k, l]) => [k, merged(l)])), w = ctx.weather, water = watering(p, a.climate, a.plan, now, w?.rain ?? null);
+    const g = Object.fromEntries(Object.entries(sorted(ctx, at)).map(([k, l]) => [k, merged(l)])), w = ctx.weather, water = watering(p, a.climate, a.plan, now, w?.rain ?? null);
     const list = (title, items, cls = '', max = 1e9) => (items.length ? `<section class="${cls}"><h2>${esc(t(title))} <span class="muted">${items.length}</span></h2><ul class="tasks">${items.slice(0, max).map((x) => item(ctx, x)).join('')}</ul></section>` : '');
+    const watch = g.watch.length ? `<details class="fold watch"><summary><b>🐛 ${esc(t('Keep an eye on'))}</b> <span class="muted">${g.watch.length}</span></summary><p class="hint">${esc(t('Pests that may come now. No job to finish: look at the plants when you walk past.'))}</p><ul class="tasks">${g.watch.map((x) => item(ctx, x)).join('')}</ul></details>` : '';
     const months = new Map(), many = g.late.length > 5; // a long list of what was missed must not hide this week
     for (const x of g.later) { const k = `${yearOf(x.day)}-${monthOf(x.day)}`; months.set(k, [...(months.get(k) ?? []), x]); }
+    const chip = (act, k, text, on) => `<button type="button" data-act="${act}" data-type="${k}" class="${on ? 'on' : ''}" aria-pressed="${on}">${esc(t(text))}</button>`;
+    const round = ui.jobsBy === 'bed' ? perBed(p, [...sorted(ctx, at).late, ...sorted(ctx, at).now]) : null;
     return `<div class="page"><header class="pagehead split"><h1>${esc(t('To do'))} <span class="muted">${esc(t('week {n}', { n: weekOf(now) }))} · ${esc(dayText(now))}</span></h1>
-      <div class="row">${button('ownJob', 'Own job', { cls: 'primary' })}${ctx.jobs ? button('agenda', 'Calendar and mail') : button('ics', 'To my calendar (.ics)')}${p.settings.weather ? button('refreshWeather', 'Refresh the weather') : button('weatherOn', 'Show frost and rain forecast')}</div></header>
+      <div class="row">${ctx.jobs ? button('agenda', 'Calendar and mail') : button('ics', 'To my calendar (.ics)')}${p.settings.weather ? button('refreshWeather', 'Refresh the weather') : button('weatherOn', 'Show frost and rain forecast')}${button('ownJob', 'Own job')}</div></header>
+      <div class="jobfilter"><div class="choice" role="group" aria-label="${esc(t('Show'))}">${[['', T('Everything')], ...Object.entries(GROUPS)].map(([k, text]) => chip('jobs', k, text, (ui.jobs ?? '') === k)).join('')}</div>
+        <div class="choice" role="group" aria-label="${esc(t('Order'))}">${chip('jobsBy', 'date', T('By date'), !round)}${chip('jobsBy', 'bed', T('By bed'), Boolean(round))}</div></div>
       ${weatherHtml(ctx)}
       ${water.beds.length ? `<details class="card water"><summary><b>💧 ${esc(t('Water this week: about {n} litres', { n: num(water.total, 0) }))}</b> <span class="muted">${esc(w ? t('with {n} mm of rain in the last 7 days', { n: num(w.rain, 0) }) : t('with the usual rain; less when it rained more'))}</span></summary><table><tbody>${water.beds.sort((x, y) => y.litres - x.litres).map((b) => `<tr><td>${esc(bedName(p, b.bed.id))}${b.covered ? ` <span class="muted">${esc(t('under cover'))}</span>` : ''}</td><td class="num">${num(b.litres, 0)} l</td><td class="num muted">${num(b.mm, 0)} l/m²</td></tr>`).join('')}</tbody></table><p class="hint">${esc(t('Rather once or twice a week a lot than a little every day; in the morning and at the foot of the plants.'))}</p></details>` : ''}
-      ${many ? '' : list('Late', g.late, 'late')}${g.now.length ? list('Now', g.now) : `<section><h2>${esc(t('Now'))}</h2><p class="muted">${esc(t('Nothing this week. Time for a cup of coffee in the garden.'))}</p></section>`}
-      ${many ? `<details class="late fold"><summary><b>${esc(t('Late'))}</b> <span class="muted">${g.late.length}</span></summary><p class="hint">${esc(t('Did you do these, or are they no longer needed? Tick them off one by one, or all at once on the planned day.'))}</p><div class="row">${button('allLate', 'Tick off all late jobs')}</div><ul class="tasks">${g.late.map((x) => item(ctx, x)).join('')}</ul></details>` : ''}${list('The coming month', g.soon)}
+      ${round ? `<p class="hint">${esc(t('What is late or due this week, bed by bed: a round through the garden.'))}</p>${round.map(([id, items]) => `<section><h2>${id ? `<button type="button" class="link" data-act="show" data-id="${esc(id)}">${esc(bedName(p, id))}</button>` : esc(t('Whole garden'))} <span class="muted">${merged(items).length}</span></h2><ul class="tasks">${merged(items).map((x) => item(ctx, x, true)).join('')}</ul></section>`).join('') || `<p class="muted">${esc(t('Nothing this week. Time for a cup of coffee in the garden.'))}</p>`}` : `${many ? '' : list('Late', g.late, 'late')}${g.now.length ? list('Now', g.now) : `<section><h2>${esc(t('Now'))}</h2><p class="muted">${esc(t('Nothing this week. Time for a cup of coffee in the garden.'))}</p></section>`}
+      ${many ? `<details class="late fold"><summary><b>${esc(t('Late'))}</b> <span class="muted">${g.late.length}</span></summary><p class="hint">${esc(t('Did you do these, or are they no longer needed? Tick them off one by one, or all at once on the planned day.'))}</p><div class="row">${button('allLate', 'Tick off all late jobs')}</div><ul class="tasks">${g.late.map((x) => item(ctx, x)).join('')}</ul></details>` : ''}${watch}${list('The coming month', g.soon)}
       ${[...months].map(([, items]) => `<details><summary>${esc(monthName(monthOf(items[0].day), 'long'))} ${yearOf(items[0].day)} <span class="muted">${items.length}</span></summary><ul class="tasks">${items.map((x) => item(ctx, x)).join('')}</ul></details>`).join('')}
-      ${g.done.length ? `<details${ui.showDone ? ' open' : ''}><summary>${esc(t('Done'))} <span class="muted">${g.done.length}</span></summary><ul class="tasks">${g.done.sort((x, y) => y.done - x.done).map((x) => item(ctx, x)).join('')}</ul></details>` : ''}</div>`;
+      ${g.done.length ? `<details${ui.showDone ? ' open' : ''}><summary>${esc(t('Done'))} <span class="muted">${g.done.length}</span></summary><ul class="tasks">${g.done.sort((x, y) => y.done - x.done).map((x) => item(ctx, x)).join('')}</ul></details>` : ''}`}${round ? watch : ''}</div>`;
   },
   change: {
     done: (el, ctx) => {
@@ -61,6 +75,7 @@ export default {
     doneDate: (el, ctx) => { if (el.value) ctx.store.commit((p) => { for (const k of el.dataset.key.split(' ')) p.done[k] = el.value; }); },
   },
   click: {
+    jobs: (el, ctx) => { ctx.ui.jobs = el.dataset.type; ctx.render(); }, jobsBy: (el, ctx) => { ctx.ui.jobsBy = el.dataset.type; ctx.render(); },
     ownJob: (el, ctx) => jobForm(ctx, el.dataset.id),
     agenda: (el, ctx) => ctx.jobs.menu(),
     ics: (el, ctx) => {
@@ -69,7 +84,7 @@ export default {
       toast(t('{n} jobs saved. Open the file to put them in your calendar.', { n: items.length }));
     },
     // on the planned day, so that the dates after it stay as they are
-    allLate: (el, ctx) => { const { late } = grouped(ctx.a.tasks, today()); ctx.store.commit((p) => { for (const x of late) p.done[x.key] = toIso(x.day); }); removed(ctx.store, t('{n} jobs ticked off.', { n: late.length })); },
+    allLate: (el, ctx) => { const { late } = sorted(ctx, today()); /* only what is shown */ ctx.store.commit((p) => { for (const x of late) p.done[x.key] = toIso(x.day); }); removed(ctx.store, t('{n} jobs ticked off.', { n: late.length })); },
     weatherOn: async (el, ctx) => { ctx.store.commit((p) => { p.settings.weather = true; }); await ctx.loadWeather(true); },
     refreshWeather: (el, ctx) => ctx.loadWeather(true),
   },

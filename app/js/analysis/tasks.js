@@ -17,6 +17,17 @@ export const KINDS = {
   own: T('Own job'), harvest: T('Start harvesting'), clear: T('Clear the bed'), chore: T('Garden job'), renew: T('Renew the plants'), pest: T('Watch out for'),
 };
 
+/** The filters of the to-do screen. Pests are something to look at, not a job to finish: they stand apart and do not count. */
+export const GROUPS = { sow: T('Sow and plant'), harvest: T('Harvest'), care: T('Care'), pest: T('Pests') };
+const IN = { sow: 'sow', prick: 'sow', harden: 'sow', plant: 'sow', direct: 'sow', chit: 'sow', harvest: 'harvest', pest: 'pest' };
+export const groupOf = (task) => IN[task.kind] ?? 'care';
+/** The same jobs per bed: a round through the garden. [[bed id or null for the garden as a whole, tasks]] */
+export function perBed(project, tasks) {
+  const m = new Map(), code = (id) => project.objects.find((o) => o.id === id)?.code ?? '~';
+  for (const x of tasks) { const at = x.p?.bed ?? x.own?.bed, id = project.objects.some((o) => o.id === at) ? at : null; m.set(id, [...(m.get(id) ?? []), x]); }
+  return [...m].sort(([a], [b]) => (a === null) - (b === null) || code(a).localeCompare(code(b), undefined, { numeric: true }));
+}
+
 /** The days on which an own job falls in a year. The 31st becomes the last day of a shorter month. */
 export function jobDays({ date, every }, year) {
   const first = fromIso(date), end = dayOf(year + 1, 1);

@@ -18,7 +18,7 @@ const perBed = (project, spots) => [...new Map((spots ?? []).map((x) => [x.bed, 
 /** “B3, F1”: the numbers of the beds, at most `max` of them. */
 export function bedCodes(project, spots, max = 3) { const list = perBed(project, spots).map((x) => x.o.code); return list.slice(0, max).join(', ') + (list.length > max ? ` +${list.length - max}` : ''); }
 /** The same as links that show the planting in the garden. HTML. */
-export const bedLinks = (project, spots) => perBed(project, spots).map((x) => `<button type="button" class="link" data-act="show" data-id="${esc(x.id)}" title="${esc(t('Show in the garden'))}" aria-label="${esc(`${bedName(project, x.bed)}: ${t('Show in the garden')}`)}">${esc(x.o.code)}</button>`).join(', ');
+export const bedLinks = (project, spots) => `<span>${perBed(project, spots).map((x) => `<button type="button" class="link" data-act="show" data-id="${esc(x.id)}" title="${esc(t('Show in the garden'))}" aria-label="${esc(`${bedName(project, x.bed)}: ${t('Show in the garden')}`)}">${esc(x.o.code)}</button>`).join(', ')}</span>`;
 export const cropColor = (crop) => FAMILIES[crop.fam].color;
 export const dot = (crop) => `<i class="dot" style="background:${cropColor(crop)}"></i>`;
 

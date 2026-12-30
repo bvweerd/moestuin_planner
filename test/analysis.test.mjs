@@ -5,12 +5,13 @@ import { evaporation, watering } from '../app/js/analysis/water.js';
 import { harvestPlan, pantryState } from '../app/js/analysis/harvest.js';
 import { analyse } from '../app/js/analysis/index.js';
 import { seedState } from '../app/js/analysis/shopping.js';
-import { grouped } from '../app/js/analysis/tasks.js';
+import { grouped, groupOf, perBed, GROUPS } from '../app/js/analysis/tasks.js';
 import { PESTS, SOS } from '../app/js/data/families.js';
 import { calendar } from '../app/js/output/ics.js';
 import { compare, nameOf, readJob } from '../app/js/output/agenda.js';
 import { planMarkup } from '../app/js/output/plan.js';
 import { newObject } from '../app/js/core/model.js';
+import { sanitize } from '../app/js/core/sanitize.js';
 import { dayOf, fromIso } from '../app/js/core/dates.js';
 import { at, garden, planting, YEAR } from './helpers.mjs';
 
@@ -70,6 +71,22 @@ test('the last resort: every entry belongs to a pest, in both countries and thre
     for (const land of ['NL', 'SE']) { assert.equal(x[land].length, 3); assert.ok(x[land].every((s) => s.length > 20)); }
     assert.ok(!/rapeseed|mandipropamid|kurstaki/.test(x.SE[0]), `${id}: not allowed in a Swedish garden`);
   }
+});
+test('shopping: a tick stays, and comes back for the difference when the plan grows', () => {
+  const p = garden(); p.plantings.push(planting('p1', 'carrot')); const first = () => analyse(p).shopping.seeds[0], need = first().amount;
+  assert.equal(first().bought, false); p.bought.push({ item: first().item, year: YEAR, amount: need }); assert.equal(first().bought, true);
+  assert.deepEqual(sanitize(p).bought, p.bought);
+  p.plantings[0].h *= 2; assert.equal(first().bought, false); assert.ok(Math.abs(first().more - (first().amount - need)) < 1e-6 && first().more > 0);
+  p.bought[0].year = YEAR - 1; assert.equal(first().more, 0); // every year its own list
+  // a net is still there next year, compost is not
+  const thing = (s) => analyse(p).shopping.materials.find((m) => m.text.startsWith(s));
+  p.bought = ['Insect net', 'Ripe compost'].map((s) => ({ item: thing(s).item, year: YEAR - 1, amount: thing(s).amount }));
+  assert.deepEqual([thing('Insect net').bought, thing('Insect net').since, thing('Ripe compost').bought], [true, YEAR - 1, false]);
+});
+test('jobs: every kind has a filter, and a round goes bed by bed with the garden last', () => {
+  const p = garden(); p.plantings.push(planting('p1', 'carrot'), planting('p2', 'tomato')); const { tasks } = analyse(p), round = perBed(p, tasks);
+  for (const x of tasks) assert.ok(GROUPS[groupOf(x)], x.kind);
+  assert.equal(round.at(-1)[0], null); assert.equal(round.reduce((n, [, l]) => n + l.length, 0), tasks.length);
 });
 test('shopping: nets with the right mesh, and hoops', () => {
   const p = garden({}, [[5, 5, 5, 5]]); p.plantings.push(planting('p1', 'carrot', { w: 5, h: 1 }), planting('p2', 'kale', { w: 5, h: 1, y: 1 }));

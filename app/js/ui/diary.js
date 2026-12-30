@@ -9,6 +9,28 @@ import { esc, options, button, cropOptions, dot, dialog, toast, removed, bedName
 
 export const LOG = { harvest: ['🧺', 'Harvest'], note: ['📝', 'Note'], work: ['🔧', 'Work done'], water: ['💧', 'Watered'], feed: ['💩', 'Fed'], pest: ['🐛', 'Pest or disease'], weather: ['🌦️', 'Weather'], eggs: ['🥚', 'Eggs'] };
 
+/** Write an entry, with its photos. False when another garden was opened in the meantime. */
+async function save(ctx, j, chosen) {
+  const files = [...(chosen ?? [])].slice(0, 12), garden = ctx.project.id, photos = [];
+  for (const f of files) try { photos.push(await addPhoto(f, newId('f'))); } catch { toast(t('This picture cannot be read. Use a JPG or PNG.')); }
+  if (photos.length) j.photos = photos;
+  if (ctx.project.id !== garden) return false;
+  ctx.store.commit((p) => { p.journal.push({ id: newId('j'), ...j }); });
+  return true;
+}
+/** Write something down from the garden: bed and crop are known already. */
+export async function logDialog(ctx, { type, crop, bed }) {
+  const harvest = type === 'harvest', { project: p } = ctx; let files = null;
+  const r = await dialog(`<h2>${esc(harvest ? `${t('Harvest')}: ${L(CROP.get(crop).name)}` : t('Write in the diary'))}</h2><p class="hint">${esc([bed ? bedName(p, bed) : '', !harvest && crop ? L(CROP.get(crop).name) : ''].filter(Boolean).join(' · '))}</p>
+    <div class="formgrid"><label>${esc(t('Date'))} <input type="date" name="date" value="${toIso(today())}" required></label>
+    ${harvest ? `<label>kg <input type="number" name="kg" min="0" step="any" inputmode="decimal" required autofocus></label>` : `<label>${esc(t('Kind'))} <select name="type">${options(['note', 'work', 'water', 'feed', 'pest'].map((k) => [k, t(LOG[k][1])]), 'note')}</select></label>`}
+    <label class="full">${esc(t('Note'))} <textarea name="text" rows="2" maxlength="4000"></textarea></label><label class="full">${esc(t('Add photos'))} <input type="file" name="photos" accept="image/*" multiple></label></div>
+    <div class="buttons"><button class="btn" value="" formnovalidate>${esc(t('Cancel'))}</button><button class="btn primary" value="ok">${esc(t('Save'))}</button></div>`, { onReady: (f) => { const el = f.elements.photos; el.onchange = () => { files = [...el.files]; }; } });
+  if (r?.action !== 'ok' || fromIso(r.data.date) == null || (harvest && !(Number(r.data.kg) >= 0 && r.data.kg !== ''))) return;
+  const text = r.data.text.trim();
+  if (await save(ctx, { date: r.data.date, type: harvest ? type : r.data.type, ...(crop ? { crop } : {}), ...(bed ? { bed } : {}), ...(harvest ? { kg: Number(r.data.kg) } : {}), ...(text ? { text } : {}) }, files)) removed(ctx.store, t('Written in the diary.'));
+}
+
 export default {
   id: 'diary', title: 'Diary',
   render(ctx) {
@@ -45,18 +67,14 @@ export default {
   change: { photos: (el) => { el.parentElement.lastElementChild.textContent = el.files.length ? t('{n} photos chosen', { n: el.files.length }) : t('Add photos'); }, learn: (el, ctx) => ctx.store.commit((p) => { p.settings.learn = el.checked; }), logFilter: (el, ctx) => { ctx.ui.logFilter = el.value; ctx.render(); } },
   submit: {
     log: async (data, ctx) => {
-      const type = ctx.ui.logType ?? 'harvest', j = { id: newId('j'), date: data.date, type };
+      const type = ctx.ui.logType ?? 'harvest', j = { date: data.date, type };
       if (data.crop) j.crop = data.crop;
       if (data.bed) j.bed = data.bed;
       if (type === 'eggs') j.n = Math.round(Number(data.n));
       if (type === 'harvest') j.kg = Number(data.kg);
       if (data.text.trim()) j.text = data.text.trim();
-      const files = [...($('.logform [name=photos]')?.files ?? [])].slice(0, 12), garden = ctx.project.id, photos = [];
-      for (const f of files) try { photos.push(await addPhoto(f, newId('f'))); } catch { toast(t('This picture cannot be read. Use a JPG or PNG.')); }
-      if (photos.length) j.photos = photos;
-      if (ctx.project.id !== garden) return; // another garden was opened in the meantime
       ctx.ui.logCrop = data.crop; ctx.ui.logBed = data.bed;
-      ctx.store.commit((p) => { p.journal.push(j); });
+      if (!await save(ctx, j, $('.logform [name=photos]')?.files)) return;
       $('.logform [name=kg], .logform [name=text]')?.focus();
     },
   },

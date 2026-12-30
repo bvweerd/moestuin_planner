@@ -42,9 +42,9 @@ export class Canvas {
     const r = this.svg.getBoundingClientRect(), g = this.store.project.garden;
     if (!r.width) return;
     const b = this.store.project.objects.length ? bounds(this.store.project.objects) : { x0: 0, y0: 0, x1: g.w, y1: g.h };
-    const x0 = Math.min(0, b.x0), y0 = Math.min(0, b.y0), w = Math.max(g.w, b.x1) - x0, h = Math.max(g.h, b.y1) - y0, m = r.width < 600 ? 22 : 44, low = r.height < 400 ? m : 72; // low: room for the day slider
-    const k = Math.min((r.width - 2 * m) / w, (r.height - m - low) / h);
-    this.view = { k, x: x0 - (r.width / k - w) / 2, y: y0 - ((r.height - low + m) / k - h) / 2 };
+    const x0 = Math.min(0, b.x0), y0 = Math.min(0, b.y0), w = Math.max(g.w, b.x1) - x0, h = Math.max(g.h, b.y1) - y0, phone = r.width < 600 && r.height >= 400, m = r.width < 600 ? 22 : 44, top = phone ? 72 : m, low = r.height < 400 ? m : phone ? 136 : 72; // room for the buttons and the day slider
+    const k = Math.min((r.width - 2 * m) / w, (r.height - top - low) / h);
+    this.view = { k, x: x0 - (r.width / k - w) / 2, y: y0 - ((r.height - low + top) / k - h) / 2 };
     this.fitted = true; this.home = JSON.stringify(this.view); this.draw();
   }
   zoom(f, e) {
@@ -86,6 +86,9 @@ export class Canvas {
     const b = bounds([this.frameOf(sel)]), r = this.svg.getBoundingClientRect(), { x, y, k } = this.view, X = (v) => r.left + (v - x) * k, Y = (v) => r.top + (v - y) * k;
     bar.querySelector('[data-act=quarter]').hidden = !sel.type;
     placeBar(bar, { left: X(b.x0), right: X(b.x1), top: Y(b.y0), bottom: Y(b.y1) }, this.svg, sel.type ? 46 : 26);
+    // not over the switches in the corner: then below what is selected
+    const l = this.svg.parentElement.querySelector('.layers')?.getBoundingClientRect(), q = bar.getBoundingClientRect();
+    if (l?.width && q.top < l.bottom && q.bottom > l.top && q.left < l.right) { const under = Y(b.y1) - r.top + 46; bar.style.top = `${under + q.height < r.height - 90 ? under : l.bottom - r.top + 6}px`; }
   }
   /** The lines something lines up with, and the space it leaves on each side. */
   guides(px) {

@@ -98,6 +98,9 @@ browser's storage get the user in front (`key()`), `ui/cloudmenu.js` keeps every
 - The garden screen has three modes (`MODES` in `ui/garden.js`, keys 1–3): `plan` changes objects, `plant` changes plantings, `look`
   nothing. `Canvas.can(o)` is the one answer to "may this change now?" for handles, dragging, keys and the bar. The mode belongs to the
   browser, not to the garden: a garden with beds opens for planting (or looking, if that was last), an empty one on the floor plan.
+- `project.bought` holds the ticks of the shopping list with the amount that was needed then, per year: when the plan grows, the difference
+  comes back (`analysis/shopping.js`). Things that last (`lasts`: nets, pots, stakes) stay ticked in
+  later years. A share link does not hold it.
 - Icons are in `ui/icons.js`, one style; `data-icon` in `index.html`. Emoji only belong to content (jobs, recipes).
 - What removes something calls `removed(store)`: a message with “Undo”. No question beforehand.
 - One main button (`.primary`) per screen or panel; what is set once goes into a folded part (`details.fold`).
