@@ -135,8 +135,8 @@ has (at most about 13 000 in all). Seasons and sizes are a picture, not a calcul
 `package.json`, copy the files listed in `test/files.test.mjs`, run `npm run sw`.
 
 **Augmented reality** (`ui/ar3d.js`, placing without the DOM in `output/align.js`). The button appears only on a device that can do it. Android: WebXR `immersive-ar` with
-`hit-test` and `dom-overlay`; true size is laid out from two points along the bottom edge of the plan (GPS and compass are metres and degrees off), a model on the
-table from one. The same scene is drawn, in `Garden3d.world`, with fewer plants and without sky and landscape; an invisible ground hides what is under it. iPhone: no WebXR,
+`hit-test` and `dom-overlay`; the garden stands where the phone aims, one tap puts it down, and then the fingers move it
+(where each points at the ground). Exact: two corners of a real bed or house; GPS and compass are metres and degrees off. The same scene is drawn, in `Garden3d.world`, with fewer plants and without sky and landscape; an invisible ground hides what is under it. iPhone: no WebXR,
 so `still()` bakes one day into plain meshes and three's `USDZExporter` makes a file for Quick Look. The page never sees the picture of the camera.
 
 ## Shared with the other two apps

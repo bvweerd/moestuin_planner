@@ -1,10 +1,12 @@
-// The garden in augmented reality. Android (Chrome with ARCore) draws it live over the camera with WebXR: in true size, laid out from
-// two points along the bottom edge of the plan, or as a model on the table. An iPhone has no WebXR: it gets a still model of one day
+// The garden in augmented reality. Android (Chrome with ARCore) draws it live over the camera with WebXR: in true size or as a
+// model on the table. It stands where you aim, one tap puts it down, and then it goes along with your fingers; two corners of a real bed
+// or house line it up exactly. An iPhone has no WebXR: it gets a still model of one day
 // (USDZ) for its own viewer. The picture of the camera stays in the device: the page never gets to see it.
 import * as THREE from 'three';
-import { alongEdge, onTable } from '../output/align.js';
+import { inFront, onPoints, onTable, inRoom, moved, dragged, longSide } from '../output/align.js';
 import { t } from './i18n.js';
-import { esc } from './dom.js';
+import { esc, bedName } from './dom.js';
+import { OBJECTS } from '../core/model.js';
 import { T } from '../core/text.js';
 
 /** 'live', 'model' or null: what this device can do. */
@@ -13,26 +15,59 @@ export async function arKind() {
   return document.createElement('a').relList?.supports?.('ar') ? 'model' : null;
 }
 const HINT = {
-  look: T('Point the camera at the ground and move it slowly.'), first: T('Aim at the bottom left corner of the plan and tap.'),
-  second: T('Now aim along the bottom edge of the plan, as far away as you can, and tap.'), table: T('Aim at a table or the floor and tap to put the garden there.'), placed: T('Walk around it. The bigger the plot, the more it may shift.'),
+  look: T('Point the camera at the ground and move it slowly.'), real: T('The garden stands where you aim. Tap to put it down; you can still move it after that.'),
+  table: T('Aim at a table or the floor and tap to put the garden there.'), placed: T('Drag to move the garden, turn it with two fingers.'), sized: T('Drag to move the garden; with two fingers you turn it and change its size.'),
+  one: T('Aim at corner 1 of the drawing and tap.'), two: T('Now aim at corner 2 and tap.'), edge: T('Now aim along the bottom edge of the plan, as far away as you can, and tap.'), pick: T('Choose something that is really there. You then point at two of its corners.'),
 };
+const STIR = Math.cos((1.2 * Math.PI) / 180); // a finger that only rests on the screen moves nothing
+const FAR = 40; // metres: where a finger points at the horizon the ground is nowhere
 
 export class Ar {
   /** view: the Garden3d · days: { doy, onDay } for the slider */
-  constructor(view, { doy, onDay, onEnd }) { Object.assign(this, { view, onEnd, onDay, mode: 'real', whole: false, first: null, placed: false, over: null, hint: '' }); this.panel(doy); }
+  constructor(view, { doy, onDay, onEnd }) { Object.assign(this, { view, onEnd, onDay, mode: 'real', whole: false, first: null, points: null, place: null, y: 0, placed: false, over: null, hint: '', hand: null, grip: null, old: null, panelled: 0 }); this.panel(doy); }
   panel(doy) {
-    const el = this.el = document.createElement('div'), b = (act, text, on) => `<button type="button" class="btn" data-ar="${act}"${on == null ? '' : ` aria-pressed="${on}"`}>${esc(t(text))}</button>`; el.id = 'ar';
-    el.innerHTML = `<p role="status"></p><div class="arbar"><div class="row">${b('real', T('True size'), true)}${b('table', T('On the table'), false)}${b('again', T('Place again'))}${b('stop', T('Stop'))}</div>
-      <label><input type="checkbox" data-ar="whole"> ${esc(t('Also buildings, trees and hedges'))}</label><label class="arday">${esc(t('Day of the year'))} <input type="range" min="1" max="365" value="${doy}"></label></div>`;
-    // a tap on a button is not a tap on the ground
+    const el = this.el = document.createElement('div'), b = (act, text, on) => `<button type="button" class="btn" data-ar="${act}"${on == null ? '' : ` aria-pressed="${on}"`}>${esc(t(text))}</button>`, fine = (act, sign, text) => `<button type="button" class="btn" data-by="${act}" title="${esc(t(text))}" aria-label="${esc(t(text))}">${sign}</button>`; el.id = 'ar';
+    // no <select>: the list of the browser does not open over the camera
+    const { project } = this.view, there = project.objects.filter((o) => (OBJECTS[o.type].plant || o.type === 'building') && Math.max(o.w, o.h) >= 0.5); // smaller gives no direction
+    el.innerHTML = `<div class="arhint"><p role="status"></p><svg hidden></svg></div><div class="arbar">
+      <div class="row arfine" hidden>${fine('left', '⟲', T('Turn left'))}${fine('right', '⟳', T('Turn right'))}${fine('up', '↑', T('Higher'))}${fine('down', '↓', T('Lower'))}${fine('small', '−', T('Smaller'))}${fine('big', '+', T('Larger'))}${b('line', T('Line up exactly'))}</div>
+      <div class="row arback" hidden>${b('again', T('Place again'))}${b('undo', 'Undo')}</div>
+      <div class="row arpick" hidden>${there.map((o) => `<button type="button" class="btn" data-on="${esc(o.id)}">${esc(bedName(project, o.id))}</button>`).join('')}<button type="button" class="btn" data-on="">${esc(t('Bottom edge of the plan'))}</button></div>
+      <div class="row">${b('real', T('True size'), true)}${b('table', T('On the table'), false)}${b('stop', T('Stop'))}</div>
+      <details><summary>${esc(t('More'))}</summary><label><input type="checkbox"> ${esc(t('Also buildings, trees and hedges'))}</label><label class="arday">${esc(t('Day of the year'))} <input type="range" min="1" max="365" value="${doy}"></label></details></div>`;
+    // a touch on the panel is not a touch on the ground
     el.querySelector('.arbar').addEventListener('beforexrselect', (e) => e.preventDefault());
-    el.addEventListener('click', (e) => { const act = e.target.closest('button')?.dataset.ar; if (act === 'stop') this.session?.end(); else if (act === 'again') this.again(); else if (act) { this.mode = act; for (const x of el.querySelectorAll('[aria-pressed]')) x.setAttribute('aria-pressed', x.dataset.ar === act); this.again(); } });
+    for (const [k, on] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false]]) el.querySelector('.arbar').addEventListener(k, () => { this.onPanel = on; }); // a second finger there reports itself as one on the ground
+    el.addEventListener('click', (e) => {
+      const { ar: act, on } = e.target.closest('button')?.dataset ?? {};
+      if (act === 'stop') this.session?.end(); else if (act === 'again') this.again(); else if (act === 'undo') this.undo(); else if (act === 'line') this.choose(); else if (on != null) this.lineUp(on);
+      else if (act) { this.mode = act; for (const x of el.querySelectorAll('[aria-pressed]')) x.setAttribute('aria-pressed', x.dataset.ar === act); this.again(); }
+    });
+    // a little at a time, for as long as the finger stays
+    const stop = () => { clearInterval(this.turning); };
+    for (const x of el.querySelectorAll('[data-by]')) { x.addEventListener('pointerdown', () => { stop(); this.keep(); this.nudge(x.dataset.by); this.turning = setInterval(() => this.nudge(x.dataset.by), 60); }); for (const k of ['pointerup', 'pointercancel', 'pointerleave']) x.addEventListener(k, stop); }
     el.querySelector('[type=checkbox]').addEventListener('change', (e) => { this.whole = e.target.checked; this.onDay(null); });
     el.querySelector('[type=range]').addEventListener('input', (e) => this.onDay(+e.target.value));
     document.body.append(el);
   }
-  say(k) { if (this.hint !== k) { this.hint = k; this.el.querySelector('p').textContent = t(HINT[k]); } }
-  again() { this.first = null; this.placed = false; this.view.world.visible = false; this.view.dress(); }
+  $(s) { return this.el.querySelector(s); }
+  say(k) { if (this.hint !== k) { this.hint = k; this.$('p').textContent = t(HINT[k]); } }
+  /** Show what goes with this moment: the fine tuning once it stands, the drawing while pointing at corners. */
+  tools(pick = false) { this.picking = pick; this.$('.arfine').hidden = !this.placed || pick; this.$('.arpick').hidden = !pick; this.$('[data-ar=line]').hidden = this.mode === 'table'; for (const k of ['small', 'big']) this.$(`[data-by=${k}]`).hidden = this.mode !== 'table'; this.$('.arback').hidden = pick || !(this.placed || this.points); this.$('[data-ar=undo]').hidden = !this.old; this.$('svg').toggleAttribute('hidden', !this.points); }
+  /** Remember how it stood, for Undo. */
+  keep() { this.old = this.placed ? { place: this.place, y: this.y } : null; this.tools(); }
+  undo() { const o = this.old; if (!o) return; this.first = this.points = this.hand = this.old = null; this.placed = true; this.lie(o.place, o.y); this.tools(); }
+  again() { this.first = this.points = this.place = this.hand = this.old = null; this.placed = false; this.view.world.visible = false; this.view.dress(); this.tools(); }
+  choose() { this.hand = null; this.tools(true); }
+  /** Point at two corners of something that is there: an object of the plan, or '' for the bottom edge. */
+  lineUp(id) {
+    const { garden, objects } = this.view.project, o = objects.find((x) => x.id === id), [p, q] = o ? longSide(o) : [[0, garden.h], [garden.w, garden.h]];
+    this.keep(); const { old } = this; this.again(); this.old = old; this.points = { p, q, edge: !o };
+    const k = Math.max(garden.w, garden.h), m = k * 0.09, box = (x, cls) => `<rect class="${cls}" x="${x.x - x.w / 2}" y="${x.y - x.h / 2}" width="${x.w}" height="${x.h}" transform="rotate(${x.rot || 0} ${x.x} ${x.y})"/>`, dot = ([x, y], n) => `<circle cx="${x}" cy="${y}" r="${m * 0.75}"/><text x="${x}" y="${y}" font-size="${m * 1.1}" dy=".35em" text-anchor="middle">${n}</text>`, svg = this.$('svg');
+    svg.setAttribute('viewBox', `${-m} ${-m} ${garden.w + 2 * m} ${garden.h + 2 * m}`);
+    svg.innerHTML = `<rect class="plot" width="${garden.w}" height="${garden.h}"/>${objects.filter((x) => x !== o && x.type !== 'lawn' && x.type !== 'path').map((x) => box(x, '')).join('')}${o ? box(o, 'on') : ''}${dot(p, 1)}${dot(q, 2)}`;
+    this.tools();
+  }
   /** Which objects to leave out: in true size the real house stands there already. */
   hides(type) { return this.mode === 'real' && !this.whole && ['building', 'tree', 'hedge'].includes(type); }
 
@@ -43,41 +78,69 @@ export class Ar {
       r.setAnimationLoop((now, frame) => { if (frame && this.source) this.frame(now, frame); }); // before the session: three.js then stops the loop of the page itself
       r.xr.enabled = true; r.xr.setReferenceSpaceType('local'); await r.xr.setSession(s);
       s.addEventListener('end', () => this.end()); // after three.js, which gives the canvas back first
-     
-      this.ring = new THREE.Mesh(new THREE.RingGeometry(0.07, 0.09, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', depthTest: false, toneMapped: false })); this.ring.visible = false; this.ring.renderOrder = 9;
-      this.start_ = this.ring.clone(); this.start_.material = new THREE.MeshBasicMaterial({ color: '#ff5a1f', depthTest: false, toneMapped: false }); scene.add(this.ring, this.start_);
+      const ring = (color) => { const x = new THREE.Mesh(new THREE.RingGeometry(0.07, 0.09, 32).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color, depthTest: false, toneMapped: false })); x.visible = false; x.renderOrder = 9; scene.add(x); return x; };
+      this.ring = ring('#ffffff'); this.corner = ring('#ff5a1f');
       s.addEventListener('select', () => this.tap());
+      s.addEventListener('selectstart', (e) => { if (this.placed && !this.picking) { this.hand = e.inputSource; this.grip = this.rest = null; } }); // only for the first finger: Chrome tells of the others in inputSources
+      s.addEventListener('selectend', (e) => { if (this.hand === e.inputSource) this.hand = null; });
       this.again(); this.say('look');
-      this.source = await s.requestHitTestSource({ space: await s.requestReferenceSpace('viewer') });
+      this.source = await s.requestHitTestSource({ space: this.eyes = await s.requestReferenceSpace('viewer') });
     } catch (e) { if (this.session) await this.session.end().catch(() => {}); this.end(); throw e; }
   }
   end() {
     if (this.over) return;
-    this.over = true; const { renderer: r, scene } = this.view;
+    this.over = true; clearInterval(this.turning); const { renderer: r, scene } = this.view;
     r.setAnimationLoop(null); r.xr.enabled = false; this.source?.cancel?.();
-    for (const x of [this.ring, this.start_]) if (x) { scene.remove(x); x.material.dispose(); } this.ring?.geometry.dispose();
+    for (const x of [this.ring, this.corner]) if (x) { scene.remove(x); x.material.dispose(); x.geometry.dispose(); }
     this.el.remove(); this.onEnd();
   }
   frame(now, frame) {
-    const { view } = this, { renderer: r, project } = view, hit = !this.placed ? frame.getHitTestResults(this.source)[0]?.getPose(r.xr.getReferenceSpace()) : null, m = hit?.transform.matrix;
+    const { view, points, first } = this, { renderer: r, project } = view, hit = !this.placed ? frame.getHitTestResults(this.source)[0]?.getPose(r.xr.getReferenceSpace()) : null, m = hit?.transform.matrix;
     this.spot = m && m[5] > 0.8 ? hit.transform.position : null; // only level ground, not a wall
-    this.ring.visible = !!this.spot; this.start_.visible = !!this.first && !this.placed; if (this.first) this.start_.position.copy(this.first);
+    this.ring.visible = !!this.spot; this.corner.visible = !!first && !this.placed; if (first) this.corner.position.copy(first);
     if (this.spot) {
-      this.ring.position.copy(this.spot); const at = [this.spot.x, this.spot.z], eye = r.xr.getCamera().position;
-      this.lie(this.mode === 'table' ? onTable(project.garden, at, [eye.x, eye.z]) : this.first && alongEdge(project.garden, [this.first.x, this.first.z], at), this.first?.y ?? this.spot.y);
-    }
-    this.say(this.placed ? 'placed' : !this.spot ? (this.hint === 'second' ? 'second' : 'look') : this.mode === 'table' ? 'table' : this.first ? 'second' : 'first');
+      this.ring.position.copy(this.spot); const at = [this.spot.x, this.spot.z], e = r.xr.getCamera().position, eye = [e.x, e.z];
+      this.lie(points ? first && onPoints(points.p, points.q, [first.x, first.z], at, points.edge) : this.mode === 'table' ? onTable(project.garden, at, eye) : inFront(project.garden, at, eye), first?.y ?? this.spot.y);
+    } else if (this.placed && this.hand) this.drag(frame, r.xr.getReferenceSpace());
+    this.say(this.picking ? 'pick' : this.placed ? (this.mode === 'table' ? 'sized' : 'placed') : points && first ? (points.edge ? 'edge' : 'two') : !this.spot ? 'look' : points ? 'one' : this.mode);
     view.breathe(now); r.render(view.scene, view.camera);
   }
-  /** Lay the garden down; before the last tap it follows where you aim. */
+  /** The garden goes along with the fingers: where each points at the ground, against where it did when it came down. */
+  drag(frame, space) {
+    const others = this.onPanel ? [] : [...this.session.inputSources].filter((x) => x !== this.hand && x.targetRayMode === 'screen'), hands = [this.hand, ...others.slice(0, 1)], now = [];
+    if (hands.length === 1 && !this.grip) { // on the screen, so that walking with a thumb on it is no movement
+      const m = frame.getPose(this.hand.targetRaySpace, this.eyes)?.transform.matrix; if (!m) return;
+      const way = [m[8], m[9], m[10]]; this.rest ??= way; if (way.reduce((n, v, i) => n + v * this.rest[i], 0) > STIR) return;
+    }
+    for (const source of hands) {
+      const m = frame.getPose(source.targetRaySpace, space)?.transform.matrix; if (!m) return;
+      const far = -(m[13] - this.y) / -m[9]; // the ray goes along -z of the finger, down to the height of the garden
+      if (!(m[9] > 0.02) || !(far > 0) || far > FAR) return;
+      now.push([m[12] - m[8] * far, m[14] - m[10] * far]);
+    }
+    if (!this.grip) this.keep();
+    if (!this.grip || this.grip.hands.length !== hands.length || hands.some((x, i) => x !== this.grip.hands[i])) { this.grip = { hands, at: now, place: this.place }; return; }
+    this.lie(dragged(this.grip.place, this.grip.at, now, this.mode === 'table' ? this.limits : null), this.y);
+  }
+  /** The model is 0.2 to 3 m. */
+  get limits() { const { w, h } = this.view.project.garden; return [0.2, 3].map((v) => v / Math.max(w, h)); }
+  nudge(k) {
+    if (!this.placed) return;
+    const { w, h } = this.view.project.garden, mid = inRoom(this.place, [w / 2, h / 2]), by = (0.4 * Math.PI) / 180;
+    if (k === 'up' || k === 'down') this.lie(this.place, this.y + (k === 'up' ? 0.01 : -0.01));
+    else if (k === 'small' || k === 'big') { const [least, most] = this.limits, s = this.place.scale; this.lie(moved(this.place, mid, mid, 0, Math.min(most, Math.max(least, s * (k === 'big' ? 1.02 : 0.98))) / s), this.y); } else this.lie(moved(this.place, mid, mid, k === 'left' ? by : -by), this.y);
+  }
+  /** Lay the garden down; before the tap it follows where you aim. */
   lie(p, y) {
     const w = this.view.world; w.visible = !!p; if (!p) return;
-    w.position.set(p.x, y, p.z); w.rotation.y = p.turn; if (w.scale.x !== p.scale) { w.scale.setScalar(p.scale); this.view.shade(p.scale); }
+    this.place = p; this.y = y; w.position.set(p.x, y, p.z); w.rotation.y = p.turn; if (Math.abs(w.scale.x / p.scale - 1) > 1e-6) { w.scale.setScalar(p.scale); this.view.shade(p.scale); }
+    if (this.placed) this.view.renderer.shadowMap.needsUpdate = true;
   }
   tap() {
+    if (this.picking) { this.tools(); return; } // rather not
     if (this.placed || !this.spot) return;
-    if (this.mode === 'real' && !this.first) { this.first = new THREE.Vector3().copy(this.spot); return; }
-    if (this.view.world.visible) { this.placed = true; this.view.stale = true; this.view.renderer.shadowMap.needsUpdate = true; }
+    if (this.points && !this.first) { this.first = new THREE.Vector3().copy(this.spot); return; }
+    if (this.view.world.visible) { this.placed = true; this.first = this.points = this.old = null; this.view.renderer.shadowMap.needsUpdate = true; this.tools(); }
   }
 }
 
@@ -112,7 +175,7 @@ export function still(view, size = null) {
     }
   }
   for (const { m, pos, nor, uv } of piles.values()) { const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2]]) if (a.length) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); root.add(new THREE.Mesh(g, m)); }
-  const scale = size ? size / Math.max(w, h) : 1; root.scale.setScalar(scale); root.position.set((-w / 2) * scale, 0, (-h / 2) * scale);
+  const scale = size ? size / Math.max(w, h) : 1; root.scale.setScalar(scale); root.position.set((-w / 2) * scale, 0, (size ? -h / 2 : -h) * scale); // in true size it lies in front of you, not round you
   const out = new THREE.Group().add(root); out.updateMatrixWorld(true); // the exporter reads the matrices, and does not make them
   return out;
 }

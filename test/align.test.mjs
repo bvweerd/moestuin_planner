@@ -2,17 +2,30 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { still } from '../app/js/ui/ar3d.js';
-import { alongEdge, onTable, inRoom } from '../app/js/output/align.js';
+import { onPoints, inFront, onTable, moved, dragged, longSide, inRoom } from '../app/js/output/align.js';
 
 const G = { w: 10, h: 6 }, near = (a, b) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-6, `${a} is not ${b}`));
 
-test('augmented reality: two points along the bottom edge lay the plan down in true size, not mirrored', () => {
+test('augmented reality: two corners lay the plan down in true size, not mirrored', () => {
   for (const angle of [0, 0.7, 2, -2.5]) {
-    const a = [3, -4], along = [Math.cos(angle), Math.sin(angle)], p = alongEdge(G, a, [a[0] + 4 * along[0], a[1] + 4 * along[1]]);
+    const a = [3, -4], along = [Math.cos(angle), Math.sin(angle)], p = onPoints([0, 6], [10, 6], a, [a[0] + 9 * along[0], a[1] + 9 * along[1]], true); // only the direction of the edge
     near(inRoom(p, [0, 6]), a); near(inRoom(p, [10, 6]), [a[0] + 10 * along[0], a[1] + 10 * along[1]]);
     near(inRoom(p, [0, 0]), [a[0] + 6 * along[1], a[1] - 6 * along[0]]); // the top edge lies to the left of who looks along the bottom edge
   }
-  assert.equal(alongEdge(G, [0, 0], [0.1, 0.1]), null);
+  const p = onPoints([2, 5], [2, 1], [0, 0], [4.2, 0]); near(inRoom(p, [2, 5]), [0.1, 0]); near(inRoom(p, [2, 1]), [4.1, 0]); // both corners: the error is shared
+  assert.equal(onPoints([0, 6], [10, 6], [0, 0], [0.1, 0.1]), null);
+});
+test('augmented reality: it starts in front of you, and goes along with one finger or two', () => {
+  const p = inFront(G, [0, -2], [0, 0]); near(inRoom(p, [5, 6]), [0, -2]); near(inRoom(p, [5, 0]), [0, -8]); near(inRoom(p, [0, 6]), [-5, -2]);
+  near(inRoom(dragged(p, [[1, 1]], [[3, 0]]), [5, 6]), [2, -3]);
+  const from = [[-1, -4], [1, -4]], to = [[0, -5], [0, -3]], held = from.map((x) => { const v = new THREE.Object3D(); v.position.set(p.x, 0, p.z); v.rotation.y = p.turn; v.updateMatrixWorld(); const q = v.worldToLocal(new THREE.Vector3(x[0], 0, x[1])); return [q.x, q.z]; });
+  const q = dragged(p, from, to); held.forEach((x, i) => near(inRoom(q, x), to[i])); assert.equal(q.scale, 1); // what is under a finger stays under it
+  assert.equal(dragged(p, from, [[-2, -4], [2, -4]]).scale, 1); const small = onTable(G, [0, 0], [0, 1]); near([dragged(small, from, [[-2, -4], [2, -4]], [0.02, 0.3]).scale], [small.scale * 2]); near([dragged(small, from, [[-99, -4], [99, -4]], [0.02, 0.3]).scale], [0.3]);
+  near(inRoom(moved(p, [0, -5], [0, -5], 0.4), [5, 3]), [0, -5]);
+});
+test('augmented reality: the two corners of a thing that is really there', () => {
+  assert.deepEqual(longSide({ x: 5, y: 3, w: 4, h: 1 }), [[3, 3.5], [7, 3.5]]); assert.deepEqual(longSide({ x: 5, y: 3, w: 1, h: 4 }), [[4.5, 5], [4.5, 1]]);
+  const [p, q] = longSide({ x: 5, y: 3, w: 4, h: 1, rot: 180 }); near(p, [3, 3.5]); near(q, [7, 3.5]);
 });
 test('augmented reality: on the table the middle is where you aim, with the bottom edge towards you', () => {
   const p = onTable(G, [1, 1], [1, 5]);
@@ -20,7 +33,7 @@ test('augmented reality: on the table the middle is where you aim, with the bott
   const q = onTable(G, [0, 0], [3, 0]); assert.ok(inRoom(q, [5, 6])[0] > 0.2);
 });
 test('augmented reality: the same turn as three.js', () => {
-  const p = alongEdge(G, [3, -4], [5, -1]), o = new THREE.Object3D(); o.position.set(p.x, 0, p.z); o.rotation.y = p.turn; o.scale.setScalar(p.scale); o.updateMatrixWorld();
+  const p = onPoints([0, 6], [10, 6], [3, -4], [5, -1]), o = new THREE.Object3D(); o.position.set(p.x, 0, p.z); o.rotation.y = p.turn; o.scale.setScalar(p.scale); o.updateMatrixWorld();
   const v = new THREE.Vector3(7, 0, 2).applyMatrix4(o.matrixWorld); near(inRoom(p, [7, 2]), [v.x, v.z]);
 });
 test('the model for an iPhone: fewer plants of each planting, but a hedge stays whole, in the size asked', () => {
