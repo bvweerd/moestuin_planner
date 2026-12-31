@@ -1,8 +1,8 @@
-// Walking through the 3D garden at eye height: drag to look, tap the ground to go there, or the arrow keys (WASD). Houses, hedges
-// and water stop you; a greenhouse does not.
+// Walking through the 3D garden at eye height: drag to look, tap the ground to go there, or the arrow keys (WASD). Houses
+// and water stop you; a greenhouse does not, nor does a hedge or fence: nobody draws the gate, and a closed plot could not be entered.
 import { contains, clamp } from '../core/geom.js';
 
-const EYE = 1.62, PACE = 1.5, STOPS = new Set(['building', 'hedge', 'water', 'compost', 'coop']);
+const EYE = 1.62, PACE = 1.5, STOPS = new Set(['building', 'water', 'compost', 'coop']);
 const KEYS = { ArrowUp: 'on', w: 'on', ArrowDown: 'back', s: 'back', ArrowLeft: 'left', ArrowRight: 'right', a: 'stepLeft', d: 'stepRight' };
 /** May somebody stand here? A little room round what is in the way, and not further than some metres from the plot. */
 export function free(project, x, y) {
@@ -11,7 +11,7 @@ export function free(project, x, y) {
 }
 /** The next place on the way: straight on, or along what is in the way. */
 export function step(project, x, y, dx, dy) {
-  if (free(project, x + dx, y + dy)) return [x + dx, y + dy];
+  if (free(project, x + dx, y + dy) || !free(project, x, y)) return [x + dx, y + dy];
   if (free(project, x + dx, y)) return [x + dx, y];
   if (free(project, x, y + dy)) return [x, y + dy];
   return [x, y];

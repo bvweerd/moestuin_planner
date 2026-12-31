@@ -64,20 +64,20 @@ let arHere = null;
 async function offerAr() { arHere ??= import('./ar3d.js').then((m) => m.arKind()); if (await arHere) { const b = $('[data-act=ar]'); if (b) b.hidden = false; } }
 async function augment(ctx) {
   if (!view3d || view3d.ar) return;
-  playing = false; view3d.turning = false;
+  playing = false; view3d.turning = false; const film = $('[data-act=playYear]'); if (film) { film.textContent = '▶'; film.setAttribute('aria-pressed', false); }
   if (await arHere === 'live') {
     try { ctx.ui.walk = false; await view3d.augment({ doy: ctx.ui.doy, onDay: (d) => { ctx.ui.doy = d; show3d(ctx); }, refresh: () => { if (view3d.ar) show3d(ctx); else ctx.render(); } }); } catch (e) { console.warn(e); toast(t('Augmented reality does not start. Allow the camera, and check that the phone has Google Play Services for AR.')); }
     return;
   }
-  let url = null; // the iPhone opens the model only from a link that is pressed itself
+  let url = null, closed = false; // the iPhone opens the model only from a link that is pressed itself
   const ready = async (f) => {
     const make = async (size) => { const out = f.querySelector('.armodel'); f.querySelectorAll('[data-size]').forEach((b) => { b.disabled = true; }); out.textContent = t('The model is being made…'); await new Promise((ok) => setTimeout(ok, 30));
-      try { const file = await view3d.model(size); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(file); out.innerHTML = `<a class="btn primary" rel="ar" href="${url}#allowsContentScaling=${size ? 1 : 0}" download="garden.usdz"><img src="icons/icon.svg" alt="" width="22" height="22"></a><span>${esc(t('Tap the picture to open the camera.'))}</span>`; } catch (e) { console.warn(e); out.textContent = t('The model could not be made.'); }
+      try { const file = await view3d.model(size); if (url) URL.revokeObjectURL(url); if (closed) return; url = URL.createObjectURL(file); out.innerHTML = `<a class="btn primary" rel="ar" href="${url}#allowsContentScaling=${size ? 1 : 0}" download="garden.usdz" aria-label="${esc(t('Augmented reality'))}"><img src="${esc(new URL('../../icons/icon.svg', import.meta.url).href)}" alt="" width="22" height="22"></a><span>${esc(t('Tap the picture to open the camera.'))}</span>`; } catch (e) { console.warn(e); out.textContent = t('The model could not be made.'); }
       f.querySelectorAll('[data-size]').forEach((b) => { b.disabled = false; }); };
     f.querySelectorAll('[data-size]').forEach((b) => b.addEventListener('click', () => make(Number(b.dataset.size) || null)));
   };
   await dialog(`<h2>${esc(t('Augmented reality'))}</h2><p>${esc(t('A still model of {date}, for the viewer of your iPhone or iPad. Choose a size:', { date: dayText(dayOf(ctx.project.year, ctx.ui.doy)) }))}</p><div class="row"><button type="button" class="btn" data-size="0.8">${esc(t('On the table'))}</button><button type="button" class="btn" data-size="0">${esc(t('True size'))}</button></div><p class="armodel row" role="status"></p><div class="buttons"><button class="btn" value="">${esc(t('Close'))}</button></div>`, { onReady: ready });
-  if (url) setTimeout(() => URL.revokeObjectURL(url), 60_000); // the viewer may still be reading
+  closed = true; if (url) setTimeout(() => URL.revokeObjectURL(url), 60_000); // the viewer may still be reading
 }
 /** The year in about fifteen seconds, while the garden slowly turns. */
 function play(ctx) {
@@ -234,7 +234,7 @@ export default {
     strips: (el, ctx) => ctx.store.commit((p) => { p.settings.strips = el.checked; }),
     fill: (el, ctx) => ctx.store.commit((p) => { p.settings.fill = el.checked; }),
     sun: (el, ctx) => { ctx.ui.sun = el.checked; draw(ctx); },
-    moving: (el, ctx) => { ctx.ui.moving = el.checked; if (view3d) view3d.slow = false; draw(ctx); },
+    moving: (el, ctx) => { ctx.ui.moving = el.checked; view3d?.revive(); draw(ctx); },
     numbers: (el, ctx) => { ctx.ui.numbers = el.checked; draw(ctx); },
     grid: (el, ctx) => { ctx.ui.grid = el.checked; draw(ctx); },
     wholeYear: (el, ctx) => { ctx.ui.wholeYear = el.checked; ctx.render(); },

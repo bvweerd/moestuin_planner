@@ -52,4 +52,6 @@ test('walking: houses stop you, a greenhouse does not, and you slide along a wal
   const w = new Walk(p); assert.ok(free(p, w.x, w.y)); w.goal = [6, 3];
   for (let i = 0; i < 600; i++) { w.move(p, 0.033); assert.ok(free(p, w.x, w.y)); }
   assert.equal(w.goal, null); assert.ok(w.y < 5); // stopped in front of the house
+  p.objects.push({ id: 'f', type: 'hedge', x: 6, y: 9.8, w: 12, h: 0.4 }); assert.ok(free(p, 6, 9.8), 'a closed plot can be entered');
+  assert.deepEqual(step(p, 6, 3, 0.1, 0), [6.1, 3], 'out of a place where nobody can stand');
 });

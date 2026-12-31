@@ -71,9 +71,9 @@ export function face(points, m) {
 }
 /** Put the meshes of a group that are of one material together in one: far fewer calls to the graphics card. What moves (`keep`) stays apart. */
 export function fuse(group) {
-  const by = new Map();
-  for (const o of [...group.children]) if (o.isMesh && !o.isInstancedMesh && !o.userData.keep) by.set(o.material, [...(by.get(o.material) ?? []), o]); else if (o.isGroup && !o.userData.keep) { // a group of its own (a house in a run) joins in
-    o.updateMatrix(); for (const c of [...o.children]) if (c.isMesh) { c.applyMatrix4(o.matrix); by.set(c.material, [...(by.get(c.material) ?? []), c]); }
+  const by = new Map(), add = (o) => { if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); };
+  for (const o of [...group.children]) if (o.isMesh && !o.isInstancedMesh && !o.userData.keep) add(o); else if (o.isGroup && !o.userData.keep) { // a group of its own (a house in a run) joins in
+    o.updateMatrix(); for (const c of [...o.children]) if (c.isMesh) { c.applyMatrix4(o.matrix); add(c); }
     group.remove(o);
   }
   for (const [m, list] of by) {

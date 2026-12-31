@@ -74,7 +74,7 @@ export class Garden3d {
     const gone = this.last == null ? 0 : now - this.last, dt = Math.min(0.1, gone / 1000); this.last = this.alive ? now : null;
     if (this.moving && !this.slow) wind.time.value += dt;
     wind.force.value = this.moving && !this.slow ? 1 : 0.35;
-    if (gone && gone < 2000) this.pace(gone);
+    if (gone && gone < 2000 && !this.fresh) this.pace(gone); this.fresh = false; // building a new day takes time, but says nothing about drawing
     if (this.flight) this.fly(dt); else if (this.walk) { this.walk.move(this.project, dt); this.walk.place(this.camera); } else if (this.turning) this.turn(dt * 0.12);
     this.draw();
     if (this.alive) this.redraw();
@@ -85,6 +85,8 @@ export class Garden3d {
     this.mean = 40;
     if (this.renderer.getPixelRatio() > 1) this.renderer.setPixelRatio(1); else this.slow = true;
   }
+  /** Try again with everything: somebody switched the movement on. */
+  revive() { this.slow = false; this.mean = 40; this.renderer.setPixelRatio(Math.min(2, window.devicePixelRatio)); this.w = null; if (this.el) this.resize(); }
   /** The numbers keep a readable size. eye: where one looks from, in the scene. */
   signs(eye) { const f = this.world.scale.x; for (const l of this.labels.children) { const k = Math.min(1, (eye.distanceTo(l.getWorldPosition(spot)) * 0.05) / (l.userData.high * f)); l.scale.set(l.userData.wide * k, l.userData.high * k, 1); } }
   draw() {
@@ -104,7 +106,7 @@ export class Garden3d {
   stroll(on) {
     if (on === !!this.walk) return;
     const { camera, controls } = this, from = [camera.position.clone(), camera.quaternion.clone()];
-    if (on) { this.before = [camera.position.clone(), controls.target.clone()]; this.walk = new Walk(this.project); controls.enabled = false; this.walk.place(camera); }
+    if (on) { this.before = [(this.flight ? this.flight.to[0] : camera.position).clone(), controls.target.clone()]; this.walk = new Walk(this.project); controls.enabled = false; this.walk.place(camera); }
     else { this.walk = null; controls.enabled = true; camera.position.copy(this.before[0]); controls.target.copy(this.before[1]); controls.update(); }
     camera.fov = on ? 58 : 42; camera.updateProjectionMatrix();
     if (this.moving) { this.flight = { t: 0, from, to: [camera.position.clone(), camera.quaternion.clone()] }; camera.position.copy(from[0]); camera.quaternion.copy(from[1]); }
@@ -140,9 +142,9 @@ export class Garden3d {
   /** o: { climate, plan, day, hour, selected, numbers, moving } */
   show(project, o) {
     const other = this.project?.id !== project.id;
-    this.project = project; this.R = Math.max(28, Math.hypot(project.garden.w, project.garden.h)); this.moving = o.moving; this.stale = true; this.shown = o;
+    this.project = project; this.R = Math.max(28, Math.hypot(project.garden.w, project.garden.h)); this.moving = o.moving; this.stale = this.fresh = true; this.shown = o;
     if (other && this.walk) { this.walk = null; this.flight = null; this.controls.enabled = true; this.camera.fov = 42; }
-    const s = sceneOf(project, o.climate, o.plan, o.day, this.ar || this.small ? AR_MOST : undefined), key = JSON.stringify([project.id, project.objects, project.garden, s.season, project.location.station.slice(0, 2), project.background?.src?.length, project.background?.w, project.background?.x, project.background?.y]);
+    const s = sceneOf(project, o.climate, o.plan, o.day, this.ar || this.small ? AR_MOST : undefined), key = JSON.stringify([project.id, project.objects, project.garden, { ...s.season, green: Math.round(s.season.green * 12) }, project.location.station.slice(0, 2), project.background?.src?.length, project.background?.w, project.background?.x, project.background?.y]);
     if (key !== this.key) { this.key = key; this.build(project, s.season); }
     const sun = sunOn(project, o.climate, o.day, o.hour); this.grow(s); this.light(sun, s.season);
     this.life.set({ season: s.season, alt: sun.alt, R: this.R, garden: project.garden, plants: s.plants, chimney: this.chimney, light: Math.max(0.22, Math.min(1, (sun.alt + 6) / 14)) }); this.mark(project, s, o.selected);
@@ -167,20 +169,24 @@ export class Garden3d {
   breathe(now) { if (this.moving) wind.time.value += Math.min(0.1, (now - (this.before_ ?? now)) / 1000); this.before_ = now; this.signs(this.renderer.xr.getCamera().position); }
   /** Put the garden over the picture of the camera; o: { doy, onDay }. Throws when the device refuses. */
   async augment({ doy, onDay, refresh }) {
-    const { camera, controls } = this, was = [camera.position.clone(), camera.quaternion.clone(), camera.fov, camera.near, camera.far];
+    const { camera, controls } = this;
+    this.stroll(false); if (this.flight) { camera.position.copy(this.flight.to[0]); camera.quaternion.copy(this.flight.to[1]); this.flight = null; }
+    const was = [camera.position.clone(), camera.quaternion.clone(), camera.fov, camera.near, camera.far];
     if (this.frame) { cancelAnimationFrame(this.frame); this.frame = null; }
     const back = () => {
       this.ar = null; this.before_ = null; this.world.position.set(0, 0, 0); this.world.rotation.y = 0; this.world.scale.setScalar(1); this.world.visible = true; this.shade(1);
       camera.position.copy(was[0]); camera.quaternion.copy(was[1]); camera.scale.setScalar(1); [camera.fov, camera.near, camera.far] = was.slice(2); camera.matrixAutoUpdate = true; if (!this.walk) controls.update();
       this.w = null; this.resize(); refresh();
     };
-    this.ar = new Ar(this, { doy, onDay: (d) => (d == null ? this.dress() : onDay(d)), onEnd: back }); this.stroll(false);
+    this.ar = new Ar(this, { doy, onDay: (d) => (d == null ? this.dress() : onDay(d)), onEnd: back });
+    camera.near = 0.03; camera.far = 500; camera.updateProjectionMatrix(); // the phone comes close; three.js hands these on to the session
     await this.ar.start(); refresh();
   }
   /** A file with the garden of this day for the viewer of an iPhone. size: metres on the table, or null for true size. */
   model(size) {
     const again = (small) => { this.small = small; this.show(this.project, this.shown); };
-    again(true); const scene = still(this, size); again(false); return usdz(scene);
+    let scene; try { again(true); scene = still(this, size); } finally { again(false); }
+    return usdz(scene);
   }
   clear(group) { group.traverse((x) => { if (x.isSprite) { x.material.map.dispose(); x.material.dispose(); } else if (x.geometry && !x.userData.shared) x.geometry.dispose(); x.dispose?.(); }); group.clear(); }
 

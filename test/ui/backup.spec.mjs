@@ -97,7 +97,7 @@ test('a reminder after 60 days, only with much to lose, and not again', async ({
   await page.evaluate(() => localStorage.removeItem(`mp.drive.${window.__app.store.project.id}`));
   await later('2028-02-01'); await expect(toast(page)).toContainText('The last backup is of 2 October 2027');
 });
-for (const [lang, head] of [['nl', 'Datum;Soort;Gewas;Bed;kg;Aantal;Notitie'], ['en', 'Date,Kind,Crop,Bed,kg,Count,Note']]) test(`tables for a spreadsheet, ${lang}`, async ({ page }) => {
+for (const [lang, head] of [['nl', 'Datum;Soort;Gewas;Bed;kg;Aantal;Liter;Notitie'], ['en', 'Date,Kind,Crop,Bed,kg,Count,Litres,Note']]) test(`tables for a spreadsheet, ${lang}`, async ({ page }) => {
   await start(page, { lang });
   await page.evaluate(() => window.__app.store.commit((p) => { p.name = 'Tuin'; p.journal.push({ id: 'j1', date: '2027-05-01', type: 'harvest', crop: 'carrot', kg: 2.5, text: '=1+1' }); }));
   await menu(page, '#exportBtn'); await expect(page.locator('#table option')).toHaveCount(5);
@@ -105,7 +105,7 @@ for (const [lang, head] of [['nl', 'Datum;Soort;Gewas;Bed;kg;Aantal;Notitie'], [
   const dl = page.waitForEvent('download'); await page.selectOption('#table', 'diary'); await page.click('dialog .primary');
   const text = await read(dl), carrot = lang === 'nl' ? 'Wortel' : 'Carrot';
   expect((await dl).suggestedFilename()).toBe(`tuin-2027-${lang === 'nl' ? 'logboek' : 'diary'}.csv`);
-  expect(text).toMatch(new RegExp(`^\uFEFF${head}\r\n2027-05-01[;,]\\w+[;,]${carrot}[^;,]*[;,][;,]2${lang === 'nl' ? ',' : '\\.'}5[;,][;,]'=1\\+1\r\n$`));
+  expect(text).toMatch(new RegExp(`^\uFEFF${head}\r\n2027-05-01[;,]\\w+[;,]${carrot}[^;,]*[;,][;,]2${lang === 'nl' ? ',' : '\\.'}5[;,][;,][;,]'=1\\+1\r\n$`));
   for (const k of ['plantings', 'jobs', 'harvest', 'shopping']) {
     const one = page.waitForEvent('download'); await menu(page, '#exportBtn'); await page.selectOption('#table', k); await page.click('dialog .primary');
     expect((await read(one)).split('\r\n').length, k).toBeGreaterThan(3);

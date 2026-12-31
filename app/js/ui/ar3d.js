@@ -39,7 +39,7 @@ export class Ar {
   async start() {
     const { renderer: r, scene } = this.view;
     try {
-      const s = this.session = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test'], optionalFeatures: ['dom-overlay'], domOverlay: { root: this.el } });
+      const s = this.session = await navigator.xr.requestSession('immersive-ar', { requiredFeatures: ['hit-test', 'dom-overlay'], domOverlay: { root: this.el } });
       r.setAnimationLoop((now, frame) => { if (frame && this.source) this.frame(now, frame); }); // before the session: three.js then stops the loop of the page itself
       r.xr.enabled = true; r.xr.setReferenceSpaceType('local'); await r.xr.setSession(s);
       s.addEventListener('end', () => this.end()); // after three.js, which gives the canvas back first
@@ -99,13 +99,13 @@ export function still(view, size = null) {
   view.scene.updateMatrixWorld(true); const back = view.world.matrixWorld.clone().invert(), list = [];
   for (const group of [view.things, view.plants]) group.traverse((o) => { let x = o; while (x && x !== group && (!x.userData.scenery || (size && x.userData.lawn))) x = x.parent; // on the table with the lawn as a base
     if (o.isMesh && x === group) list.push(o); });
-  const all = list.filter((o) => o.isInstancedMesh).reduce((s, o) => s + o.count * (o.geometry.index ?? o.geometry.attributes.position).count / 3, 0), thin = Math.max(1, Math.ceil(all / MOST));
+  const all = list.filter((o) => o.userData.ids).reduce((s, o) => s + o.count * (o.geometry.index ?? o.geometry.attributes.position).count / 3, 0), thin = Math.max(1, Math.ceil(all / MOST));
   for (const o of list) {
     const at = back.clone().multiply(o.matrixWorld);
     if (!o.isInstancedMesh) { pile(to(o.material.uuid, () => plain(o.material)), o.geometry, at, true); continue; }
     const ids = new Map(); // of every planting each so many-th plant, and at least one; all parts of a plant or none
     for (let i = 0; i < o.count; i++) {
-      const id = o.userData.ids?.[i] ?? '', k = ids.get(id) ?? 0; ids.set(id, k + 1); if (k % thin) continue;
+      const id = o.userData.ids?.[i]; if (id) { const k = ids.get(id) ?? 0; ids.set(id, k + 1); if (k % thin) continue; } // a hedge stays whole
       o.getMatrixAt(i, M4); if (o.instanceColor) o.getColorAt(i, color); else color.set('#ffffff');
       const c = color.clone().multiply(o.material.color); for (const ch of ['r', 'g', 'b']) c[ch] = Math.round(Math.min(1, c[ch]) * 12) / 12; // few materials
       pile(to(c.getHexString(), () => plain(o.material, c)), o.geometry, at.clone().multiply(M4), o.userData.leafy);
