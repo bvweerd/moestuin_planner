@@ -29,6 +29,9 @@ Begin je midden in het seizoen, dan plant de app vanaf vandaag: koop plantjes wa
   kies je de dag en het uur (echte zonnestand en schaduw); ▶ speelt het hele jaar af.
 - **Rassen**: open een gewas en vul bij *Rassen* de naam en het aantal dagen tot de oogst in, zoals op het zakje. Kies het ras daarna bij de
   planting of in de wensenlijst; alle datums schuiven mee.
+- **In etappes zaaien**: kies een planting, bijvoorbeeld sla, en open *In etappes zaaien*. De latere keren komen waar het bed dan vrij is.
+- **Water geven**: bij *Te doen* staat per bed hoeveel water het deze week nodig heeft. *Gegeven* schrijft het in het logboek en haalt het eraf.
+- **Wat het kostte**: vink af wat je kocht en vul in wat je betaalde; onder de lijst staat het totaal van het jaar.
 - **Eigen gewassen, klussen en recepten**: de knoppen staan bij *Gewassen*, *Te doen* en *Recepten*.
 - **Leren van je oogst**: weeg een jaar lang de hele oogst van een gewas in het logboek, dan past de verwachting voor het volgende jaar zich aan.
 - **Foto's**: voeg ze toe in het logboek. Ze blijven in deze browser; *Opslaan* zet ze in het bestand, een deellink en Google Drive niet.

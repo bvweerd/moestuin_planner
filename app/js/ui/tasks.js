@@ -2,6 +2,7 @@
 import { grouped, merged, groupOf, perBed, GROUPS } from '../analysis/tasks.js';
 import { watering } from '../analysis/water.js';
 import { METHODS } from '../data/preserve.js';
+import { newId } from '../core/model.js';
 import { today, toIso, weekOf, yearOf, dayOf, monthOf } from '../core/dates.js';
 import { jobForm } from './own.js';
 import { calendar, reminded } from '../output/ics.js';
@@ -9,7 +10,7 @@ import { key } from './host.js';
 import { t, L, num, weekday, dayText, monthName } from './i18n.js';
 import { sosHtml } from './sos.js';
 import { T } from '../core/text.js';
-import { esc, dot, download, button, toast, removed, bedName, bedCodes, bedLinks, dialog, options } from './dom.js';
+import { esc, dot, download, button, toast, removed, bedName, bedCodes, bedLinks, dialog, options, $ } from './dom.js';
 
 const ICON = { sow: '🌱', prick: '🪴', harden: '🌤️', plant: '🌿', direct: '🌾', thin: '✂️', feed: '💩', care: '🔧', protect: '🧣', chit: '🥔', harvest: '🧺', clear: '🍂', chore: '🧹', renew: '♻️', own: '📌', pest: '🐛' };
 export const taskTitle = (x) => (x.kind === 'pest' ? `${t(x.text)}: ${L(x.chore.title)}` : x.chore ? L(x.chore.title) : `${t(x.text)}: ${L(x.crop.name)}${x.p.variety ? ` (${x.p.variety})` : ''}`);
@@ -62,7 +63,7 @@ export default {
       <div class="jobfilter"><div class="choice" role="group" aria-label="${esc(t('Show'))}">${[['', T('Everything')], ...Object.entries(GROUPS)].map(([k, text]) => chip('jobs', k, text, (ui.jobs ?? '') === k)).join('')}</div>
         <div class="choice" role="group" aria-label="${esc(t('Order'))}">${chip('jobsBy', 'date', T('By date'), !round)}${chip('jobsBy', 'bed', T('By bed'), Boolean(round))}</div></div>
       ${weatherHtml(ctx)}
-      ${water.beds.length ? `<details class="card water"><summary><b>💧 ${esc(t('Water this week: about {n} litres', { n: num(water.total, 0) }))}</b> <span class="muted">${esc(w ? t('with {n} mm of rain in the last 7 days', { n: num(w.rain, 0) }) : t('with the usual rain; less when it rained more'))}</span></summary><table><tbody>${water.beds.sort((x, y) => y.litres - x.litres).map((b) => `<tr><td>${esc(bedName(p, b.bed.id))}${b.covered ? ` <span class="muted">${esc(t('under cover'))}</span>` : ''}</td><td class="num">${num(b.litres, 0)} l</td><td class="num muted">${num(b.mm, 0)} l/m²</td></tr>`).join('')}</tbody></table><p class="hint">${esc(t('Rather once or twice a week a lot than a little every day; in the morning and at the foot of the plants.'))}</p></details>` : ''}
+      ${waterHtml(ctx, water)}
       ${round ? `<p class="hint">${esc(t('What is late or due this week, bed by bed: a round through the garden.'))}</p>${round.map(([id, items]) => `<section><h2>${id ? `<button type="button" class="link" data-act="show" data-id="${esc(id)}">${esc(bedName(p, id))}</button>` : esc(t('Whole garden'))} <span class="muted">${merged(items).length}</span></h2><ul class="tasks">${merged(items).map((x) => item(ctx, x, true)).join('')}</ul></section>`).join('') || `<p class="muted">${esc(t('Nothing this week. Time for a cup of coffee in the garden.'))}</p>`}` : `${many ? '' : list('Late', g.late, 'late')}${g.now.length ? list('Now', g.now) : `<section><h2>${esc(t('Now'))}</h2><p class="muted">${esc(t('Nothing this week. Time for a cup of coffee in the garden.'))}</p></section>`}
       ${many ? `<details class="late fold"><summary><b>${esc(t('Late'))}</b> <span class="muted">${g.late.length}</span></summary><p class="hint">${esc(t('Did you do these, or are they no longer needed? Tick them off one by one, or all at once on the planned day.'))}</p><div class="row">${button('allLate', 'Tick off all late jobs')}</div><ul class="tasks">${g.late.map((x) => item(ctx, x)).join('')}</ul></details>` : ''}${watch}${list('The coming month', g.soon)}
       ${[...months].map(([, items]) => `<details><summary>${esc(monthName(monthOf(items[0].day), 'long'))} ${yearOf(items[0].day)} <span class="muted">${items.length}</span></summary><ul class="tasks">${items.map((x) => item(ctx, x)).join('')}</ul></details>`).join('')}
@@ -77,7 +78,14 @@ export default {
     },
     doneDate: (el, ctx) => { if (el.value) ctx.store.commit((p) => { for (const k of el.dataset.key.split(' ')) p.done[k] = el.value; }); },
   },
+  after(root, { ui }) { const d = $('.card.water', root); if (d) d.ontoggle = () => { ui.waterOpen = d.open; }; },
   click: {
+    // what is advised, as given today
+    watered: (el, ctx) => {
+      const { bed, litres } = el.dataset;
+      ctx.ui.waterOpen = true; ctx.store.commit((p) => { p.journal.push({ id: newId('j'), date: toIso(today()), type: 'water', bed, litres: Number(litres) }); });
+      ($('[data-act=watered]') ?? $('.card.water summary'))?.focus({ preventScroll: true }); removed(ctx.store, t('Written in the diary.'));
+    },
     jobs: (el, ctx) => { ctx.ui.jobs = el.dataset.type; ctx.render(); }, jobsBy: (el, ctx) => { ctx.ui.jobsBy = el.dataset.type; ctx.render(); },
     ownJob: (el, ctx) => jobForm(ctx, el.dataset.id),
     agenda: (el, ctx) => ctx.jobs.menu(),
@@ -99,6 +107,15 @@ export default {
     refreshWeather: (el, ctx) => ctx.loadWeather(true),
   },
 };
+/** The water of this week per bed: what is still to give, what was given, and a button to write it down. */
+function waterHtml({ project: p, weather: w, ui }, water) {
+  if (!water.beds.length) return '';
+  const left = (b) => (b.litres ? `${num(b.litres, 0)} l` : `<span class="ok">✓ ${esc(t('Enough'))}</span>`);
+  const was = (b) => [b.given ? t('{n} of {m} l given', { n: num(b.given, 0), m: num(b.need, 0) }) : '', b.watered != null ? t('watered on {date}, amount not known', { date: dayText(b.watered) }) : ''].filter(Boolean).map((x) => `<small>${esc(x)}</small>`).join('');
+  return `<details class="card water"${ui.waterOpen ? ' open' : ''}><summary><b>💧 ${esc(water.total ? t('Water this week: about {n} litres', { n: num(water.total, 0) }) : t('Water this week: everything has been given'))}</b> <span class="muted">${water.given ? `${esc(t('{n} litres given in the last 7 days', { n: num(water.given, 0) }))} · ` : ''}${esc(w ? t('with {n} mm of rain in the last 7 days', { n: num(w.rain, 0) }) : t('with the usual rain; less when it rained more'))}</span></summary>
+    <table><tbody>${water.beds.sort((x, y) => y.litres - x.litres).map((b) => `<tr class="${b.litres ? '' : 'have'}"><td>${esc(bedName(p, b.bed.id))}${b.covered ? ` <span class="muted">${esc(t('under cover'))}</span>` : ''}${was(b)}</td><td class="num">${left(b)}</td><td class="num muted">${b.litres ? `${num(b.mm, 0)} l/m²` : ''}</td><td class="num">${b.litres ? `<button type="button" class="btn small" data-act="watered" data-bed="${esc(b.bed.id)}" data-litres="${b.litres}">${esc(t('Given'))}<span class="sr">: ${esc(bedName(p, b.bed.id))}, ${num(b.litres, 0)} l</span></button>` : ''}</td></tr>`).join('')}</tbody></table>
+    <p class="hint">${esc(t('Rather once or twice a week a lot than a little every day; in the morning and at the foot of the plants.'))} ${esc(t('“Given” writes this amount in the diary of today. What you gave in the last 7 days is taken off.'))}</p></details>`;
+}
 const byCrop = (list) => { const m = new Map(); for (const x of list) m.set(x.s.crop, [...(m.get(x.s.crop) ?? []), x]); return m; };
 function weatherHtml(ctx) {
   const { project: p, weather: w, a } = ctx;

@@ -29,6 +29,10 @@ export function t(text, vars) {
 }
 const fmt = (key, make) => { if (!formats.has(key)) formats.set(key, make()); return formats.get(key); };
 export function num(v, digits = 1) { return fmt(`n${digits}`, () => new Intl.NumberFormat(LOCALE[lang], { maximumFractionDigits: digits })).format(v); }
+/** An amount of money; currency: 'EUR' or 'SEK'. */
+export const money = (v, currency) => fmt(`c${currency}`, () => new Intl.NumberFormat(LOCALE[lang], { style: 'currency', currency, currencyDisplay: 'narrowSymbol' })).format(v);
+/** Its sign: € or kr. */
+export const moneySign = (currency) => fmt(`s${currency}`, () => new Intl.NumberFormat(LOCALE[lang], { style: 'currency', currency, currencyDisplay: 'narrowSymbol' }).formatToParts(0).find((x) => x.type === 'currency').value);
 const dateFmt = (o) => (day) => fmt(JSON.stringify(o), () => new Intl.DateTimeFormat(LOCALE[lang], { timeZone: 'UTC', ...o })).format(new Date(day * 864e5));
 export const dayText = dateFmt({ day: 'numeric', month: 'short' });
 export const dayLong = dateFmt({ day: 'numeric', month: 'long', year: 'numeric' });

@@ -8,14 +8,14 @@ import { schedule } from './schedule.js';
 import { suitability, methodsOf, sortOf } from './timing.js';
 import { conflict } from './rotation.js';
 
-const MIN = 0.3; // m, the shortest strip worth planting
+export const MIN = 0.3; // m, the shortest strip worth planting
 const FIELD = new Set(['grain', 'oil', 'green', 'tree']);
 
 /** Which plantings a new run may replace. */
 export const replaceable = (project, p) => !p.pinned && p.year === project.year && !CROP.get(p.crop).perennial && !Object.keys(project.done).some((k) => k.startsWith(`${p.id}.`));
 
 /** Free stretches along the long side of the bed during [from, to]. */
-function gaps(bed, taken, from, to, free) {
+export function gaps(bed, taken, from, to, free) {
   const L = Math.max(bed.w, bed.h), horizontal = bed.w >= bed.h;
   const busy = taken.filter((t) => t.s.from <= to && t.s.to >= from && t.p.id !== free).map(({ p }) => (horizontal ? [p.x, p.x + p.w] : [p.y, p.y + p.h])).sort((a, b) => a[0] - b[0]);
   const out = [];
