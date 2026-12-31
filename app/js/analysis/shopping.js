@@ -12,20 +12,20 @@ export const seedState = (seed, year) => { const age = year - (seed.year ?? year
 export function shopping(project, plan, balanceOf = null) {
   const out = needed(project, plan, balanceOf), { year } = project;
   // seed and compost are bought anew every year; a net or a pot of an earlier year is still there
-  const ticks = (r) => project.bought.filter((x) => x.item === r.item && (r.lasts ? x.year <= year : x.year === year));
+  const ticks = (r) => project.bought.filter((x) => x.item === r.item && (r.lasts ? x.year <= year && !(x.gone <= year) : x.year === year));
   // a tick remembers how much was needed then: when the plan grows, the difference comes back on the list
   for (const r of [...out.seeds, ...out.materials]) { r.mine = project.bought.find((x) => x.item === r.item && x.year === year) ?? null; const list = ticks(r), had = Math.max(0, ...list.map((x) => x.amount)); r.since = list.some((x) => x.year === year) ? null : Math.max(...list.map((x) => x.year), 0) || null; r.bought = had > 0 && had >= r.amount * 0.98; r.more = had > 0 && !r.bought ? r.amount - had : 0; }
   return out;
 }
 /**
  * Tick something off or take the tick away. What was paid before stays with it when the plan grew and it is ticked again.
- * Without a tick a thing that lasts is no longer there; what it cost in an earlier year was still paid then.
+ * Without a tick a thing that lasts is `gone` from this year on; in the earlier year it was there, and paid for.
  */
 export function tick(project, r, on) {
   const { year } = project, old = project.bought.find((x) => x.item === r.item && x.year === year);
-  project.bought = project.bought.filter((x) => x.item !== r.item || (x.year === year ? false : on || !r.lasts || x.year > year || x.paid != null));
+  project.bought = project.bought.filter((x) => x.item !== r.item || x.year !== year);
   if (on) project.bought.push({ item: r.item, year, amount: r.amount, ...(old?.paid != null ? { paid: old.paid } : {}) });
-  else if (r.lasts) for (const x of project.bought) if (x.item === r.item && x.year < year) x.amount = 0;
+  else if (r.lasts) for (const x of project.bought) if (x.item === r.item && x.year < year && !(x.gone <= year)) x.gone = year;
 }
 /** What was paid this year: { total, known: how many have an amount, bought: of how many, gone: paid for what is no longer on the list }. */
 export function spent(project, { seeds, materials }) {

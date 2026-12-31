@@ -30,7 +30,7 @@ test('turns: lettuce every three weeks, the same size and beside each other', ()
   assert.deepEqual(r.add.map((q) => q.y), [1, 2]);
   p.plantings.push(...r.add); sound(p);
   assert.deepEqual(reasons(turns(p, c, p.plantings[0], { every: 21, times: 3 })), ['there', 'there']); // a second press adds nothing
-  p.plantings.length = 1; assert.deepEqual(reasons(turns(p, c, p.plantings[0], { every: 21, times: 3, from: fromIso(`${YEAR}-05-20`) })), ['past']);
+  p.plantings.length = 1; assert.deepEqual(reasons(turns(p, c, p.plantings[0], { every: 21, times: 3, from: fromIso(`${YEAR}-05-20`) })), ['past', 'past']); // the second is sown indoors in April
 });
 test('turns: only for crops that are sown once a year in rows', () => {
   for (const [id, ok] of [['lettuce', true], ['bean', true], ['garlic', false], ['strawberry', false], ['clover', false], ['winter-wheat', false]]) if (CROP.has(id)) assert.equal(inTurns(CROP.get(id)), ok, id);
@@ -82,6 +82,7 @@ test('water: what the diary says was given in the last 7 days is taken off', () 
   w = give([1, null, 20]); assert.equal(w.beds[0].given, 5); assert.equal(w.beds[1].given, 15);
   w = give([3, 'b1'], [2, 'b1']); assert.deepEqual([w.beds[0].litres, w.beds[0].watered, w.beds[1].watered], [a.litres, day - 2, null]); // an unknown amount
   w = give([0, 'b1', a.litres], [0, 'b2', b.litres]); assert.equal(w.total, 0); assert.equal(w.beds.length, 2);
+  const [q] = p.plantings; q.crop = 'courgette'; const mixed = analyse(p).plan; p.journal = [{ id: 'j', type: 'water', crop: 'tomato', date: toIso(day), litres: 20 }]; w = watering(p, c, mixed, day, 0); assert.deepEqual(w.beds.map((b) => b.given), [0, 20], 'only where that crop stands'); q.crop = 'tomato';
   delete p.journal; assert.equal(watering(p, c, plan, day, 0).total, dry.total);
 });
 test('what was paid stays when the plan grows, over the years too', () => {
@@ -93,9 +94,14 @@ test('what was paid stays when the plan grows, over the years too', () => {
   p.done['p1.sow'] = `${YEAR}-04-01`; assert.deepEqual(spent(p, shop()), { total: 32.95, known: 2, bought: 2, gone: 2.95 }); p.done = {};
   // next year the net is bigger: what it cost this year stays with this year, also without the tick
   p.year = YEAR + 1; p.plantings.push(planting('p2', 'carrot', { w: 5, h: 4, year: YEAR + 1 })); assert.ok(net().more > 0); assert.equal(net().mine, null);
-  tick(p, net(), true); assert.ok(net().bought); assert.equal(spent(p, shop()).total, 0); tick(p, net(), false); assert.equal(net().bought, false);
-  p.year = YEAR; assert.equal(spent(p, shop()).total, 32.95);
+  tick(p, net(), true); assert.ok(net().bought); assert.equal(spent(p, shop()).total, 0); tick(p, net(), false); assert.equal(net().bought, false); assert.equal(net().since, null); assert.deepEqual(sanitize(p).bought, p.bought);
+  p.year = YEAR; assert.equal(spent(p, shop()).total, 32.95); assert.ok(net().bought, 'it was there that year');
 });
 test('litres in the diary come back from a file', () => {
   const p = garden(); p.journal.push({ id: 'j1', date: `${YEAR}-06-01`, type: 'water', bed: 'b1', litres: 12.5 }); assert.deepEqual(sanitize(p).journal, p.journal);
+});
+test('turns: not before the frost is over, and not where a later year has the same family', () => {
+  const p = garden(); p.plantings.push(planting('p1', 'courgette', { start: `${YEAR}-02-01` })); assert.deepEqual(reasons(turns(p, c, p.plantings[0], { every: 21, times: 3 })), ['early', 'early']);
+  p.plantings = [planting('p1', 'carrot', { start: `${YEAR}-04-20`, method: 'direct' }), planting('n', 'carrot', { year: YEAR + 1, y: 1, h: 3 })];
+  assert.deepEqual(reasons(turns(p, c, p.plantings[0], { every: 21, times: 2 })), ['rotation']);
 });

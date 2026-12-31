@@ -11,7 +11,7 @@ import { gaps, MIN } from './suggest.js';
 
 export const DAYS = 21, TIMES = 3, MOST = 8; // unless the crop or the user says otherwise; times: the first one included
 /** Why a sowing is left out. */
-export const WHY_NOT = { ripen: T('does not ripen'), late: T('too late to ripen'), bolt: T('would run to seed'), rotation: T('no ground free after the rotation'), space: T('no room in this bed'), there: T('is in the bed already'), past: T('that day has passed') };
+export const WHY_NOT = { ripen: T('does not ripen'), early: T('too early: frost or cold soil'), late: T('too late to ripen'), bolt: T('would run to seed'), rotation: T('no ground free after the rotation'), space: T('no room in this bed'), there: T('is in the bed already'), past: T('that day has passed') };
 /** Only what is sown for one harvest, in rows: no perennials, no autumn sowing, no grain or green manure. */
 export const inTurns = (crop) => !crop.perennial && !crop.autumn && !crop.rate;
 
@@ -27,6 +27,7 @@ export function turns(project, climate, first, { every, times, from = -Infinity 
   const rest = FAMILIES[crop.fam].rest, always = { from: -Infinity, to: Infinity };
   /** The same family here too soon before, or twice in one year on the same ground: as if it never leaves. */
   const again = ({ p }, hard) => (rest > 2 && p.year === first.year && CROP.get(p.crop).fam === crop.fam)
+    || (hard && project.settings.rest && !CROP.get(p.crop).perennial && CROP.get(p.crop).fam === crop.fam && p.year > first.year && p.year - first.year < rest) // or it spoils the plan of a later year
     || (hard && project.settings.rest && conflict({ plantings: [p] }, { ...p, id: '', crop: crop.id, year: first.year }) != null);
   const place = (s, like) => {
     // a greenhouse has little choice: there the ground of earlier years is the second best
@@ -40,9 +41,10 @@ export function turns(project, climate, first, { every, times, from = -Infinity 
   for (let i = 1; i < Math.min(MOST, times); i++) {
     const day = s0.from + i * every, skip = (why) => out.skipped.push({ day, why });
     if (taken.some((t) => t.p.crop === crop.id && (t.p.variety ?? '') === (first.variety ?? '') && t.p.year === first.year && t.s.from === day)) { skip('there'); continue; }
-    if (day < from) { skip('past'); continue; }
     const p = { ...same, id: newId('p'), method: s0.method, start: toIso(day), pinned: true }, s = schedule(project, climate, p), w = s.window, doy = day - s.base;
+    if ((s.sow ?? s.from) < from) { skip('past'); continue; } // also when only the sowing indoors is over
     if (w.last == null) { skip('ripen'); continue; }
+    if (w.start != null && doy < w.start - 4) { skip('early'); continue; } // as in the checks
     if (doy > w.last) { skip('late'); continue; }
     if (!s.ripens) { skip('ripen'); continue; }
     if (crop.bolt && w.bolt && doy >= w.bolt[0] && doy <= w.bolt[1]) { skip('bolt'); continue; }

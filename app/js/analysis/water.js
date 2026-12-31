@@ -22,24 +22,24 @@ export function watering(project, climate, plan, day, rain = null) {
   const out = [];
   for (const bed of beds(project)) {
     const covered = COVERED.has(envOf(project, bed)) || bed.type === 'frame';
-    let litres = 0, m2 = 0;
+    let litres = 0, m2 = 0; const crops = new Set();
     for (const { p, s } of plan) {
       if (p.bed !== bed.id || s.from > day || s.to < day || (s.crop.field && s.crop.rate)) continue;
       const mm = Math.max(0, et * NEED[s.crop.water] * (covered ? 1.15 : 1) - (covered ? 0 : fell * 0.8));
-      litres += mm * p.w * p.h; m2 += p.w * p.h;
+      litres += mm * p.w * p.h; m2 += p.w * p.h; crops.add(p.crop);
     }
-    if (litres >= 1) out.push({ bed, need: litres, m2, covered, given: 0, watered: null });
+    if (litres >= 1) out.push({ bed, crops, need: litres, m2, covered, given: 0, watered: null });
   }
   given(project.journal, out, day);
   return { year: yearOf(day), et, rain: fell, beds: out, total: out.reduce((s, b) => s + b.litres, 0), given: out.reduce((s, b) => s + b.given, 0) };
 }
-/** Take off what was given. Without a bed it went over all of them, after their need; too much on one bed is no use to another. */
+/** Take off what was given. Without a bed it went over all of them, or those with the crop, after their need; too much on one bed is no use to another. */
 function given(journal, out, day) {
-  const need = out.reduce((s, b) => s + b.need, 0);
   for (const j of journal ?? []) {
     const d = j.type === 'water' ? fromIso(j.date) : null;
     if (d == null || d > day || d <= day - 7) continue;
-    for (const b of out) if (!j.bed || j.bed === b.bed.id) { if (j.litres > 0) b.given += j.bed ? j.litres : (j.litres * b.need) / need; else b.watered = Math.max(d, b.watered ?? d); }
+    const on = out.filter((b) => (j.bed ? j.bed === b.bed.id : !j.crop || b.crops.has(j.crop))), need = on.reduce((s, b) => s + b.need, 0);
+    for (const b of on) { if (j.litres > 0) b.given += j.bed ? j.litres : (j.litres * b.need) / need; else b.watered = Math.max(d, b.watered ?? d); }
   }
   for (const b of out) { const left = Math.max(0, b.need - b.given); Object.assign(b, { need: Math.round(b.need), given: Math.round(b.given), litres: Math.round(left), mm: Math.round(left / b.m2) }); }
 }

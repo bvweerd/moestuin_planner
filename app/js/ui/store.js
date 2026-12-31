@@ -42,6 +42,8 @@ export class Store {
     try { localStorage.setItem(DOC + p.id, JSON.stringify(p)); } catch { return false; }
     try { localStorage.setItem(INDEX, JSON.stringify([...this.gardens().filter((g) => g.id !== p.id), { id: p.id, name: p.name }])); return true; } catch { localStorage.removeItem(DOC + p.id); return false; }
   }
+  /** Every garden there is: the open one first, also when it could not be saved. */
+  all() { const p = this.project; return p ? [{ id: p.id, name: p.name }, ...this.gardens().filter((g) => g.id !== p.id)] : this.gardens(); }
   remove(id) {
     localStorage.removeItem(DOC + id); localStorage.removeItem(LINK + id);
     localStorage.setItem(INDEX, JSON.stringify(this.gardens().filter((g) => g.id !== id)));

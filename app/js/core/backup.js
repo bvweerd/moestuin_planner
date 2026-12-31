@@ -16,7 +16,8 @@ const beside = (name, saved) => { const s = `(${fromIso(saved) == null ? '2' : s
  * with an id and a name of its own, unless that copy came in before.
  */
 export function sortOut(file, here, mark) {
-  const ids = new Map(here.map((p) => [p.id, mark(p)])), marks = new Set(ids.values()), out = { add: [], known: [], copied: new Set(), damaged: 0, over: Math.max(0, file.gardens.length - MAX_GARDENS) };
+  const print = (p) => { try { return mark(p); } catch { return Symbol('damaged'); } }; // like nothing else, but its id is taken
+  const ids = new Map(here.map((p) => [p.id, print(p)])), marks = new Set(ids.values()), out = { add: [], known: [], copied: new Set(), damaged: 0, over: Math.max(0, file.gardens.length - MAX_GARDENS) };
   for (const raw of file.gardens.slice(0, MAX_GARDENS)) {
     let project, copied = false;
     try { project = normalise(raw); } catch { out.damaged++; continue; }

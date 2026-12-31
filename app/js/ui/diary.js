@@ -5,13 +5,13 @@ import { toIso, today, fromIso } from '../core/dates.js';
 import { t, L, num, dayLong, kgText } from './i18n.js';
 import { host } from './host.js';
 import { addPhoto, showPhotos, getPhoto } from './photos.js';
-import { esc, options, button, cropOptions, dot, dialog, toast, removed, bedName, bedLinks, $ } from './dom.js';
+import { esc, options, button, cropOptions, dot, dialog, toast, removed, bedName, bedLinks, DECIMAL, decimal, $ } from './dom.js';
 
 export const LOG = { harvest: ['🧺', 'Harvest'], note: ['📝', 'Note'], work: ['🔧', 'Work done'], water: ['💧', 'Watered'], feed: ['💩', 'Fed'], pest: ['🐛', 'Pest or disease'], weather: ['🌦️', 'Weather'], eggs: ['🥚', 'Eggs'] };
 
 /** The litres of a watering: more than nothing, or not written down. */
-const litres = (type, v) => (type === 'water' && Number(v) > 0 ? { litres: Number(v) } : {});
-const litresField = (shown = true) => `<label data-litres${shown ? '' : ' hidden'}>${esc(t('Litres, if you know'))} <input type="number" name="litres" min="0" max="100000" step="any" inputmode="decimal"></label>`;
+const litres = (type, v) => (type === 'water' && decimal(v) > 0 ? { litres: decimal(v) } : {});
+const litresField = (shown = true) => `<label data-litres${shown ? '' : ' hidden'}>${esc(t('Litres, if you know'))} <input name="litres" ${DECIMAL}${shown ? '' : ' disabled'}></label>`;
 
 /** Write an entry, with its photos. False when another garden was opened in the meantime. */
 async function save(ctx, j, chosen) {
@@ -27,12 +27,13 @@ export async function logDialog(ctx, { type, crop, bed, text: start = '' }) {
   const harvest = type === 'harvest', { project: p } = ctx; let files = null;
   const r = await dialog(`<h2>${esc(harvest ? `${t('Harvest')}: ${L(CROP.get(crop).name)}` : t('Write in the diary'))}</h2><p class="hint">${esc([bed ? bedName(p, bed) : '', !harvest && crop ? L(CROP.get(crop).name) : ''].filter(Boolean).join(' · '))}</p>
     <div class="formgrid"><label>${esc(t('Date'))} <input type="date" name="date" value="${toIso(today())}" required></label>
-    ${harvest ? `<label>kg <input type="number" name="kg" min="0" step="any" inputmode="decimal" required autofocus></label>` : `<label>${esc(t('Kind'))} <select name="type">${options(['note', 'work', 'water', 'feed', 'pest'].map((k) => [k, t(LOG[k][1])]), type)}</select></label>${litresField(type === 'water')}`}
+    ${harvest ? `<label>kg <input name="kg" ${DECIMAL} required autofocus></label>` : `<label>${esc(t('Kind'))} <select name="type">${options(['note', 'work', 'water', 'feed', 'pest'].map((k) => [k, t(LOG[k][1])]), type)}</select></label>${litresField(type === 'water')}`}
     <label class="full">${esc(t('Note'))} <textarea name="text" rows="2" maxlength="4000">${esc(start)}</textarea></label><label class="full">${esc(t('Add photos'))} <input type="file" name="photos" accept="image/*" multiple></label></div>
-    <div class="buttons"><button class="btn" value="" formnovalidate>${esc(t('Cancel'))}</button><button class="btn primary" value="ok">${esc(t('Save'))}</button></div>`, { onReady: (f) => { const el = f.elements.photos; el.onchange = () => { files = [...el.files]; }; if (!harvest) f.elements.type.onchange = (e) => { $('[data-litres]', f).hidden = e.target.value !== 'water'; }; } });
-  if (r?.action !== 'ok' || fromIso(r.data.date) == null || (harvest && !(Number(r.data.kg) >= 0 && r.data.kg !== ''))) return;
+    <div class="buttons"><button class="btn" value="" formnovalidate>${esc(t('Cancel'))}</button><button class="btn primary" value="ok">${esc(t('Save'))}</button></div>`, { onReady: (f) => { const el = f.elements.photos; el.onchange = () => { files = [...el.files]; }; if (!harvest) f.elements.type.onchange = (e) => { const l = $('[data-litres]', f), off = e.target.value !== 'water'; l.hidden = off; $('input', l).disabled = off; // hidden and wrong would hold up the form
+      }; } });
+  if (r?.action !== 'ok' || fromIso(r.data.date) == null || (harvest && !(decimal(r.data.kg) >= 0))) return;
   const text = r.data.text.trim();
-  if (await save(ctx, { date: r.data.date, type: harvest ? type : r.data.type, ...(crop ? { crop } : {}), ...(bed ? { bed } : {}), ...(harvest ? { kg: Number(r.data.kg) } : litres(r.data.type, r.data.litres)), ...(text ? { text } : {}) }, files)) removed(ctx.store, t('Written in the diary.'));
+  if (await save(ctx, { date: r.data.date, type: harvest ? type : r.data.type, ...(crop ? { crop } : {}), ...(bed ? { bed } : {}), ...(harvest ? { kg: decimal(r.data.kg) } : litres(r.data.type, r.data.litres)), ...(text ? { text } : {}) }, files)) removed(ctx.store, t('Written in the diary.'));
 }
 
 export default {
@@ -46,7 +47,7 @@ export default {
       <form class="card logform" data-form="log"><div class="choice" role="group" aria-label="${esc(t('Kind'))}">${Object.entries(LOG).map(([k, [i, text]]) => `<button type="button" class="${k === type ? 'on' : ''}" aria-pressed="${k === type}" data-act="logType" data-type="${k}"><span aria-hidden="true">${i}</span> ${esc(t(text))}</button>`).join('')}</div>
         <div class="formrow"><label>${esc(t('Date'))} <input type="date" name="date" value="${toIso(today())}" required></label>
         <label>${esc(t('Crop'))} <select name="crop"${type === 'harvest' ? ' required' : ''}><option value="">–</option><optgroup label="${esc(t('In your plan'))}">${options([...planned].map((c) => [c, L(CROP.get(c).name)]).sort((x, y) => x[1].localeCompare(y[1])), ui.logCrop)}</optgroup>${cropOptions('', (c) => !planned.has(c.id))}</select></label>
-        ${type === 'harvest' ? `<label>kg <input type="number" name="kg" min="0" step="0.05" inputmode="decimal" required></label>` : ''}
+        ${type === 'harvest' ? `<label>kg <input name="kg" ${DECIMAL} required></label>` : ''}
         <label>${esc(t('Bed'))} <select name="bed"><option value="">–</option>${options(beds(p).sort((x, y) => x.code.localeCompare(y.code, undefined, { numeric: true })).map((o) => [o.id, bedName(p, o.id)]), ui.logBed)}</select></label>
         ${type === 'eggs' ? `<label>${esc(t('Number of eggs'))} <input type="number" name="n" min="1" step="1" inputmode="numeric" required></label>` : ''}
         ${type === 'water' ? litresField() : ''}
@@ -76,7 +77,7 @@ export default {
       if (data.crop) j.crop = data.crop;
       if (data.bed) j.bed = data.bed;
       if (type === 'eggs') j.n = Math.round(Number(data.n));
-      if (type === 'harvest') j.kg = Number(data.kg);
+      if (type === 'harvest') j.kg = decimal(data.kg);
       Object.assign(j, litres(type, data.litres));
       if (data.text.trim()) j.text = data.text.trim();
       ctx.ui.logCrop = data.crop; ctx.ui.logBed = data.bed;

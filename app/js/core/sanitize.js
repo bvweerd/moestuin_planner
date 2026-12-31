@@ -47,8 +47,8 @@ const LISTS = {
     { variety: text(80), method: oneOf('indoor', 'direct', 'bought'), cover: oneOf('fleece'), start: date, until: num(1990, 2200), pinned: bool, note: text(2000) }],
   wishes: [{ crop, area: num(0, 1e6) }, { kg: num(0, 1e6), variety: text(80) }],
   seeds: [{ id, crop }, { variety: text(80), year: num(1990, 2200), amount: text(60), shop: text(80) }],
-  bought: [{ item: name(200), year: num(1990, 2200), amount: num(0, 1e9) }, { paid: num(0, 1e9) }],
-  journal: [{ id, date, type: (v) => (LOG.has(v) ? v : undefined) }, { planting: id, bed: id, crop, kg: num(0, 1e5), n: num(0, 1e5), litres: num(0, 1e5), text: text(4000), photos: list(id, 12) }],
+  bought: [{ item: name(200), year: num(1990, 2200), amount: num(0, 1e9) }, { paid: num(0, 1e9), gone: num(1990, 2200) }],
+  journal: [{ id, date, type: (v) => (LOG.has(v) ? v : undefined) }, { planting: id, bed: id, crop, kg: num(0, 1e5), n: num(0, 1e5), litres: num(0, 1e8), text: text(4000), photos: list(id, 12) }],
   pantry: [{ id, crop, method: (v) => (typeof v === 'string' && Object.hasOwn(METHODS, v) ? v : undefined), date, kg: num(0, 1e5) }, { used: num(0, 1e5), until: date, text: text(200) }],
 };
 

@@ -1,5 +1,5 @@
 // Small helpers for the screens: escaping, form fields, dialog, message.
-import { t, L } from './i18n.js';
+import { t, L, language } from './i18n.js';
 import { CROPS, KINDS } from '../data/crops.js';
 import { FAMILIES } from '../data/families.js';
 import { OBJECTS } from '../core/model.js';
@@ -41,6 +41,10 @@ export const resetFields = () => { fields = 0; };
 const attrs = (o) => Object.entries(o).filter(([, v]) => v != null && v !== false).map(([k, v]) => ` ${k}="${esc(v === true ? '' : v)}"`).join('');
 export const input = (set, value, o = {}) => `<input data-set="${set}" value="${esc(value ?? '')}"${attrs(o)}>`;
 export const number = (set, value, o = {}) => input(set, value, { type: 'number', inputmode: 'decimal', step: 'any', ...o });
+/** A number typed as text, with a comma or a point: a number field drops the comma of a Dutch page in an English browser, and 12,50 becomes 1250. */
+export const DECIMAL = 'type="text" inputmode="decimal" autocomplete="off" pattern="\\s*\\d{1,9}([.,]\\d+)?\\s*"';
+export const decimal = (text) => { const s = String(text ?? '').trim(); return /^\d{1,9}([.,]\d+)?$/.test(s) ? Number(s.replace(',', '.')) : NaN; };
+export const decimalText = (v) => (v == null ? '' : language() === 'en' ? String(v) : String(v).replace('.', ','));
 export const check = (set, on, o = {}) => `<input type="checkbox" data-set="${set}"${on ? ' checked' : ''}${attrs(o)}>`;
 export const select = (set, list, value, o = {}) => `<select data-set="${set}"${attrs(o)}>${options(list, value)}</select>`;
 export const button = (act, text, o = {}) => { const { cls = '', ...rest } = o; return `<button type="button" class="btn ${cls}" data-act="${act}"${attrs(rest)}>${esc(t(text))}</button>`; };

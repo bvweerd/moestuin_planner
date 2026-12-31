@@ -82,7 +82,7 @@ export async function settings(ctx) {
 }
 
 export async function gardenList(ctx) {
-  const list = ctx.store.gardens(), kept = await promise();
+  const list = ctx.store.all(), kept = await promise();
   const r = await dialog(`<h2>${esc(t('My gardens'))}</h2><ul class="log">${list.map((g) => `<li><div><button class="link" value="open:${esc(g.id)}"><b>${esc(g.name || t('Garden'))}</b></button><small class="muted">${esc(lastBackup(g.id))}</small></div>${g.id === ctx.project.id ? `<span class="pill l-good">${esc(t('open'))}</span>` : `<button class="btn small danger" value="del:${esc(g.id)}">${esc(t('Delete'))}</button>`}</li>`).join('')}</ul><p class="hint">${esc(t('Gardens are kept in this browser. Save a file now and then as a backup or to take them to another device.'))} ${esc(kept)}</p>
     <div class="row"><button class="btn" value="backup">${esc(t('Save all gardens in one file'))}</button>${openButton()}</div><p class="msg warn" data-says role="alert" hidden></p><div class="buttons"><button class="btn" value="">${esc(t('Close'))}</button><button class="btn primary" value="new">${esc(t('New garden'))}</button></div>`, { onReady: wireOpen });
   if (!r) return;

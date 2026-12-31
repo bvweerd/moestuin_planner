@@ -9,7 +9,7 @@ import { icon, drawIcons } from './common/icons.js';
 import { menu } from './common/shell.js';
 import { newGarden, settings, gardenList, help, print } from './dialogs.js';
 import { withPhotos, takePhotos, tidy } from './photos.js';
-import { saved as savedAs, slug, persist, remind, restoreAll, say } from './backup.js';
+import { saved as savedAs, slug, persist, remind, restoreAll, say, absent, awayText } from './backup.js';
 import { exportTable } from './export.js';
 import { isBackup } from '../core/backup.js';
 import { nextYear, suggest } from '../plan/suggest.js';
@@ -144,7 +144,8 @@ menu($('#menu'));
 $('#name').addEventListener('change', (e) => store.commit((p) => { p.name = e.target.value.trim(); }));
 const saveFile = async () => { document.activeElement?.blur(); // a field that is being typed in counts too
   const p = store.project;
-  download(`${slug(p.name)}-${p.year}.json`, JSON.stringify(await withPhotos(p), null, 1)); savedAs(store, [p.id]); toast(t('Saved as a file in your downloads.')); };
+  const all = await withPhotos(p), away = absent(p, all);
+  download(`${slug(p.name)}-${p.year}.json`, JSON.stringify(all, null, 1)); savedAs(store, [p.id]); toast(`${t('Saved as a file in your downloads.')} ${awayText(away)}`.trim(), null, away ? 12000 : 3500); };
 const on = (id, fn) => $(id).addEventListener('click', fn);
 on('#undo', () => store.undo()); on('#redo', () => store.redo());
 on('#gardens', () => (cloud ? cloud.menu() : gardenList(ctx))); on('#settings', () => settings(ctx)); on('#help', () => help()); on('#printBtn', () => print(ctx)); on('#save', saveFile);
@@ -216,5 +217,7 @@ else window.__app.drive = driveMenu({ store, goto }); // hidden when this site h
 if (!host && 'serviceWorker' in navigator && location.protocol === 'https:') {
   const had = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.register('sw.js').catch(() => {});
-  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) toast(t('A new version is ready; it opens the next time.')); });
+  navigator.serviceWorker.addEventListener('controllerchange', function fresh() { // a message with a button (the reminder of a backup) goes first
+    if (had) { if ($('#toast.on button:not([hidden])')) setTimeout(fresh, 5000); else toast(t('A new version is ready; it opens the next time.')); }
+  });
 }

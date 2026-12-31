@@ -22,7 +22,7 @@ test('watering: written down as given, taken off the advice, and undone', async 
 });
 test('watering in the diary: with litres, at the bed too; without litres nothing is taken off', async ({ page }) => {
   await start(page); await go(page, 'diary'); await expect(page.locator('[name=litres]')).toHaveCount(0); await page.click('[data-act=logType][data-type=water]');
-  const b1 = (await project(page)).objects.find((o) => o.code === 'B1').id; await page.selectOption('[name=bed]', b1); await page.fill('[name=litres]', '7.5'); await page.click('.logform .primary');
+  const b1 = (await project(page)).objects.find((o) => o.code === 'B1').id; await page.selectOption('[name=bed]', b1); await page.fill('[name=litres]', '7,5'); await page.click('.logform .primary');
   await expect(page.locator('.log')).toContainText('7.5 l'); await page.click('.logform .primary'); await expect(page.locator('.log li')).toHaveCount(2); expect((await project(page)).journal[1]).not.toHaveProperty('litres');
   await go(page, 'tasks'); await page.locator('.card.water summary').click(); const row = page.locator('.card.water tr', { hasText: 'Bed B1' }); await expect(row).toContainText('8 of'); await expect(row).toContainText('watered on 12 May, amount not known');
   await go(page, 'garden'); await page.evaluate((id) => window.__app.store.select(id), b1); await page.click('#sideBody [data-type=note]'); const field = page.locator('dialog [name=litres]'); await expect(field).toBeHidden();
@@ -55,4 +55,12 @@ test('sow in turns: not while looking, and not for what is sown once', async ({ 
   await lettuce(page, { lang: 'nl' }); await page.evaluate(() => { const { store } = window.__app; store.commit((p) => p.plantings.push({ id: 'p2', crop: 'strawberry', bed: 'b1', year: p.year, x: 0, y: 3, w: 1.2, h: 1, method: 'bought', pinned: true })); store.select('p1'); });
   await expect(page.locator('.turns')).toHaveCount(1); await page.evaluate(() => window.__app.store.select('p2')); await expect(page.locator('#sideBody h2')).toContainText('Aardbei'); await expect(page.locator('.turns')).toHaveCount(0);
   await page.evaluate(() => window.__app.store.select('p1')); await page.locator('.turns summary').click(); await clean(page, '.turns'); await page.click('.modes [data-mode=look]'); await expect(page.locator('.turns')).toHaveCount(0);
+});
+test('an amount with a comma stays that amount, whatever language the browser has', async ({ page }) => {
+  await start(page, { lang: 'nl' }); await go(page, 'shop'); await page.locator('.shop [data-set=bought]').first().click();
+  const paid = page.locator('[data-set=paid]').first(); await paid.click(); await paid.pressSequentially('12,50'); await page.keyboard.press('Tab');
+  await expect.poll(async () => (await project(page)).bought[0].paid).toBe(12.5); await expect(paid).toHaveValue('12,5');
+  await paid.fill('twaalf'); await page.keyboard.press('Tab'); await expect(page.locator('#toast')).toContainText('12,50'); expect((await project(page)).bought[0].paid).toBe(12.5);
+  await go(page, 'diary'); await page.selectOption('.logform [name=crop]', 'carrot'); await page.locator('.logform [name=kg]').pressSequentially('2,5'); await page.click('.logform .primary');
+  await expect.poll(async () => (await project(page)).journal.at(-1)?.kg).toBe(2.5);
 });

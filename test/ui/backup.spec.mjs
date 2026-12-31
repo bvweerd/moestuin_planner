@@ -92,10 +92,12 @@ test('a reminder after 60 days, only with much to lose, and not again', async ({
   await later('2027-10-02'); await expect(toast(page)).toContainText('there is no backup yet');
   const dl = page.waitForEvent('download'); await toast(page).getByRole('button', { name: 'Save as a file' }).click(); expect(JSON.parse(await read(dl)).journal).toHaveLength(10);
   await later('2027-11-30'); await expect(toast(page)).not.toHaveClass(/on/);
-  await page.evaluate(() => localStorage.setItem(`mp.drive.${window.__app.store.project.id}`, '{"id":"d"}'));
-  await later('2028-02-01'); await expect(toast(page)).not.toHaveClass(/on/); // in Google Drive
+  await page.evaluate(() => localStorage.setItem(`mp.drive.${window.__app.store.project.id}`, '{"id":"d","saved":"older"}'));
+  await later('2028-02-01'); await expect(toast(page)).toContainText('after saving to Google Drive'); // not all of it is in Google Drive
+  await page.evaluate(async () => { const p = window.__app.store.project, { mark } = await import('./js/ui/store.js'); localStorage.setItem(`mp.drive.${p.id}`, JSON.stringify({ id: 'd', saved: mark(p) })); });
+  await later('2028-05-01'); await expect(toast(page)).not.toHaveClass(/on/); // in Google Drive
   await page.evaluate(() => localStorage.removeItem(`mp.drive.${window.__app.store.project.id}`));
-  await later('2028-02-01'); await expect(toast(page)).toContainText('The last backup is of 2 October 2027');
+  await later('2028-05-01'); await expect(toast(page)).toContainText('The last backup is of 2 October 2027');
 });
 for (const [lang, head] of [['nl', 'Datum;Soort;Gewas;Bed;kg;Aantal;Liter;Notitie'], ['en', 'Date,Kind,Crop,Bed,kg,Count,Litres,Note']]) test(`tables for a spreadsheet, ${lang}`, async ({ page }) => {
   await start(page, { lang });
@@ -118,4 +120,15 @@ test('the dialogs fit a phone', async ({ page }) => {
   await page.click('#gardens'); expect(await over()).toBeLessThanOrEqual(1);
   const r = await new AxeBuilder({ page }).withTags(['wcag2a', 'wcag2aa']).include('dialog').analyze(); expect(r.violations.map((x) => x.id)).toEqual([]);
   await page.keyboard.press('Escape'); await menu(page, '#exportBtn'); expect(await over()).toBeLessThanOrEqual(1);
+});
+test('the open garden goes into the backup, also when the storage is too full to save it', async ({ page }) => {
+  await start(page); await page.evaluate(() => { const old = Storage.prototype.setItem; Storage.prototype.setItem = function (k, v) { if (k.startsWith('mp.garden.')) throw new DOMException('full', 'QuotaExceededError'); old.call(this, k, v); }; });
+  await second(page, 'Not saved'); await expect(toast(page)).toContainText('full');
+  const { file } = await backup(page); expect(file.gardens.map((g) => g.name)).toContain('Not saved'); expect(file.gardens).toHaveLength(2);
+});
+test('a garden that fell off the list comes back, and a damaged one does not stop the others', async ({ page }) => {
+  await start(page); await rename(page, 'One'); await second(page, 'Two'); const { file } = await backup(page), id = file.gardens.find((g) => g.name === 'One').id;
+  await page.evaluate((x) => { const list = JSON.parse(localStorage.getItem('mp.gardens')).filter((g) => g.id !== x); localStorage.setItem('mp.garden.bad', '{}'); localStorage.setItem('mp.gardens', JSON.stringify([...list, { id: 'bad', name: 'Bad' }])); }, id);
+  await pick(page, file); await expect(toast(page)).toContainText('Gardens brought back: 1. Already here: 1.'); expect(await names(page)).toEqual(['Bad', 'One', 'Two']);
+  const dl = page.waitForEvent('download'); await page.click('#gardens'); await page.click('dialog [value=backup]'); await dl; await expect(toast(page)).toContainText('cannot be read, and so are not in it: 1');
 });

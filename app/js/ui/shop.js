@@ -5,7 +5,7 @@ import { seedState, tick as setTick, spent } from '../analysis/shopping.js';
 import { newId } from '../core/model.js';
 import { t, L, num, areaText, money, moneySign } from './i18n.js';
 import { countryName } from './crops.js';
-import { esc, dot, removed, cropOptions } from './dom.js';
+import { esc, dot, removed, cropOptions, toast, DECIMAL, decimal, decimalText } from './dom.js';
 
 const STATE = { good: 'still good', test: 'test first', old: 'too old' };
 const amount = (r) => (r.plants ? t('{n} × plant or set', { n: num(r.plants, 0) }) : r.grams ? (r.grams >= 1000 ? `${num(r.grams / 1000)} kg` : `${num(r.grams, 0)} g`) : t('{n} seeds', { n: num(r.seeds, 0) }));
@@ -15,7 +15,7 @@ const more = (r, text) => (r.more ? `<small class="more">${esc(t('{n} more than 
 /** What is paid in: the money of the country the garden is in. */
 const currency = (a) => (a.climate.station.country === 'SE' ? 'SEK' : 'EUR');
 /** What was paid for something bought this year. Only on the screen. */
-const paid = (r, name, a) => (r.mine ? `<label class="paid"><span>${esc(t('Paid'))} ${esc(moneySign(currency(a)))}<span class="sr">: ${esc(name)}</span></span> <input type="number" min="0" max="1000000" step="any" inputmode="decimal" data-set="paid" data-id="${esc(r.item)}" value="${r.mine.paid ?? ''}"></label>` : '');
+const paid = (r, name, a) => (r.mine ? `<label class="paid"><span>${esc(t('Paid'))} ${esc(moneySign(currency(a)))}<span class="sr">: ${esc(name)}</span></span> <input ${DECIMAL} data-set="paid" data-id="${esc(r.item)}" value="${esc(decimalText(r.mine.paid))}"></label>` : '');
 function cost({ project, a }) {
   const s = spent(project, a.shopping), sum = (v) => money(v, currency(a));
   if (!s.bought) return '';
@@ -49,8 +49,9 @@ export default {
       if (!el.checked && r.mine?.paid != null) removed(ctx.store);
     },
     paid: (el, ctx) => {
-      if (el.validity.badInput || Number(el.value) < 0) return;
-      ctx.store.commit((p) => { const x = p.bought.find((q) => q.item === el.dataset.id && q.year === p.year); if (!x) return; if (el.value === '') delete x.paid; else x.paid = Math.round(Number(el.value) * 100) / 100; });
+      const v = el.value.trim() === '' ? null : decimal(el.value);
+      if (Number.isNaN(v)) { toast(t('Type an amount as a number, for example 12.50.')); return; }
+      ctx.store.commit((p) => { const x = p.bought.find((q) => q.item === el.dataset.id && q.year === p.year); if (!x) return; if (v == null) delete x.paid; else x.paid = Math.round(v * 100) / 100; });
     },
   },
   submit: { seed: (d, ctx) => { if (d.crop) ctx.store.commit((p) => p.seeds.push({ id: newId('s'), crop: d.crop, year: Number(d.year), ...(d.variety.trim() ? { variety: d.variety.trim() } : {}), ...(d.amount.trim() ? { amount: d.amount.trim() } : {}) })); } },
