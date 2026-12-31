@@ -7,6 +7,7 @@ import { windowOf, methodsOf, defaultMethod, daysOf, shiftOf } from '../plan/tim
 import { schedule, plantCount, seedNeed, expectedKg } from '../plan/schedule.js';
 import { history } from '../plan/rotation.js';
 import { suggest, replaceable } from '../plan/suggest.js';
+import { turns, inTurns, WHY_NOT, DAYS, TIMES, MOST } from '../plan/turns.js';
 import { lookBack } from '../analysis/lookback.js';
 import { NOT_CHECKED } from '../analysis/checks.js';
 import { dayOf, toIso, fromIso, today } from '../core/dates.js';
@@ -203,6 +204,7 @@ export default {
     pick: (el, ctx) => { ctx.ui.tab = 'sel'; ctx.store.select(el.dataset.id); },
     remove: (el, ctx) => removeSelected(ctx), quarter: () => canvas.quarter(),
     duplicate: (el, ctx) => duplicate(ctx),
+    turns: (el, ctx) => sowTurns(ctx),
     unpin: (el, ctx) => ctx.store.commit(() => { const p = sel(ctx); delete p.pinned; delete p.start; }),
     cropInfo: (el, ctx) => cropDialog(ctx, el.dataset.crop),
     addWish: (el, ctx) => {
@@ -320,6 +322,19 @@ function fruitTree(ctx, tree, crop) {
   ctx.store.select(q.id);
 }
 
+/** The later sowings of the selected planting, as asked in the panel; what is left out is said with the reason. */
+function sowTurns(ctx) {
+  const p = sel(ctx), whole = (id, a, b, usual) => { const v = Number($(id).value); return v ? clamp(Math.round(v), a, b) : usual; };
+  if (!p?.crop || ctx.ui.mode === 'look') return;
+  const ask = { every: whole('#turnDays', 3, 180, CROP.get(p.crop).repeat ?? DAYS), times: whole('#turnTimes', 2, MOST, TIMES) }, { add, skipped } = turns(ctx.project, ctx.a.climate, p, ask);
+  const why = Object.entries(WHY_NOT).map(([k, text]) => [skipped.filter((x) => x.why === k).map((x) => dayText(x.day)), t(text)]).filter(([days]) => days.length).map(([days, text]) => `${days.join(', ')}: ${text}`).join(' · ');
+  const text = `${add.length === 1 ? t('1 sowing added.') : add.length ? t('{n} sowings added.', { n: add.length }) : t('No sowing added.')}${why ? ` ${t('Left out')}: ${why}.` : ''}`;
+  ctx.ui.turns = { id: p.id, ...ask };
+  if (!add.length) { toast(text, null, 7000); return; }
+  if (!ctx.ui.threeD) ctx.ui.wholeYear = true;
+  ctx.store.commit((x) => x.plantings.push(...add)); removed(ctx.store, text);
+}
+
 function setField(ctx, key, el) {
   const o = sel(ctx), v = el.type === 'checkbox' ? el.checked : el.value, n = Number(v);
   ctx.store.commit((p) => {
@@ -377,7 +392,7 @@ function backThen(ctx, id) {
   const { project: p } = ctx, years = lookBack(p, id);
   if (!years.length) return '';
   const crop = (x) => `<li>${dot(x.crop)}${esc(L(x.crop.name))}${x.kg ? ` <b>${esc(kgText(x.kg))}</b>${x.m2 ? ` <span class="muted">${num(x.kg / x.m2, 1)} kg/m²</span>` : ''}` : ''}</li>`;
-  const note = (j) => `<li><span aria-hidden="true">${LOG[j.type][0]}</span><div>${j.crop ? `<b>${esc(L(CROP.get(j.crop).name))}</b>` : `<b>${esc(t(LOG[j.type][1]))}</b>`}${j.text ? `<p>${esc(j.text)}</p>` : ''}${j.photos?.length ? `<div class="photos">${j.photos.map((x) => `<button type="button" data-act="photo" data-id="${esc(x)}" aria-label="${esc(t('Show the photo'))}"><img data-photo="${esc(x)}" alt=""></button>`).join('')}</div>` : ''}<small class="muted">${esc(dayText(fromIso(j.date)))}</small></div></li>`;
+  const note = (j) => `<li><span aria-hidden="true">${LOG[j.type][0]}</span><div>${j.crop ? `<b>${esc(L(CROP.get(j.crop).name))}</b>` : `<b>${esc(t(LOG[j.type][1]))}</b>`}${j.litres != null ? ` · ${num(j.litres)} l` : ''}${j.text ? `<p>${esc(j.text)}</p>` : ''}${j.photos?.length ? `<div class="photos">${j.photos.map((x) => `<button type="button" data-act="photo" data-id="${esc(x)}" aria-label="${esc(t('Show the photo'))}"><img data-photo="${esc(x)}" alt=""></button>`).join('')}</div>` : ''}<small class="muted">${esc(dayText(fromIso(j.date)))}</small></div></li>`;
   return `<details class="fold back-then"><summary>${esc(t('Looking back at this bed'))}</summary>${years.map((y) => `<h3>${y.year}</h3>${y.crops.length ? `<ul class="grew">${y.crops.map(crop).join('')}</ul>` : ''}${y.notes.length ? `<ul class="log">${y.notes.slice(0, 40).map(note).join('')}</ul>` : ''}`).join('')}</details>`;
 }
 /** What is to be done here, and buttons to write down what was done. */
@@ -429,10 +444,17 @@ function plantingPanel(ctx, p) {
     ${c.perennial ? field('Planted in (year)', number('o.year', p.year, { min: 1990, max: project.year, step: 1 })) + `<p class="hint">${esc(t('First harvest in {year}. Is it in the garden already? Enter the year it was planted.', { year: p.year + c.perennial.first }))}</p>` : ''}
     ${COVERED.has(s.env) || s.env === 'frame' || c.perennial ? '' : field('Under fleece at first', check('o.fleece', p.cover === 'fleece'))}
     <div class="pair">${field('Width (m)', number('o.w', p.w, { min: 0.05 }))}${field('Length (m)', number('o.h', p.h, { min: 0.05 }))}</div>
-    ${field('Note', `<textarea data-set="o.note" rows="2" maxlength="2000">${esc(p.note)}</textarea>`)}
+    ${ctx.ui.mode === 'look' || !inTurns(c) ? '' : turnsPart(ctx, p, c)}${field('Note', `<textarea data-set="o.note" rows="2" maxlength="2000">${esc(p.note)}</textarea>`)}
     <p class="tip">${esc(L(c.tip))}</p>
     ${good.length ? `<p class="hint">${esc(t('Good company here'))}: ${good.map((g) => esc(L(g.name))).join(', ')}</p>` : ''}
     <div class="row">${button('duplicate', 'Duplicate')}${p.pinned ? button('unpin', 'Let the app plan it', { title: t('A new suggestion may then move or replace it') }) : ''}${button('remove', 'Delete', { cls: 'danger' })}</div>`;
+}
+
+function turnsPart({ ui }, p, c) {
+  const ask = ui.turns?.id === p.id ? ui.turns : { every: c.repeat ?? DAYS, times: TIMES };
+  return `<details class="fold turns"><summary>${esc(t('Sow in turns'))}</summary><p class="hint">${esc(t('A little every few weeks instead of everything at once. The later sowings go where this bed is free by then; what comes too late or has no room is left out.'))}</p>
+    <div class="pair"><div class="field"><label for="turnDays">${esc(t('Every … days'))}</label><input id="turnDays" type="number" min="3" max="180" step="1" inputmode="numeric" value="${ask.every}"></div><div class="field"><label for="turnTimes">${esc(t('Times, with this one'))}</label><input id="turnTimes" type="number" min="2" max="${MOST}" step="1" inputmode="numeric" value="${ask.times}"></div></div>
+    <div class="row">${button('turns', 'Add the later sowings')}</div></details>`;
 }
 
 const WHY = { climate: 'does not ripen here', greenhouse: 'needs a greenhouse', rotation: 'no bed free after the rotation', space: 'no room', late: 'too late for this year' };

@@ -54,6 +54,9 @@ penalty in greenhouses, which have few beds. `from` keeps everything after today
 
 What should be in the ground by then stays, also without a tick.
 
+`turns()` (`plan/turns.js`) adds the later sowings of one planting the user put down, in the ground of that bed that is free then (`gaps()`),
+under the same rules of rotation. It changes nothing itself: it returns the plantings to add, all pinned, and per day why one was left out.
+
 ## Recipes
 
 `onHand()` collects what there is on a day: ripe after the plan or weighed lately, in the winter store, and what should be in
@@ -100,7 +103,10 @@ browser's storage get the user in front (`key()`), `ui/cloudmenu.js` keeps every
   browser, not to the garden: a garden with beds opens for planting (or looking, if that was last), an empty one on the floor plan.
 - `project.bought` holds the ticks of the shopping list with the amount that was needed then, per year: when the plan grows, the difference
   comes back (`analysis/shopping.js`). Things that last (`lasts`: nets, pots, stakes) stay ticked in
-  later years. A share link does not hold it.
+  later years. A share link does not hold it. `paid` in such an entry is what the user paid in that year (euros or kronor, after the country of the place): `tick()`
+  keeps it when the plan grew, `spent()` adds up. The app knows no prices, and the printed list leaves them out.
+- `watering()` takes off the `litres` of the diary entries of the last 7 days: from the bed of the entry, or without a bed from all beds after their need.
+  An entry without litres counts for nothing; the bed only says that it was watered.
 - Icons are in `ui/icons.js`, one style; `data-icon` in `index.html`. Emoji only belong to content (jobs, recipes).
 - What removes something calls `removed(store)`: a message with “Undo”. No question beforehand.
 - One main button (`.primary`) per screen or panel; what is set once goes into a folded part (`details.fold`).
