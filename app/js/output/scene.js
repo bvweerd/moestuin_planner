@@ -17,11 +17,11 @@ export function mix(a, b, f) {
   return `#${[0, 1, 2].map((i) => Math.round(c(a, i) + (c(b, i) - c(a, i)) * clamp(f, 0, 1)).toString(16).padStart(2, '0')).join('')}`;
 }
 
-/** bare, bud, blossom, leaf or autumn, and whether snow lies. A rough picture: later in spring and earlier in autumn to the north. */
+/** bare, bud, blossom, leaf or autumn, whether snow lies and whether the stove burns (cold). A rough picture: later in spring and earlier in autumn to the north. */
 export function season(climate, day) {
   const d = doyOf(day), out = 112 + (climate.lat - 52) * 2.5, fall = 312 - (climate.lat - 52) * 2.5;
   const leaves = d < out - 12 || d > fall ? 'bare' : d < out ? 'bud' : d < out + 14 ? 'blossom' : d > fall - 24 ? 'autumn' : 'leaf';
-  return { leaves, snow: monthly(climate.temp, d) < -1, green: smooth((monthly(climate.temp, d) - 1) / 9) };
+  return { leaves, snow: monthly(climate.temp, d) < -1, cold: monthly(climate.temp, d) < 9, green: smooth((monthly(climate.temp, d) - 1) / 9) };
 }
 
 /** Direction to the sun and its height in degrees; hour is sun time (12 = the sun in the south). */
@@ -75,8 +75,8 @@ export function sceneOf(project, climate, plan, day) {
     const world = (x, y) => toWorld(bed, { x: p.x + x - bed.w / 2, y: p.y + y - bed.h / 2 }), mid = world(p.w / 2, p.h / 2);
     patches.push({ id: p.id, x: mid.x, y: mid.y, z, w: p.w, h: p.h, rot: bed.rot || 0, fleece: s.env === 'fleece' && g.size < 0.75 });
     const { list, a, b } = places(p, crop, Math.max(1, Math.floor(want[k] * thin))), seed = [...p.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
-    const full = crop.kind === 'tree' ? treeHeight(p, yearOf(day)) : tall, room = crop.rate ? Math.max(a, b) * 1.25 : Math.min(Math.max(a, 0.04), Math.max(b, 0.04)) * (shape === 'sprawl' ? 1.25 : 1.05);
-    const widest = { tree: full * 0.95, vine: 0.55, blades: 0.22, corn: 0.7, sunflower: 0.6, berry: 1.4, feather: 0.4 }[shape] ?? 1.6;
+    const full = crop.kind === 'tree' ? treeHeight(p, yearOf(day)) : tall, room = crop.rate ? Math.max(a, b) * 1.25 : Math.min(Math.max(a, 0.04), Math.max(b, 0.04)) * (shape === 'sprawl' || shape === 'gourd' ? 1.25 : 1.05);
+    const widest = { tree: full * 0.95, vine: 0.55, hanging: 0.55, blades: 0.22, corn: 0.7, sunflower: 0.6, berry: 1.4, feather: 0.4 }[shape] ?? 1.6;
     let green = leaf, extra = null;
     if (shape === 'grain') { green = mix(leaf, fruit, g.ripe ? 0.9 : smooth((g.size - 0.8) * 5) * 0.35); extra = g.size > 0.75 ? mix(leaf, fruit, g.ripe ? 1 : 0.4) : null; }
     else if (shape === 'flower') { extra = g.flower && !(crop.kind === 'oil' && g.ripe) ? fruit : null; if (g.ripe && crop.kind !== 'green') green = mix(leaf, '#b79a5a', 0.75); }

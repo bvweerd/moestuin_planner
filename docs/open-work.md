@@ -15,7 +15,11 @@ Known limits, most useful first.
 - **Nextcloud**: only for version 35, and not in its app store; photos of deleted notes stay in the folder.
 - **Google Drive**: tested with a Drive in memory; not yet against Google itself, which needs the keys (drive.md).
 - **Fruit trees**: shade counts as one block that grows with age; rootstock and form (espalier, standard) are not asked.
-- **3D view**: to look at and select; drawing and moving is done on the plan. The ground is flat, and one look per crop.
+- **3D view**: to look at and select; drawing and moving is done on the plan. The garden is flat, one look per crop; landscape, snow and moon are a picture, not the
+  real surroundings or weather. Shadows do not move with the wind. Tested on a processor without graphics card, not yet on many phones.
+- **Storage**: the app does not ask the browser to keep its data (`navigator.storage.persist`), nor reminds you to save a file.
+- **Watering** does not count what the diary says was watered.
+- **Succession sowing** (lettuce every three weeks) has to be planned by hand.
 - **Forecast**: tested with a recorded answer, not yet against the live service.
 - **Yields per place**: a crop that ripens gives the same per m² everywhere.
 - **Photos in the diary** stay in one browser and in a saved file; Google Drive holds only the plan.

@@ -8,6 +8,7 @@ import { fromTemplate } from '../app/js/plan/start.js';
 import { analyse, sunCache } from '../app/js/analysis/index.js';
 import { toLocal } from '../app/js/core/geom.js';
 import { dayOf } from '../app/js/core/dates.js';
+import { free, step, Walk } from '../app/js/ui/walk3d.js';
 import { at, garden, planting, YEAR } from './helpers.mjs';
 
 const day = (n) => dayOf(YEAR, n), NL = at('nl-de-bilt');
@@ -42,4 +43,13 @@ test('the sun: south at noon, west in the evening, turned with the plot', () => 
   assert.ok(noon.y > 0.4 && Math.abs(noon.x) < 0.01 && Math.abs(noon.alt - 61.3) < 1); assert.ok(evening.x < -0.8);
   p.garden.north = 180;
   assert.ok(sunOn(p, NL, day(172), 12).y < -0.4);
+});
+test('walking: houses stop you, a greenhouse does not, and you slide along a wall', () => {
+  const p = garden(); p.garden = { w: 12, h: 10, north: 0 };
+  p.objects = [{ id: 'h', type: 'building', x: 6, y: 3, w: 4, h: 2 }, { id: 'k', type: 'greenhouse', x: 2, y: 8, w: 2, h: 2 }];
+  assert.ok(!free(p, 6, 3) && free(p, 2, 8) && free(p, 6, 6) && !free(p, 40, 5));
+  assert.deepEqual(step(p, 6, 4.35, 0.1, -0.2), [6.1, 4.35]);
+  const w = new Walk(p); assert.ok(free(p, w.x, w.y)); w.goal = [6, 3];
+  for (let i = 0; i < 600; i++) { w.move(p, 0.033); assert.ok(free(p, w.x, w.y)); }
+  assert.equal(w.goal, null); assert.ok(w.y < 5); // stopped in front of the house
 });

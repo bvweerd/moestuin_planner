@@ -1,4 +1,7 @@
 {
+ "Movement": "Rörelse",
+ "Save as a picture": "Spara som bild",
+ "Tap the grass or a path to walk there, drag to look around. Or use the arrow keys.": "Tryck på gräset eller en gång för att gå dit, dra för att se dig omkring. Eller använd piltangenterna.",
  "The planner is free and without ads.": "Planeraren är gratis och utan reklam.",
  "Support on Ko-fi": "Stöd via Ko-fi",
  "0.3 l per plant": "0,3 l per planta",
@@ -604,6 +607,7 @@
  "Vegetarian": "Vegetariskt",
  "View in 3D": "Visa i 3D",
  "Visibility (%)": "Synlighet (%)",
+ "Walk around": "Gå runt",
  "Warmer or colder than there (°C)": "Varmare eller kallare än där (°C)",
  "Watch out for": "Se upp för",
  "Water": "Vatten",

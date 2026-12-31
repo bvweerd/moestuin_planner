@@ -18,6 +18,9 @@ function gabled(L, W, eaves, top, wall, roof, over = 0) {
     ...[-1, 1].map((s) => face([[-l - over, top + 0.02, 0], [l + over, top + 0.02, 0], [l + over, eaves - drop + 0.02, s * (w + over)], [-l - over, eaves - drop + 0.02, s * (w + over)]], roof)),
   ];
 }
+const roofOf = (o, W) => { const top = o.height ?? OBJECTS.building.height; return { top, e: Math.max(top * 0.35, top - W * 0.42) }; };
+/** Where the smoke of a house comes out, from its middle (x along the ridge), or null for a low shed. */
+export function chimneyOf(o) { const L = Math.max(o.w, o.h), { top, e } = roofOf(o, Math.min(o.w, o.h)); return e > 2 ? [L * 0.225, top + 0.65, 0] : null; }
 export const LONG = new Set(['building', 'greenhouse', 'tunnel', 'coop', 'compost', 'frame']);
 
 export const BUILD = {
@@ -53,7 +56,7 @@ export const BUILD = {
     return out;
   },
   building(o, L, W, snow, country) {
-    const top = o.height ?? OBJECTS.building.height, e = Math.max(top * 0.35, top - W * 0.42), over = Math.min(0.35, W * 0.1), wood = country === 'se', out = gabled(L, W, e, top, wood ? M.falu : M.brick, snow ? M.snow : M.roof, over), w = W / 2, l = L / 2;
+    const { top, e } = roofOf(o, W), over = Math.min(0.35, W * 0.1), wood = country === 'se', out = gabled(L, W, e, top, wood ? M.falu : M.brick, snow ? M.snow : M.roof, over), w = W / 2, l = L / 2;
     const door = Math.min(2, e * 0.85), window = (x, y, z, s) => { out.push(box(1.1, 1.1, 0.06, M.trim, x, y, z), box(0.94, 0.94, 0.09, M.window, x, y + 0.08, z), box(0.05, 0.94, 0.11, M.trim, x, y + 0.08, z), box(0.94, 0.05, 0.11, M.trim, x, y + 0.6, z), box(1.24, 0.05, 0.14, M.trim, x, y - 0.05, z + s * 0.05)); };
     out.push(box(L + 0.06, 0.28, W + 0.06, M.plinth), box(1.1, door + 0.08, 0.07, M.trim, 0, 0, w), box(0.92, door, 0.1, M.door, 0, 0, w), box(0.03, 0.12, 0.08, M.trim, 0.35, door * 0.5, w + 0.06), box(1.3, 0.14, 0.7, M.plinth, 0, 0, w + 0.38));
     for (const s of [-1, 1]) for (let x = 1.9; x < l - 0.7; x += 2) for (const z of [-w, w]) if (e > 1.6) window(s * x, e * 0.42, z, Math.sign(z));
@@ -96,7 +99,7 @@ export const BUILD = {
     for (let i = 0; i < 3; i++) {
       const plume = i === 1 ? M.henBrown : M.hen, hen = new THREE.Group(), add = (g, m, x, y, s) => { const b = new THREE.Mesh(g, m); b.position.set(x, y, 0); b.scale.set(...s); hen.add(b); };
       add(ball(1), plume, 0, 0.22, [0.17, 0.13, 0.12]); add(ball(1), plume, 0.15, 0.38, [0.07, 0.08, 0.06]); add(ball(), M.comb, 0.16, 0.47, [0.04, 0.035, 0.015]); add(ball(), plume, -0.17, 0.32, [0.07, 0.11, 0.04]); add(new THREE.ConeGeometry(1, 1, 4), M.wood, 0.24, 0.37, [0.02, 0.05, 0.02]);
-      hen.position.set(L * (0.08 + 0.17 * i), 0, W * (chance(i, 3) - 0.5) * 0.7); hen.rotation.y = chance(i, 9) * 6; out.push(hen);
+      hen.position.set(L * (0.08 + 0.17 * i), 0, W * (chance(i, 3) - 0.5) * 0.7); hen.rotation.y = hen.userData.turn = chance(i, 9) * 6; hen.userData.keep = true; out.push(hen);
     }
     return out;
   },

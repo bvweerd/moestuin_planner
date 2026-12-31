@@ -57,8 +57,8 @@ const SHAPES = {
   feather: () => ({ leaf: [...leaves(6, 0.5, 0.85, 0.7, 0.13), ...leaves(5, 0.3, 1, 0.95, 0.12, 0.5), blob(0, 0, 0.6, 0.2, 0.25)], fruit: [[new THREE.ConeGeometry(0.12, 0.2, 5), move(0, 0.05, 0)], ...ring(5, (a) => [ball(), size(0.09, 0.03, 0.09), around(a, 0.2, 0.98)])] }),
   bush: (d) => ({ leaf: [...ring(5, (a, i) => tuft(26 * d, 0.3, a, 0.25, 0.42 + 0.08 * (i % 2), 0.27, 0.32)).flat(), ...tuft(30 * d, 0.3, 0, 0, 0.7, 0.28, 0.3)], fruit: ring(7, (a, i) => [ball(), size(0.055, 0.075, 0.055), around(a, 0.42, 0.35 + 0.35 * ((i * 0.37) % 1))]) }),
   berry: (d) => ({ wood: ring(6, (a) => [new THREE.CylinderGeometry(0.012, 0.02, 0.85, 4), move(0, 0.42, 0), tip(-0.32), turn(a)]), leaf: [...ring(6, (a, i) => tuft(26 * d, 0.32, a, 0.27, 0.5 + 0.14 * (i % 2), 0.22, 0.2)).flat(), ...ring(3, (a) => tuft(24 * d, 0.32, a, 0.13, 0.82, 0.2, 0.18)).flat()], fruit: ring(16, (a, i) => [ball(), size(0.03), around(a * 3, 0.3 + 0.17 * ((i * 0.61) % 1), 0.35 + 0.5 * ((i * 0.37) % 1))]) }),
-  vine: (d) => ({ wood: [[new THREE.CylinderGeometry(0.025, 0.025, 1.05, 4), move(0, 0.52, 0)]], leaf: ring(13, (a, i) => tuft(22 * d, 0.5, a * 5, 0.13, 0.1 + i * 0.07, 0.25 - 0.006 * i, 0.075)).flat(), fruit: ring(10, (a, i) => [ball(1), size(0.085, 0.027, 0.085), around(a * 3, 0.36, 0.14 + i * 0.07)]) }),
-  sprawl: () => ({ leaf: [...ring(8, (a, i) => [new THREE.CircleGeometry(0.2, 6), (g) => g.rotateX(-Math.PI / 2 + 0.25), move(0.34, 0.7 + 0.25 * (i % 2), 0), turn(a)]), ...leaves(8, 0.36, 0.72, 0.8, 0.05), ...ring(4, (a) => [new THREE.CircleGeometry(0.19, 6), (g) => g.rotateX(-Math.PI / 2), around(a, 0.12, 1)], 0.5)], fruit: ring(3, (a) => [ball(1), size(0.12, 0.25, 0.12), around(a, 0.36, 0.22)], 0.3) }),
+  vine: (d) => ({ wood: [[new THREE.CylinderGeometry(0.025, 0.025, 1.05, 4), move(0, 0.52, 0)]], leaf: ring(13, (a, i) => tuft(22 * d, 0.5, a * 5, 0.13, 0.1 + i * 0.07, 0.25 - 0.006 * i, 0.075)).flat(), fruit: ring(10, (a, i) => [ball(1), size(0.08, 0.019, 0.08), around(a * 3, 0.36, 0.14 + i * 0.07)]) }),
+  sprawl: () => ({ leaf: [...ring(8, (a, i) => [lobed(0.21), tip(-0.25), move(0.34, 0.62 + 0.25 * (i % 2), 0), turn(a)]), ...leaves(8, 0.36, 0.72, 0.8, 0.05), ...ring(4, (a) => [lobed(0.19), turn(a), around(a, 0.12, 0.9)], 0.5)], fruit: ring(3, (a) => [ball(1), size(0.12, 0.25, 0.12), around(a, 0.36, 0.22)], 0.3) }),
   corn: () => ({ leaf: [stem(0.05, 0.95), ...ring(8, (a, i) => [leaf(0.5, 0.2, 0.06, 0.09), move(0, 0.12 + i * 0.09, 0), turn(a * 3)]), ...ring(3, (a) => [new THREE.ConeGeometry(0.02, 0.16, 3), move(0, 0.98, 0), tip(-0.12), turn(a)])], fruit: ring(2, (a) => [ball(), size(0.055, 0.09, 0.055), around(a, 0.09, 0.5 + a * 0.02)]) }),
   sunflower: () => ({ leaf: [stem(0.035, 0.95), ...ring(7, (a, i) => [leaf(0.42, 0.08, 0.02, 0.2), move(0, 0.2 + i * 0.09, 0), turn(a * 3)])], fruit: [[new THREE.CylinderGeometry(0.3, 0.26, 0.03, 12), (g) => g.rotateX(1.15), move(0, 0.94, 0.05)]], wood: [[new THREE.CylinderGeometry(0.15, 0.15, 0.05, 10), (g) => g.rotateX(1.15), move(0, 0.945, 0.062)]] }),
   grain: () => ({ leaf: [...ring(7, (a, i) => [new THREE.ConeGeometry(0.035, 0.9, 3), move(0, 0.45, 0), tip(-0.1 - 0.05 * (i % 3)), move(0.16 * (i % 3), 0, 0), turn(a)])], fruit: ring(7, (a, i) => [new THREE.ConeGeometry(0.06, 0.24, 4), move(0, 0.9, 0), tip(-0.1 - 0.05 * (i % 3)), move(0.16 * (i % 3), 0, 0), turn(a)]) }),
@@ -67,6 +67,22 @@ const SHAPES = {
     leaf: [...ring(7, (a, i) => tuft(100 * d, 0.24 / Math.sqrt(d), a, 0.26, 0.55 + 0.08 * (i % 2), 0.2, 0.16)).flat(), ...ring(5, (a, i) => tuft(90 * d, 0.24 / Math.sqrt(d), a, 0.16, 0.74 + 0.05 * (i % 2), 0.2, 0.15), 0.5).flat(), ...tuft(90 * d, 0.24 / Math.sqrt(d), 0, 0, 0.87, 0.18, 0.12)],
     fruit: ring(26, (a, i) => [ball(), size(0.022), around(a * 5, 0.34 + 0.13 * ((i * 0.61) % 1), 0.45 + 0.4 * ((i * 0.37) % 1))]) }),
 };
+// pumpkins and melons: the leaves of a sprawling plant, with ribbed fruit on the ground
+SHAPES.gourd = () => ({ leaf: SHAPES.sprawl().leaf, fruit: ring(2, (a) => [ribbed(), size(0.2, 0.42, 0.2), around(a, 0.4, 0.38)], 0.3) });
+// cucumbers and pods hang long
+SHAPES.hanging = (d) => ({ ...SHAPES.vine(d), fruit: ring(12, (a, i) => [ball(1), size(0.05, 0.045, 0.05), around(a * 3, 0.36, 0.14 + i * 0.062)]) });
+/** A leaf as a hand with five lobes, a little hollow, lying at the top of its stalk. */
+function lobed(r) {
+  const n = light ? 7 : 15, pos = [], P = (i) => { const a = (i / n) * Math.PI * 2, k = r * (0.8 + 0.2 * Math.cos(a * 5)) * (Math.abs(a - Math.PI) < 0.3 ? 0.55 : 1); return [Math.cos(a) * k, 0.05 * Math.cos(a * 5) + 0.06, Math.sin(a) * k]; };
+  for (let i = 0; i < n; i++) pos.push(0, 0, 0, ...P(i + 1), ...P(i));
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals(); return g;
+}
+function ribbed() { const g = new THREE.SphereGeometry(1, light ? 8 : 20, light ? 5 : 10), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), k = 1 - 0.09 * Math.abs(Math.cos(Math.atan2(z, x) * 5)); p.setXYZ(i, x * k, p.getY(i), z * k); } g.computeVertexNormals(); return g; }
+// trees far off: a few balls of foliage, or a spruce of cones; there are hundreds
+const crown = (x, y, z, s, t = s) => [ball(1), (g) => { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 0.86 + 0.28 * chance(Math.round(p.getX(i) * 9) + Math.round(p.getZ(i) * 9) * 7, Math.round(p.getY(i) * 9)); p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k); } }, size(s, t, s), move(x, y, z)];
+const far = (x, y, z, s, t = s) => [crown(x, y, z, s * 0.88, t * 0.88), [foliage(34, 0.42, x * 9 + y), size(s, t, s), move(x, y, z)]];
+SHAPES.fartree = () => ({ wood: [[new THREE.CylinderGeometry(0.03, 0.05, 0.6, 5), move(0, 0.3, 0)], ...ring(4, (a) => [new THREE.CylinderGeometry(0.006, 0.02, 0.5, 4), move(0, 0.25, 0), tip(-0.5), move(0, 0.4, 0), turn(a)])], leaf: [far(0, 0.6, 0, 0.36, 0.3), far(0.2, 0.52, 0.1, 0.25, 0.2), far(-0.2, 0.55, 0.12, 0.25, 0.21), far(0.02, 0.5, -0.22, 0.25, 0.2), far(0.04, 0.82, 0, 0.23, 0.18)].flat() });
+SHAPES.spruce = () => ({ leaf: [0, 1, 2, 3, 4].map((i) => [new THREE.ConeGeometry(0.24 - i * 0.041, 0.36 - i * 0.02, 8, 1), move(0, 0.24 + i * 0.165, 0), turn(i)]) });
 SHAPES.clump = (d) => ({ leaf: tuft(150 * d, 0.16, 0, 0, 0, 1) });                                                             // a stretch of hedge
 SHAPES.grass = () => ({ leaf: ring(5, (a, i) => [new THREE.ConeGeometry(0.07, 0.7 + 0.3 * (i % 2), 3, 1, true), move(0, 0.4, 0), tip(-0.25 - 0.1 * (i % 3)), turn(a), (g) => { const n = g.attributes.normal; for (let j = 0; j < n.count; j++) n.setXYZ(j, 0, 1, 0); }]) });
 const made = new Map();

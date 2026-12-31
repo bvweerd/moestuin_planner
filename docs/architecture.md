@@ -110,7 +110,10 @@ browser's storage get the user in front (`key()`), `ui/cloudmenu.js` keeps every
 `output/scene.js` says, without the DOM, what stands where on a day: size, ripeness, colours, season, sun. The looks per crop are
 in `data/looks.js`. `ui/garden3d.js` turns that into triangles with three.js and draws only when something changes: `plants3d.js` has the
 shapes of plants (one instanced mesh per shape and part, a lighter version for more than 700), `things3d.js` beds, greenhouses, houses,
-hedges and hens, `surfaces3d.js` the materials and their grain. A house is of brick in the Netherlands and red boards in Sweden. It is loaded at the first use; without WebGL the plan stays. A field is drawn with fewer plants than it
+hedges and hens, `surfaces3d.js` the materials and their grain (`fuse()` joins what is of one material: far fewer draw calls). `land3d.js` has
+the sky and a landscape as a backdrop (windmill and poplars, or hills with spruces), `life3d.js` what moves (snow, leaves, butterflies, smoke), `walk3d.js` walking
+at eye height, without three.js. The wind is a line in the vertex shader; `wind` in `land3d.js` is the one clock. With “Movement” on, the picture is drawn at most 30 times a
+second; a slow device gets fewer pixels and then a still picture (`pace()`). It starts off when the device asks for less movement. A house is of brick in the Netherlands and red boards in Sweden. It is loaded at the first use; without WebGL the plan stays. A field is drawn with fewer plants than it
 has (at most about 13 000 in all). Seasons and sizes are a picture, not a calculation. Updating three.js: change the version in
 `package.json`, copy the four files in `test/files.test.mjs`, run `npm run sw`.
 

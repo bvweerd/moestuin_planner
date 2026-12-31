@@ -25,7 +25,7 @@ Begin je midden in het seizoen, dan plant de app vanaf vandaag: koop plantjes wa
 
 - **Bednummers**: elk bed heeft een nummer dat overal terugkomt. Zelf nummeren? Vul bij *Deze tuin* een letter in, bijvoorbeeld F,
   en druk op *Opnieuw nummeren*: F1, F2, F3 …
-- **3D**: druk bij de tuin op *Bekijk in 3D*. Sleep om te draaien, scrol om te zoomen, klik op een bed om het te kiezen. Met de schuiven
+- **3D**: druk bij de tuin op *Bekijk in 3D*. Sleep om te draaien, scrol om te zoomen, klik op een bed om het te kiezen. Met *Rondwandelen* loop je op ooghoogte door de tuin; *Beweging* zet wind en dieren aan of uit. Met de schuiven
   kies je de dag en het uur (echte zonnestand en schaduw); ▶ speelt het hele jaar af.
 - **Rassen**: open een gewas en vul bij *Rassen* de naam en het aantal dagen tot de oogst in, zoals op het zakje. Kies het ras daarna bij de
   planting of in de wensenlijst; alle datums schuiven mee.

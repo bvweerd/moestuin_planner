@@ -13,7 +13,7 @@ import { dayOf, toIso, fromIso, today } from '../core/dates.js';
 import { round, clamp } from '../core/geom.js';
 import { T } from '../core/text.js';
 import { t, L, num, dayText, areaText, kgText } from './i18n.js';
-import { esc, field, input, number, check, select, button, cropOptions, options, dot, toast, removed, bedName, $ } from './dom.js';
+import { esc, field, input, number, check, select, button, cropOptions, options, dot, toast, removed, bedName, download, $ } from './dom.js';
 import { icon as uiIcon } from './common/icons.js';
 import { key } from './host.js';
 import { Canvas } from './canvas.js';
@@ -38,8 +38,10 @@ let view3d = null, playing = false;
 const clock = (h) => `${Math.floor(h)}:${h % 1 ? '30' : '00'}`;
 const draw = (ctx) => { if (ctx.ui.threeD) show3d(ctx); else canvas.draw(); };
 function show3d({ project, a, ui, store }) {
-  if (view3d?.el?.isConnected) view3d.show(project, { climate: a.climate, plan: a.plan, day: dayOf(project.year, ui.doy), hour: ui.hour ?? 13, selected: store.selected, numbers: ui.numbers !== false });
+  if (view3d?.el?.isConnected) view3d.show(project, { climate: a.climate, plan: a.plan, day: dayOf(project.year, ui.doy), hour: ui.hour ?? 13, selected: store.selected, numbers: ui.numbers !== false, moving: moving(ui) });
 }
+/** Wind, clouds and animals: as chosen, else on unless the device asks for less movement. */
+const moving = (ui) => ui.moving ?? !matchMedia('(prefers-reduced-motion: reduce)').matches;
 async function open3d(root, ctx) {
   const el = $('#stage3d', root);
   try { view3d ??= new (await import('./garden3d.js')).Garden3d(); } catch (e) {
@@ -52,13 +54,14 @@ async function open3d(root, ctx) {
   view3d.dom.setAttribute('role', 'img'); view3d.dom.setAttribute('aria-label', t('The garden in 3D. Drag or use the arrow keys to turn, + and − to zoom, click to select.'));
   view3d.onPick = (id) => ctx.store.select(id);
   view3d.onView = (a) => $('#compass g')?.setAttribute('transform', `rotate(${(a * 180) / Math.PI + (ctx.project.garden.north || 0)})`);
-  view3d.attach(el); window.__view3d = view3d; show3d(ctx);
+  view3d.onLeave = () => $('[data-act=walk]')?.click();
+  view3d.attach(el); window.__view3d = view3d; show3d(ctx); view3d.turning = playing && moving(ctx.ui); view3d.stroll(!!ctx.ui.walk);
 }
-/** The year in about fifteen seconds. */
+/** The year in about fifteen seconds, while the garden slowly turns. */
 function play(ctx) {
   let last = performance.now(), at = ctx.ui.doy;
   const step = (now) => {
-    if (!playing || !ctx.ui.threeD || !view3d?.el?.isConnected) { playing = false; return; }
+    if (!playing || !ctx.ui.threeD || !view3d?.el?.isConnected) { playing = false; if (view3d) view3d.turning = false; return; }
     if (now - last >= 50) {
       at = (at + Math.min(10, ((now - last) / 1000) * 25)) % 365; last = now;
       ctx.ui.doy = Math.floor(at) + 1; $('[data-live=doy]').value = ctx.ui.doy; $('#doyText').textContent = dayText(dayOf(ctx.project.year, ctx.ui.doy)); show3d(ctx);
@@ -73,6 +76,7 @@ function choose(ctx, root, k) {
   if (ctx.ui.threeD && k !== 'select') { ctx.ui.threeD = false; if (ctx.ui.before3d) ctx.ui.wholeYear = true; ctx.render(); return; }
   tools(root, k); draw(ctx);
 }
+const walkHint = (ui) => (ui.walk ? `<span>${esc(t('Tap the grass or a path to walk there, drag to look around. Or use the arrow keys.'))}</span>` : '');
 const drawHint = (k) => (k === 'select' ? '' : `<span>${icon(k)} <b>${esc(t(OBJECTS[k].label))}</b> ${esc(t('drag on the plan to draw'))}</span>${button('stopDrawing', 'Stop')}`);
 /** What can be changed on this screen: keys 1, 2 and 3. A garden that has beds never opens on the floor plan, so that it is not moved by accident. */
 export const MODES = { plan: [T('Floor plan'), T('Draw and move beds, buildings and paths. The crops stay as they are.')], plant: [T('Planting'), T('Add, move and change crops. The beds stay where they are.')], look: [T('Look'), T('The plan cannot be changed. You can tick off jobs and write in the diary.')] };
@@ -116,8 +120,8 @@ export default {
         ${p.objects.length || ui.threeD || ui.mode !== 'plan' ? '' : `<p class="empty">${esc(t('Choose “Bed” and drag on the plan to draw your first bed.'))}</p>`}
         <div class="actbar" role="toolbar" aria-label="${esc(t('What is selected'))}" hidden>${[['duplicate', 'copy', T('Duplicate')], ['quarter', 'rotate', T('Quarter turn')], ['remove', 'remove', T('Delete')]].map(([act, pic, text]) => `<button type="button" data-act="${act}" title="${esc(t(text))}" aria-label="${esc(t(text))}">${uiIcon(pic)}</button>`).join('')}</div>
         <div class="zoom">${[['zoomIn', 'add', T('Zoom in')], ['zoomOut', 'less', T('Zoom out')], ['zoomFit', 'fit', T('Fit to window')]].map(([act, pic, name]) => `<button type="button" class="btn icon" data-act="${act}" title="${esc(t(name))}" aria-label="${esc(t(name))}">${uiIcon(pic)}</button>`).join('')}</div>
-        <div class="layers">${button('threeD', ui.threeD ? T('Back to the plan') : T('View in 3D'), { cls: 'three' })}${ui.threeD ? `<label>${check('numbers', ui.numbers !== false)} ${esc(t('Numbers'))}</label>` : `<label>${check('sun', ui.sun)} ${esc(t('Sun hours'))}</label><label>${check('grid', ui.grid)} ${esc(t('Grid'))}</label>`}</div>
-        <div class="drawhint" role="status">${drawHint(ui.tool)}</div>
+        <div class="layers">${button('threeD', ui.threeD ? T('Back to the plan') : T('View in 3D'), { cls: 'three' })}${ui.threeD ? `<label>${check('numbers', ui.numbers !== false)} ${esc(t('Numbers'))}</label><label>${check('moving', moving(ui))} ${esc(t('Movement'))}</label>${button('walk', T('Walk around'), { cls: 'three', 'aria-pressed': String(!!ui.walk) })}<button type="button" class="btn icon" data-act="photo3d" title="${esc(t('Save as a picture'))}" aria-label="${esc(t('Save as a picture'))}">${uiIcon('save')}</button>` : `<label>${check('sun', ui.sun)} ${esc(t('Sun hours'))}</label><label>${check('grid', ui.grid)} ${esc(t('Grid'))}</label>`}</div>
+        <div class="drawhint" role="status">${ui.threeD ? walkHint(ui) : drawHint(ui.tool)}</div>
         <button type="button" class="btn primary drawbtn" data-act="toolsOpen" aria-expanded="${Boolean(ui.toolsOpen)}">${uiIcon('draw')} ${esc(t('Draw'))}</button>
         <div class="time${ui.threeD ? ' in3d' : ''}">${ui.threeD ? button('playYear', playing ? '❚❚' : '▶', { cls: 'icon', 'aria-pressed': String(playing), 'aria-label': t('Play the year') }) : `<label><input type="checkbox" data-set="wholeYear"${ui.wholeYear ? ' checked' : ''}> ${esc(t('Whole year'))}</label>`}
           <span class="doy${ui.wholeYear ? ' all' : ''}"><input type="range" min="1" max="365" step="1" value="${ui.doy}" data-live="doy" aria-label="${esc(t('Day of the year'))}">${monthsHead()}</span><output id="doyText">${esc(ui.wholeYear ? String(p.year) : dayText(dayOf(p.year, ui.doy)))}</output>${ui.threeD ? `<span class="hour"><span aria-hidden="true">☀</span><input type="range" min="4" max="22" step="0.5" value="${ui.hour ?? 13}" data-live="hour" aria-label="${esc(t('Time of day (sun time)'))}"><output id="hourText">${clock(ui.hour ?? 13)}</output></span>` : ''}</div>
@@ -167,11 +171,13 @@ export default {
     zoomIn: (el, ctx) => (ctx.ui.threeD ? view3d?.zoom(1.3) : canvas.zoom(1.3)), zoomOut: (el, ctx) => (ctx.ui.threeD ? view3d?.zoom(1 / 1.3) : canvas.zoom(1 / 1.3)), zoomFit: (el, ctx) => (ctx.ui.threeD ? view3d?.fit() : canvas.fit()),
     threeD: (el, ctx) => {
       const { ui } = ctx;
-      ui.threeD = !ui.threeD; ui.tool = 'select';
+      ui.threeD = !ui.threeD; ui.tool = 'select'; ui.walk = false;
       if (ui.threeD) { ui.before3d = ui.wholeYear; if (ui.wholeYear) ui.doy = 200; ui.wholeYear = false; } else if (ui.before3d) ui.wholeYear = true; // the whole year at once has no picture: high summer first
       ctx.render(); $('[data-act=threeD]').focus();
     },
-    playYear: (el, ctx) => { playing = !playing; el.textContent = playing ? '❚❚' : '▶'; el.setAttribute('aria-pressed', playing); if (playing) play(ctx); },
+    playYear: (el, ctx) => { playing = !playing; el.textContent = playing ? '❚❚' : '▶'; el.setAttribute('aria-pressed', playing); if (view3d) view3d.turning = playing && moving(ctx.ui); if (playing) play(ctx); },
+    walk: (el, ctx) => { if (!view3d) return; ctx.ui.walk = !ctx.ui.walk; el.setAttribute('aria-pressed', ctx.ui.walk); $('.drawhint').innerHTML = walkHint(ctx.ui); view3d.stroll(ctx.ui.walk); view3d.dom.focus({ preventScroll: true }); },
+    photo3d: async (el, ctx) => { const blob = await view3d?.photo(); if (blob) download(`${ctx.project.name || 'moestuin'}-${toIso(dayOf(ctx.project.year, ctx.ui.doy))}.png`, blob, 'image/png'); },
     pick: (el, ctx) => { ctx.ui.tab = 'sel'; ctx.store.select(el.dataset.id); },
     remove: (el, ctx) => removeSelected(ctx), quarter: () => canvas.quarter(),
     duplicate: (el, ctx) => duplicate(ctx),
@@ -204,6 +210,7 @@ export default {
     strips: (el, ctx) => ctx.store.commit((p) => { p.settings.strips = el.checked; }),
     fill: (el, ctx) => ctx.store.commit((p) => { p.settings.fill = el.checked; }),
     sun: (el, ctx) => { ctx.ui.sun = el.checked; draw(ctx); },
+    moving: (el, ctx) => { ctx.ui.moving = el.checked; if (view3d) view3d.slow = false; draw(ctx); },
     numbers: (el, ctx) => { ctx.ui.numbers = el.checked; draw(ctx); },
     grid: (el, ctx) => { ctx.ui.grid = el.checked; draw(ctx); },
     wholeYear: (el, ctx) => { ctx.ui.wholeYear = el.checked; ctx.render(); },
