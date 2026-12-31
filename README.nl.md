@@ -44,7 +44,9 @@ Begin je midden in het seizoen, dan plant de app vanaf vandaag: koop plantjes wa
 
 ## Goed om te weten
 
-- Alles blijft in je browser, tenzij je zelf opslaat in Google Drive. Sla af en toe een bestand op als reservekopie.
+- Alles blijft in je browser, tenzij je zelf opslaat in Google Drive. Sla af en toe een bestand op als reservekopie. Bij *Mijn tuinen*
+  zet je alle tuinen met foto's in één bestand; met *Bestand openen* zet je ze terug, ook op een nieuw apparaat. Wat er al staat, wordt nooit overschreven.
+- *Exporteren naar spreadsheet* in het menu geeft beplanting, klussen, oogst, inkopen of logboek als CSV-bestand.
 - De datums zijn een schatting: twee weken eerder of later is normaal. Het zaadzakje en je eigen ervaring gaan voor.
 - Weck groente die niet zuur is (bonen, wortels, bieten) alleen in een drukketel, vanwege botulisme. Anders: invriezen,
   fermenteren of inleggen.

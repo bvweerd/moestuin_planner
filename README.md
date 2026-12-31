@@ -28,6 +28,9 @@ A garden lives in the browser, in a file, in a share link, or – once the site 
 work on it together. With a Nextcloud of your own it can [run there as an app](docs/nextcloud.md): every garden is then a file in
 Nextcloud, saved by itself, on all your devices.
 
+*My gardens* saves all gardens, photos included, in one file; *Open a file* brings them back beside what is there, also on a new
+device. *Export to a spreadsheet* in the menu gives plantings, jobs, harvest, shopping or diary as CSV.
+
 ![Homestead with grain fields near Stockholm](docs/img/homestead.png)
 
 ## How far to trust it

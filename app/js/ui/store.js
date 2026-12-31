@@ -37,6 +37,11 @@ export class Store {
   }
   openId(id) { const p = read(DOC + id); if (p) this.open(p); return !!p; }
   static restore() { try { const id = localStorage.getItem(CURRENT); return id ? read(DOC + id) : null; } catch { return null; } }
+  /** Put a garden beside the others without opening it. False when the storage is full: then nothing of it is left behind. */
+  add(p) {
+    try { localStorage.setItem(DOC + p.id, JSON.stringify(p)); } catch { return false; }
+    try { localStorage.setItem(INDEX, JSON.stringify([...this.gardens().filter((g) => g.id !== p.id), { id: p.id, name: p.name }])); return true; } catch { localStorage.removeItem(DOC + p.id); return false; }
+  }
   remove(id) {
     localStorage.removeItem(DOC + id); localStorage.removeItem(LINK + id);
     localStorage.setItem(INDEX, JSON.stringify(this.gardens().filter((g) => g.id !== id)));
