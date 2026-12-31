@@ -7,7 +7,7 @@ app/js/core      dates, geometry, project format, cleaning of outside data
 app/js/data      crops, families and pests, complaints about plants, ways to preserve, recipes, food needs, templates, climate (generated)
 app/js/plan      climate → timing → schedule → suggest, rotation, self-sufficiency, start from a template
 app/js/analysis  sun, water, tasks and chores, harvest and store, recipes, shopping, checks; analyse() runs them all
-app/js/output    drawing (SVG markup) and calendar file
+app/js/output    drawing (SVG markup), calendar file and CSV
 app/js/ui        screens, editor, store, languages; the only layer with a DOM
 ```
 
@@ -78,6 +78,17 @@ keeping counts only where it fits (`usable()`): nothing frozen in a salad, only 
 - **Animals, compost and manure**: `data/animals.js`, `analysis/balance.js`; the shopping list buys only the rest.
   Their feed from the own land is `plan/feed.js`: crops that ripen here, and a mixture for poultry with its limits.
 - **Photos** (`ui/photos.js`) are in IndexedDB; the diary holds their ids. A saved file has them in `photos`.
+
+## Keeping the data
+
+- `ui/backup.js`, only on the public site: `persist()` asks the browser to keep the storage, after the first change and at most once a month;
+  `mp.backup` holds the first use, the last reminder and, per garden, when it was last saved as a file. `remind()` speaks up 60 days after
+  that, when the diary and ticks together have ten entries and the garden is not in Google Drive.
+- **All gardens in one file**: `{ "format": "moestuin-gardens", "version": 1, "saved": "2027-05-12", "gardens": [ … ] }`, each garden as in a file of
+  its own, with `photos`. `sortOut()` in `core/backup.js` decides what comes in: never over a garden that is here; a different version becomes a copy
+  with the date of the file in its name; at most 200. `Store.add()` puts it in the browser, or nothing of it when the storage is full.
+- **Tables** (`ui/export.js`, `output/csv.js`): one CSV file per table, with the separator and decimal sign of the language. Texts that look like a
+  formula get an apostrophe.
 
 ## Pages for search engines
 

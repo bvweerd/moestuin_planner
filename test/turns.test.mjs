@@ -30,6 +30,7 @@ test('turns: lettuce every three weeks, the same size and beside each other', ()
   assert.deepEqual(r.add.map((q) => q.y), [1, 2]);
   p.plantings.push(...r.add); sound(p);
   assert.deepEqual(reasons(turns(p, c, p.plantings[0], { every: 21, times: 3 })), ['there', 'there']); // a second press adds nothing
+  p.plantings.length = 1; assert.deepEqual(reasons(turns(p, c, p.plantings[0], { every: 21, times: 3, from: fromIso(`${YEAR}-05-20`) })), ['past']);
 });
 test('turns: only for crops that are sown once a year in rows', () => {
   for (const [id, ok] of [['lettuce', true], ['bean', true], ['garlic', false], ['strawberry', false], ['clover', false], ['winter-wheat', false]]) if (CROP.has(id)) assert.equal(inTurns(CROP.get(id)), ok, id);

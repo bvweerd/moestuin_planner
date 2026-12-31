@@ -326,13 +326,13 @@ function fruitTree(ctx, tree, crop) {
 function sowTurns(ctx) {
   const p = sel(ctx), whole = (id, a, b, usual) => { const v = Number($(id).value); return v ? clamp(Math.round(v), a, b) : usual; };
   if (!p?.crop || ctx.ui.mode === 'look') return;
-  const ask = { every: whole('#turnDays', 3, 180, CROP.get(p.crop).repeat ?? DAYS), times: whole('#turnTimes', 2, MOST, TIMES) }, { add, skipped } = turns(ctx.project, ctx.a.climate, p, ask);
+  const ask = { every: whole('#turnDays', 3, 180, CROP.get(p.crop).repeat ?? DAYS), times: whole('#turnTimes', 2, MOST, TIMES) }, { add, skipped } = turns(ctx.project, ctx.a.climate, p, { ...ask, from: today() });
   const why = Object.entries(WHY_NOT).map(([k, text]) => [skipped.filter((x) => x.why === k).map((x) => dayText(x.day)), t(text)]).filter(([days]) => days.length).map(([days, text]) => `${days.join(', ')}: ${text}`).join(' · ');
   const text = `${add.length === 1 ? t('1 sowing added.') : add.length ? t('{n} sowings added.', { n: add.length }) : t('No sowing added.')}${why ? ` ${t('Left out')}: ${why}.` : ''}`;
   ctx.ui.turns = { id: p.id, ...ask };
   if (!add.length) { toast(text, null, 7000); return; }
   if (!ctx.ui.threeD) ctx.ui.wholeYear = true;
-  ctx.store.commit((x) => x.plantings.push(...add)); removed(ctx.store, text);
+  ctx.store.commit((x) => { x.plantings.find((q) => q.id === p.id).pinned = true; x.plantings.push(...add); }); removed(ctx.store, text);
 }
 
 function setField(ctx, key, el) {

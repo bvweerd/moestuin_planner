@@ -19,9 +19,9 @@ Known limits, most useful first.
   real surroundings or weather. Shadows do not move with the wind. Tested on a processor without graphics card, not yet on many phones.
 - **Augmented reality**: tested with an emulator (Android) and by reading the file with the USD library (iPhone), not yet on a real phone. A large garden drifts, and real things do
   not hide the drawn ones. The iPhone model is one still day with fewer plants.
-- **Storage**: the app does not ask the browser to keep its data (`navigator.storage.persist`), nor reminds you to save a file.
-- **Watering** does not count what the diary says was watered.
-- **Succession sowing** (lettuce every three weeks) has to be planned by hand.
+- **Storage**: the browser is asked to keep the data and may refuse; only a saved file or Google Drive survives a lost device. Saving all gardens is not there in Nextcloud, where each garden is a file.
+- **Watering** counts only what the diary gives in litres, of the last seven days; without litres it takes the safe side.
+- **Sowing in turns** stays in the bed of the first sowing; “Fill the beds” makes up to three sowings of quick crops.
 - **Forecast**: tested with a recorded answer, not yet against the live service.
 - **Yields per place**: a crop that ripens gives the same per m² everywhere.
 - **Photos in the diary** stay in one browser and in a saved file; Google Drive holds only the plan.
