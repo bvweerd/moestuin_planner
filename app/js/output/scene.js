@@ -63,12 +63,12 @@ function places(p, crop, max) {
 
 /**
  * The whole picture: { season, patches, plants }. patches: the ground of each planting (with fleece or not); plants:
- * { shape, x, y, z, turn, width, height, leaf, fruit, id }, fruit null when there is nothing to see.
+ * { shape, x, y, z, turn, width, height, leaf, fruit, id }, fruit null when there is nothing to see. most: how many plants at most.
  */
-export function sceneOf(project, climate, plan, day) {
+export function sceneOf(project, climate, plan, day, most = MANY) {
   const when = season(climate, day), beds = new Map(project.objects.map((o) => [o.id, o]));
   const here = plan.filter(({ p, s }) => isActive(s, day) && beds.has(p.bed));
-  const want = here.map(({ p, s }) => Math.min(s.crop.rate ? 1500 : 800, s.crop.rate ? (p.w * p.h) / 0.04 : grid(p, s.crop).count)), sum = want.reduce((a, b) => a + b, 0), thin = Math.min(1, MANY / (sum || 1));
+  const want = here.map(({ p, s }) => Math.min(s.crop.rate ? 1500 : 800, s.crop.rate ? (p.w * p.h) / 0.04 : grid(p, s.crop).count)), sum = want.reduce((a, b) => a + b, 0), thin = Math.min(1, most / (sum || 1));
   const plants = [], patches = [];
   here.forEach((it, k) => {
     const { p, s } = it, bed = beds.get(p.bed), crop = s.crop, [shape, tall, leaf, fruit] = LOOKS[modelOf(crop)], g = growth(it, day, when, climate), z = groundOf(bed);

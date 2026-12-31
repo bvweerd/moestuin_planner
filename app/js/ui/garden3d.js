@@ -13,10 +13,11 @@ import { BUILD, LONG, chimneyOf } from './things3d.js';
 import { Sky, landscape, groundMat, moonOf, wind } from './land3d.js';
 import { Life } from './life3d.js';
 import { Walk } from './walk3d.js';
+import { Ar, still, usdz } from './ar3d.js';
 
-const MANY = 700; // so many plants of one shape get the light version
+const MANY = 700, AR_MOST = 2500; // so many plants of one shape get the light version; plants at most over the camera
 const FRAME = 1000 / 31, SLOW = 95; // ms: the time between two pictures, and when a device is too slow
-const dummy = new THREE.Object3D(), color = new THREE.Color();
+const spot = new THREE.Vector3(), dummy = new THREE.Object3D(), color = new THREE.Color();
 
 export class Garden3d {
   constructor() {
@@ -28,7 +29,9 @@ export class Garden3d {
     this.sky = new THREE.HemisphereLight('#dcecff', '#8a8468', 1.4); this.sun = new THREE.DirectionalLight('#fff4dc', 2.6);
     this.sun.castShadow = true; this.sun.shadow.mapSize.set(2048, 2048); this.sun.shadow.normalBias = 0.05; this.sun.shadow.bias = -0.0004;
     this.things = new THREE.Group(); this.plants = new THREE.Group(); this.marks = new THREE.Group(); this.labels = new THREE.Group(); this.life = new Life(); this.lamp = new THREE.PointLight('#ffb765', 0, 14, 1.6);
-    this.heaven = new Sky(); this.scene.add(this.heaven.dome, this.sky, this.sun, this.sun.target, this.things, this.plants, this.marks, this.labels, this.life.group, this.lamp);
+    this.world = new THREE.Group(); this.ground = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShadowMaterial({ opacity: 0.3 })); this.ground.receiveShadow = true; this.ground.visible = false;
+    const hide = new THREE.Mesh(this.ground.geometry, new THREE.MeshBasicMaterial({ colorWrite: false })); hide.position.y = -0.006; hide.renderOrder = -1; this.ground.add(hide); // over the camera: only the shadows on the real grass, and nothing shows through from under it
+    this.heaven = new Sky(); this.scene.add(this.world); this.world.add(this.ground, this.heaven.dome, this.sky, this.sun, this.sun.target, this.things, this.plants, this.marks, this.labels, this.life.group, this.lamp);
     this.controls = new OrbitControls(this.camera, this.dom);
     Object.assign(this.controls, { maxPolarAngle: Math.PI * 0.49, minDistance: 1, zoomToCursor: true });
     this.controls.addEventListener('change', () => { if (!this.walk) this.redraw(); });
@@ -57,7 +60,7 @@ export class Garden3d {
   attach(el) { if (this.el !== el) { this.watch.disconnect(); this.el = el; el.prepend(this.dom); this.watch.observe(el); } this.resize(); }
   resize() {
     const w = this.el.clientWidth, h = this.el.clientHeight;
-    if (!w || !h) return;
+    if (!w || !h || this.ar) return;
     if (w !== this.w || h !== this.h) { this.w = w; this.h = h; this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
     this.redraw();
   }
@@ -66,7 +69,7 @@ export class Garden3d {
   redraw() { this.frame ??= requestAnimationFrame((now) => this.step(now)); }
   step(now) {
     this.frame = null;
-    if (!this.dom.isConnected || !this.project || document.hidden) { this.last = null; return; }
+    if (!this.dom.isConnected || !this.project || document.hidden || this.ar) { this.last = null; return; }
     if (this.last != null && this.alive && now - this.last < FRAME - 4) { this.redraw(); return; } // not faster than needed: that saves the battery
     const gone = this.last == null ? 0 : now - this.last, dt = Math.min(0.1, gone / 1000); this.last = this.alive ? now : null;
     if (this.moving && !this.slow) wind.time.value += dt;
@@ -82,11 +85,13 @@ export class Garden3d {
     this.mean = 40;
     if (this.renderer.getPixelRatio() > 1) this.renderer.setPixelRatio(1); else this.slow = true;
   }
+  /** The numbers keep a readable size. eye: where one looks from, in the scene. */
+  signs(eye) { const f = this.world.scale.x; for (const l of this.labels.children) { const k = Math.min(1, (eye.distanceTo(l.getWorldPosition(spot)) * 0.05) / (l.userData.high * f)); l.scale.set(l.userData.wide * k, l.userData.high * k, 1); } }
   draw() {
     const { camera, controls, renderer } = this, eye = camera.position, near = this.walk ? 0.05 : Math.max(0.05, eye.distanceTo(controls.target) * 0.02);
     if (Math.abs(camera.near - near) > near * 0.2) { camera.near = near; camera.updateProjectionMatrix(); }
     if (this.stale) { renderer.shadowMap.needsUpdate = true; this.stale = false; }
-    for (const l of this.labels.children) { const k = Math.min(1, (eye.distanceTo(l.position) * 0.05) / l.userData.high); l.scale.set(l.userData.wide * k, l.userData.high * k, 1); }
+    this.signs(eye);
     const sails = this.land?.userData.sails; if (sails) sails.rotation.z = -wind.time.value * 0.55;
     this.life.move(camera, renderer.domElement.height / (2 * Math.tan((camera.fov * Math.PI) / 360)));
     renderer.render(this.scene, camera); this.onView?.(this.walk ? this.walk.yaw : Math.atan2(eye.x - controls.target.x, eye.z - controls.target.z)); this.after?.();
@@ -135,15 +140,47 @@ export class Garden3d {
   /** o: { climate, plan, day, hour, selected, numbers, moving } */
   show(project, o) {
     const other = this.project?.id !== project.id;
-    this.project = project; this.R = Math.max(28, Math.hypot(project.garden.w, project.garden.h)); this.moving = o.moving; this.stale = true;
+    this.project = project; this.R = Math.max(28, Math.hypot(project.garden.w, project.garden.h)); this.moving = o.moving; this.stale = true; this.shown = o;
     if (other && this.walk) { this.walk = null; this.flight = null; this.controls.enabled = true; this.camera.fov = 42; }
-    const s = sceneOf(project, o.climate, o.plan, o.day), key = JSON.stringify([project.id, project.objects, project.garden, s.season, project.location.station.slice(0, 2), project.background?.src?.length, project.background?.w, project.background?.x, project.background?.y]);
+    const s = sceneOf(project, o.climate, o.plan, o.day, this.ar || this.small ? AR_MOST : undefined), key = JSON.stringify([project.id, project.objects, project.garden, s.season, project.location.station.slice(0, 2), project.background?.src?.length, project.background?.w, project.background?.x, project.background?.y]);
     if (key !== this.key) { this.key = key; this.build(project, s.season); }
     const sun = sunOn(project, o.climate, o.day, o.hour); this.grow(s); this.light(sun, s.season);
     this.life.set({ season: s.season, alt: sun.alt, R: this.R, garden: project.garden, plants: s.plants, chimney: this.chimney, light: Math.max(0.22, Math.min(1, (sun.alt + 6) / 14)) }); this.mark(project, s, o.selected);
     this.labels.visible = o.numbers;
     this.dom.dataset.plants = String(s.plants.length);
+    this.dress();
     if (other) this.fit(); else this.redraw();
+  }
+  /** Augmented reality: only the garden itself, without sky and landscape, over the picture of the camera. */
+  dress() {
+    const ar = this.ar; this.heaven.dome.visible = this.life.group.visible = !ar; this.ground.visible = !!ar; if (ar) this.scene.fog = this.scene.background = null;
+    for (const x of this.things.children) x.visible = !(ar && ((x.userData.scenery && !(x.userData.lawn && ar.mode === 'table')) || ar.hides(x.userData.type)));
+    for (const x of this.plants.children) x.visible = !(ar && x.userData.tree && ar.hides('tree'));
+    if (ar) { const { w, h } = this.project.garden; this.ground.scale.set(w + 2, 1, h + 2); this.ground.position.set(w / 2, 0.002, h / 2); this.shade(this.world.scale.x); this.renderer.shadowMap.needsUpdate = true; }
+  }
+  /** The light looks over a garden of this scale. */
+  shade(scale) {
+    const c = this.sun.shadow.camera, r = (Math.hypot(this.project.garden.w, this.project.garden.h) * 0.62 + 4) * scale; Object.assign(c, { left: -r, right: r, top: r, bottom: -r, near: 0.1 * scale, far: r * 4.5 }); c.updateProjectionMatrix();
+    this.sun.shadow.normalBias = 0.05 * scale; this.lamp.visible = scale === 1; this.renderer.shadowMap.needsUpdate = true;
+  }
+  /** The wind of one picture; now in ms. */
+  breathe(now) { if (this.moving) wind.time.value += Math.min(0.1, (now - (this.before_ ?? now)) / 1000); this.before_ = now; this.signs(this.renderer.xr.getCamera().position); }
+  /** Put the garden over the picture of the camera; o: { doy, onDay }. Throws when the device refuses. */
+  async augment({ doy, onDay, refresh }) {
+    const { camera, controls } = this, was = [camera.position.clone(), camera.quaternion.clone(), camera.fov, camera.near, camera.far];
+    if (this.frame) { cancelAnimationFrame(this.frame); this.frame = null; }
+    const back = () => {
+      this.ar = null; this.before_ = null; this.world.position.set(0, 0, 0); this.world.rotation.y = 0; this.world.scale.setScalar(1); this.world.visible = true; this.shade(1);
+      camera.position.copy(was[0]); camera.quaternion.copy(was[1]); camera.scale.setScalar(1); [camera.fov, camera.near, camera.far] = was.slice(2); camera.matrixAutoUpdate = true; if (!this.walk) controls.update();
+      this.w = null; this.resize(); refresh();
+    };
+    this.ar = new Ar(this, { doy, onDay: (d) => (d == null ? this.dress() : onDay(d)), onEnd: back }); this.stroll(false);
+    await this.ar.start(); refresh();
+  }
+  /** A file with the garden of this day for the viewer of an iPhone. size: metres on the table, or null for true size. */
+  model(size) {
+    const again = (small) => { this.small = small; this.show(this.project, this.shown); };
+    again(true); const scene = still(this, size); again(false); return usdz(scene);
   }
   clear(group) { group.traverse((x) => { if (x.isSprite) { x.material.map.dispose(); x.material.dispose(); } else if (x.geometry && !x.userData.shared) x.geometry.dispose(); x.dispose?.(); }); group.clear(); }
 
@@ -154,12 +191,12 @@ export class Garden3d {
     const G = season.snow ? null : 'grass';
     this.lawnMat = groundMat(grass, G);
     this.land = landscape(this.R, season, country, this.leafMat, this.woodMat, grass); this.land.position.set(w / 2, 0, h / 2); this.land.userData.mid.set(w / 2, h / 2); this.things.add(this.land);
-    flat(w, h, this.lawnMat, w / 2, 0, h / 2);
+    this.land.userData.scenery = true; Object.assign(flat(w, h, this.lawnMat, w / 2, 0, h / 2).userData, { scenery: true, lawn: true });
     if (!season.snow) { this.turf(project, grass); this.meadow(project, season); }
     const b = project.background;
     if (b && !season.snow) {
       const map = new THREE.TextureLoader().load(b.src, () => this.redraw()); map.colorSpace = THREE.SRGBColorSpace;
-      const p = new THREE.Mesh(new THREE.PlaneGeometry(b.w, b.h), new THREE.MeshLambertMaterial({ map, transparent: true, opacity: 0.85 })); p.rotation.x = -Math.PI / 2; p.position.set(b.x + b.w / 2, 0.004, b.y + b.h / 2); p.receiveShadow = true; this.things.add(p);
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(b.w, b.h), new THREE.MeshLambertMaterial({ map, transparent: true, opacity: 0.85 })); p.rotation.x = -Math.PI / 2; p.position.set(b.x + b.w / 2, 0.004, b.y + b.h / 2); p.receiveShadow = true; p.userData.scenery = true; this.things.add(p);
     }
     for (const o of project.objects) {
       if (o.type === 'tree') continue; // drawn with the plants
@@ -169,7 +206,7 @@ export class Garden3d {
       this.life.hens.push(...g.children.filter((x) => x.userData.keep)); fuse(g);
       const out = o.type === 'building' && !this.chimney && chimneyOf(o); if (out) { g.updateMatrixWorld(); this.chimney = new THREE.Vector3(...out).applyMatrix4(g.matrixWorld).toArray(); }
       g.traverse((x) => { if (x.isMesh) { x.userData.id = o.id; x.receiveShadow = true; x.castShadow = !x.material.transparent && o.type !== 'path' && o.type !== 'lawn' && o.type !== 'field'; } });
-      this.things.add(g);
+      g.userData.type = o.type; this.things.add(g);
       if (o.code && OBJECTS[o.type].plant) this.label(o);
     }
   }
@@ -182,7 +219,7 @@ export class Garden3d {
       if (full.some((o) => contains(o, p))) continue;
       dummy.position.set(p.x, 0, p.y); dummy.rotation.set(0, i, 0); const s = size * (0.05 + 0.09 * chance(i, 13)); dummy.scale.set(s * 1.3, s, s * 1.3); dummy.updateMatrix(); m.setMatrixAt(k, dummy.matrix); m.setColorAt(k++, color.set(mix(grass, chance(i, 14) < 0.5 ? '#457a2c' : '#9dbb5c', 0.45 * chance(i, 15))));
     }
-    m.count = k; m.userData.shared = true; m.receiveShadow = true; m.frustumCulled = false; this.things.add(m);
+    m.count = k; m.userData = { shared: true, scenery: true }; m.receiveShadow = true; m.frustumCulled = false; this.things.add(m);
   }
   /** Wild flowers in the grass round the garden, from spring to autumn. */
   meadow(project, season) {
@@ -193,7 +230,7 @@ export class Garden3d {
       dummy.position.set(side < 2 ? along * w : side === 2 ? -out : w + out, -0.02, side > 1 ? along * h : side ? -out : h + out); dummy.rotation.set(0, i, 0); dummy.scale.set(tall * 0.42, tall, tall * 0.42); dummy.updateMatrix(); a.setMatrixAt(i, dummy.matrix); b.setMatrixAt(i, dummy.matrix);
       a.setColorAt(i, color.set('#6f9c4a')); b.setColorAt(i, color.set(['#f7f5ee', '#e2492f', '#f0cf3f', '#6d83dc', '#d79ac8'][Math.floor(chance(i, 25) * 5)]));
     }
-    for (const m of [a, b]) { m.userData.shared = true; m.frustumCulled = false; m.receiveShadow = true; this.things.add(m); }
+    for (const m of [a, b]) { m.userData = { shared: true, scenery: true }; m.frustumCulled = false; m.receiveShadow = true; this.things.add(m); }
   }
   label(o) {
     const c = document.createElement('canvas'), x = c.getContext('2d'), W = 34 + o.code.length * 30; c.width = W; c.height = 64;
@@ -210,12 +247,13 @@ export class Garden3d {
     const all = [...plants];
     for (const o of this.project.objects) if (o.type === 'tree') { // an ordinary tree of the plan
       const c = season.leaves === 'bare' ? null : season.leaves === 'autumn' ? '#cf8a35' : season.leaves === 'bud' ? '#a9c26a' : '#548c42';
-      all.push({ id: o.id, shape: 'tree', x: o.x, y: o.y, z: 0, turn: chance(o.x, o.y) * 6, height: o.height ?? OBJECTS.tree.height, width: (o.w + o.h) / 2, leaf: c, fruit: null });
+      all.push({ id: o.id, drawn: true, shape: 'tree', x: o.x, y: o.y, z: 0, turn: chance(o.x, o.y) * 6, height: o.height ?? OBJECTS.tree.height, width: (o.w + o.h) / 2, leaf: c, fruit: null });
     }
     const groups = new Map();
-    for (const p of all) { if (!groups.has(p.shape)) groups.set(p.shape, []); groups.get(p.shape).push(p); }
-    for (const [shape, list] of groups) {
-      const parts = shapeOf(shape, list.length > MANY);
+    for (const p of all) { const k = p.drawn ? 'drawn' : p.shape; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); } // a tree of the plan apart from the fruit trees
+    for (const list of groups.values()) {
+      const { shape } = list[0];
+      const parts = shapeOf(shape, list.length > MANY || !!this.ar || this.small);
       for (const part of ['wood', 'leaf', 'fruit']) {
         const some = parts[part] && list.filter((p) => (part === 'wood' ? shape !== 'sunflower' || p.fruit : p[part]));
         if (!some?.length) continue;
@@ -224,7 +262,7 @@ export class Garden3d {
           dummy.position.set(p.x, p.z, p.y); dummy.rotation.set(0, p.turn, 0); dummy.scale.set(p.width, p.height, p.width); dummy.updateMatrix(); m.setMatrixAt(i, dummy.matrix);
           if (part !== 'wood') { color.set(p[part]); const v = 0.88 + 0.24 * chance(p.x * 7, p.y * 7); color.multiplyScalar(v); if (part === 'leaf') color.r *= 0.92 + 0.2 * chance(p.y * 3, p.x * 5); m.setColorAt(i, color); }
         });
-        m.castShadow = list.length <= 3 * MANY; m.receiveShadow = part !== 'fruit'; m.userData = { shared: true, ids: some.map((p) => p.id) }; m.frustumCulled = false;
+        m.castShadow = list.length <= 3 * MANY; m.receiveShadow = part !== 'fruit'; m.userData = { shared: true, ids: some.map((p) => p.id), leafy: part === 'leaf', tree: some.every((p) => p.drawn) }; m.frustumCulled = false;
         this.plants.add(m);
       }
     }

@@ -115,7 +115,12 @@ the sky and a landscape as a backdrop (windmill and poplars, or hills with spruc
 at eye height, without three.js. The wind is a line in the vertex shader; `wind` in `land3d.js` is the one clock. With “Movement” on, the picture is drawn at most 30 times a
 second; a slow device gets fewer pixels and then a still picture (`pace()`). It starts off when the device asks for less movement. A house is of brick in the Netherlands and red boards in Sweden. It is loaded at the first use; without WebGL the plan stays. A field is drawn with fewer plants than it
 has (at most about 13 000 in all). Seasons and sizes are a picture, not a calculation. Updating three.js: change the version in
-`package.json`, copy the four files in `test/files.test.mjs`, run `npm run sw`.
+`package.json`, copy the files listed in `test/files.test.mjs`, run `npm run sw`.
+
+**Augmented reality** (`ui/ar3d.js`, placing without the DOM in `output/align.js`). The button appears only on a device that can do it. Android: WebXR `immersive-ar` with
+`hit-test` and `dom-overlay`; true size is laid out from two points along the bottom edge of the plan (GPS and compass are metres and degrees off), a model on the
+table from one. The same scene is drawn, in `Garden3d.world`, with fewer plants and without sky and landscape; an invisible ground hides what is under it. iPhone: no WebXR,
+so `still()` bakes one day into plain meshes and three's `USDZExporter` makes a file for Quick Look. The page never sees the picture of the camera.
 
 ## Shared with the other two apps
 

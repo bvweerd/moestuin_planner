@@ -13,7 +13,7 @@ import { dayOf, toIso, fromIso, today } from '../core/dates.js';
 import { round, clamp } from '../core/geom.js';
 import { T } from '../core/text.js';
 import { t, L, num, dayText, areaText, kgText } from './i18n.js';
-import { esc, field, input, number, check, select, button, cropOptions, options, dot, toast, removed, bedName, download, $ } from './dom.js';
+import { esc, field, input, number, check, select, button, cropOptions, options, dot, toast, removed, bedName, download, dialog, $ } from './dom.js';
 import { icon as uiIcon } from './common/icons.js';
 import { key } from './host.js';
 import { Canvas } from './canvas.js';
@@ -54,8 +54,29 @@ async function open3d(root, ctx) {
   view3d.dom.setAttribute('role', 'img'); view3d.dom.setAttribute('aria-label', t('The garden in 3D. Drag or use the arrow keys to turn, + and − to zoom, click to select.'));
   view3d.onPick = (id) => ctx.store.select(id);
   view3d.onView = (a) => $('#compass g')?.setAttribute('transform', `rotate(${(a * 180) / Math.PI + (ctx.project.garden.north || 0)})`);
+  offerAr();
   view3d.onLeave = () => $('[data-act=walk]')?.click();
   view3d.attach(el); window.__view3d = view3d; show3d(ctx); view3d.turning = playing && moving(ctx.ui); view3d.stroll(!!ctx.ui.walk);
+}
+/** The button for augmented reality, only on a device that can do it. */
+let arHere = null;
+async function offerAr() { arHere ??= import('./ar3d.js').then((m) => m.arKind()); if (await arHere) { const b = $('[data-act=ar]'); if (b) b.hidden = false; } }
+async function augment(ctx) {
+  if (!view3d || view3d.ar) return;
+  playing = false; view3d.turning = false;
+  if (await arHere === 'live') {
+    try { ctx.ui.walk = false; await view3d.augment({ doy: ctx.ui.doy, onDay: (d) => { ctx.ui.doy = d; show3d(ctx); }, refresh: () => { if (view3d.ar) show3d(ctx); else ctx.render(); } }); } catch (e) { console.warn(e); toast(t('Augmented reality does not start. Allow the camera, and check that the phone has Google Play Services for AR.')); }
+    return;
+  }
+  let url = null; // the iPhone opens the model only from a link that is pressed itself
+  const ready = async (f) => {
+    const make = async (size) => { const out = f.querySelector('.armodel'); f.querySelectorAll('[data-size]').forEach((b) => { b.disabled = true; }); out.textContent = t('The model is being made…'); await new Promise((ok) => setTimeout(ok, 30));
+      try { const file = await view3d.model(size); if (url) URL.revokeObjectURL(url); url = URL.createObjectURL(file); out.innerHTML = `<a class="btn primary" rel="ar" href="${url}#allowsContentScaling=${size ? 1 : 0}" download="garden.usdz"><img src="icons/icon.svg" alt="" width="22" height="22"></a><span>${esc(t('Tap the picture to open the camera.'))}</span>`; } catch (e) { console.warn(e); out.textContent = t('The model could not be made.'); }
+      f.querySelectorAll('[data-size]').forEach((b) => { b.disabled = false; }); };
+    f.querySelectorAll('[data-size]').forEach((b) => b.addEventListener('click', () => make(Number(b.dataset.size) || null)));
+  };
+  await dialog(`<h2>${esc(t('Augmented reality'))}</h2><p>${esc(t('A still model of {date}, for the viewer of your iPhone or iPad. Choose a size:', { date: dayText(dayOf(ctx.project.year, ctx.ui.doy)) }))}</p><div class="row"><button type="button" class="btn" data-size="0.8">${esc(t('On the table'))}</button><button type="button" class="btn" data-size="0">${esc(t('True size'))}</button></div><p class="armodel row" role="status"></p><div class="buttons"><button class="btn" value="">${esc(t('Close'))}</button></div>`, { onReady: ready });
+  if (url) setTimeout(() => URL.revokeObjectURL(url), 60_000); // the viewer may still be reading
 }
 /** The year in about fifteen seconds, while the garden slowly turns. */
 function play(ctx) {
@@ -120,7 +141,7 @@ export default {
         ${p.objects.length || ui.threeD || ui.mode !== 'plan' ? '' : `<p class="empty">${esc(t('Choose “Bed” and drag on the plan to draw your first bed.'))}</p>`}
         <div class="actbar" role="toolbar" aria-label="${esc(t('What is selected'))}" hidden>${[['duplicate', 'copy', T('Duplicate')], ['quarter', 'rotate', T('Quarter turn')], ['remove', 'remove', T('Delete')]].map(([act, pic, text]) => `<button type="button" data-act="${act}" title="${esc(t(text))}" aria-label="${esc(t(text))}">${uiIcon(pic)}</button>`).join('')}</div>
         <div class="zoom">${[['zoomIn', 'add', T('Zoom in')], ['zoomOut', 'less', T('Zoom out')], ['zoomFit', 'fit', T('Fit to window')]].map(([act, pic, name]) => `<button type="button" class="btn icon" data-act="${act}" title="${esc(t(name))}" aria-label="${esc(t(name))}">${uiIcon(pic)}</button>`).join('')}</div>
-        <div class="layers">${button('threeD', ui.threeD ? T('Back to the plan') : T('View in 3D'), { cls: 'three' })}${ui.threeD ? `<label>${check('numbers', ui.numbers !== false)} ${esc(t('Numbers'))}</label><label>${check('moving', moving(ui))} ${esc(t('Movement'))}</label>${button('walk', T('Walk around'), { cls: 'three', 'aria-pressed': String(!!ui.walk) })}<button type="button" class="btn icon" data-act="photo3d" title="${esc(t('Save as a picture'))}" aria-label="${esc(t('Save as a picture'))}">${uiIcon('save')}</button>` : `<label>${check('sun', ui.sun)} ${esc(t('Sun hours'))}</label><label>${check('grid', ui.grid)} ${esc(t('Grid'))}</label>`}</div>
+        <div class="layers">${button('threeD', ui.threeD ? T('Back to the plan') : T('View in 3D'), { cls: 'three' })}${ui.threeD ? `<label>${check('numbers', ui.numbers !== false)} ${esc(t('Numbers'))}</label><label>${check('moving', moving(ui))} ${esc(t('Movement'))}</label>${button('walk', T('Walk around'), { cls: 'three', 'aria-pressed': String(!!ui.walk) })}<button type="button" class="btn three" data-act="ar" title="${esc(t('Augmented reality'))}" hidden>AR</button><button type="button" class="btn icon" data-act="photo3d" title="${esc(t('Save as a picture'))}" aria-label="${esc(t('Save as a picture'))}">${uiIcon('save')}</button>` : `<label>${check('sun', ui.sun)} ${esc(t('Sun hours'))}</label><label>${check('grid', ui.grid)} ${esc(t('Grid'))}</label>`}</div>
         <div class="drawhint" role="status">${ui.threeD ? walkHint(ui) : drawHint(ui.tool)}</div>
         <button type="button" class="btn primary drawbtn" data-act="toolsOpen" aria-expanded="${Boolean(ui.toolsOpen)}">${uiIcon('draw')} ${esc(t('Draw'))}</button>
         <div class="time${ui.threeD ? ' in3d' : ''}">${ui.threeD ? button('playYear', playing ? '❚❚' : '▶', { cls: 'icon', 'aria-pressed': String(playing), 'aria-label': t('Play the year') }) : `<label><input type="checkbox" data-set="wholeYear"${ui.wholeYear ? ' checked' : ''}> ${esc(t('Whole year'))}</label>`}
@@ -177,6 +198,7 @@ export default {
     },
     playYear: (el, ctx) => { playing = !playing; el.textContent = playing ? '❚❚' : '▶'; el.setAttribute('aria-pressed', playing); if (view3d) view3d.turning = playing && moving(ctx.ui); if (playing) play(ctx); },
     walk: (el, ctx) => { if (!view3d) return; ctx.ui.walk = !ctx.ui.walk; el.setAttribute('aria-pressed', ctx.ui.walk); $('.drawhint').innerHTML = walkHint(ctx.ui); view3d.stroll(ctx.ui.walk); view3d.dom.focus({ preventScroll: true }); },
+    ar: (el, ctx) => augment(ctx),
     photo3d: async (el, ctx) => { const blob = await view3d?.photo(); if (blob) download(`${ctx.project.name || 'moestuin'}-${toIso(dayOf(ctx.project.year, ctx.ui.doy))}.png`, blob, 'image/png'); },
     pick: (el, ctx) => { ctx.ui.tab = 'sel'; ctx.store.select(el.dataset.id); },
     remove: (el, ctx) => removeSelected(ctx), quarter: () => canvas.quarter(),

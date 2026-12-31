@@ -199,3 +199,6 @@ dialog { border: 1px solid var(--line); border-radius: 18px; background: var(--s
   .page :is(select, input) { max-width: 100%; min-width: 0; } .page .row, .page .filters > label { min-width: 0; max-width: 100%; } .page .btn { max-width: 100%; white-space: normal; }
   .croprow { grid-template-columns: minmax(0, 1fr) fit-content(55%); } .croprow .yearbar { min-width: 0; } .cname { min-width: 0; overflow-wrap: anywhere; hyphens: auto; } .croprow .pill { white-space: normal; text-align: center; }
 }
+/* augmented reality: over the picture of the camera */
+#ar { position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column; justify-content: space-between; padding: 14px; pointer-events: none; background: none; } #ar > * { pointer-events: auto; border-radius: 14px; padding: 10px 14px; background: color-mix(in srgb, var(--surface) 90%, transparent); box-shadow: var(--shadow); } #ar p { margin: 0 auto; max-width: 420px; }
+.arbar { display: grid; gap: 8px; } .arbar .row { margin: 0; flex-wrap: wrap; } .arday { display: flex; gap: 10px; align-items: center; } .arday input { flex: 1; } .arbar [aria-pressed=true] { background: var(--accent-soft); border-color: var(--accent); } .armodel { align-items: center; min-height: 48px; }

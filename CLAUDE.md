@@ -33,6 +33,11 @@ place → dates, rotation and jobs → diary, harvest and winter store. Structur
 6. **Nothing leaves the browser** unless the user asks: the forecast is off by default and sends only the station;
    Google Drive starts with a click, and its scripts are not loaded before.
 
+## Code review
+
+Every change gets a code review before it is merged, also a small one and also one made by an agent: read the whole diff with fresh eyes (`/code-review`),
+look for bugs, lost data, old files that no longer open, texts and safety rules, and fix or note what is found. A green test run is not a review.
+
 ## Before every commit
 
 `npm test && npm run check && npm run i18n`; after interface changes also `npm run ui`. A change to the timing model or the
