@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-const PORT = 8129;
+const PORT = 8129, DRAWS = /(garden3d|ar)\.spec/; // WebGL on the processor
 export default defineConfig({
   testDir: 'test/ui',
   outputDir: 'test-results',
@@ -18,7 +18,8 @@ export default defineConfig({
   },
   webServer: { command: `node tools/serve.mjs ${PORT}`, url: `http://127.0.0.1:${PORT}/app/`, reuseExistingServer: false },
   projects: [
-    { name: 'desktop', use: { browserName: 'chromium', viewport: { width: 1440, height: 900 } } },
+    { name: 'desktop', use: { browserName: 'chromium', viewport: { width: 1440, height: 900 } }, testIgnore: DRAWS },
+    { name: '3d', use: { browserName: 'chromium', viewport: { width: 1440, height: 900 } }, testMatch: DRAWS, workers: 1 }, // one at a time: each takes every core
     { name: 'mobile', use: { browserName: 'chromium', viewport: { width: 375, height: 812 }, hasTouch: true, isMobile: true }, testMatch: /layout\.spec/ },
   ],
 });

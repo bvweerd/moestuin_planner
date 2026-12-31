@@ -2,6 +2,8 @@ import { expect, test } from '@playwright/test';
 import fs from 'node:fs';
 import { start } from './helpers.mjs';
 
+test.setTimeout(90_000); // the model is made on the processor, as in garden3d.spec
+
 const open3d = async (page) => { await page.click('[data-act=threeD]'); await expect(page.locator('#canvas3d')).toBeVisible({ timeout: 30_000 }); };
 test('augmented reality: no button on a device that cannot do it', async ({ page }) => {
   await start(page); await open3d(page); await page.waitForTimeout(300);

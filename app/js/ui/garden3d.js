@@ -74,7 +74,8 @@ export class Garden3d {
     const gone = this.last == null ? 0 : now - this.last, dt = Math.min(0.1, gone / 1000); this.last = this.alive ? now : null;
     if (this.moving && !this.slow) wind.time.value += dt;
     wind.force.value = this.moving && !this.slow ? 1 : 0.35;
-    if (gone && gone < 2000 && !this.fresh) this.pace(gone); this.fresh = false; // building a new day takes time, but says nothing about drawing
+    // Building a new day takes time, but says nothing about drawing. Nor does one long gap: the page was away. Two in a row are a slow device.
+    const long = gone >= 2000; if (gone && !this.fresh && (!long || this.long)) this.pace(gone); this.long = long && !this.fresh; this.fresh = false;
     if (this.flight) this.fly(dt); else if (this.walk) { this.walk.move(this.project, dt); this.walk.place(this.camera); } else if (this.turning) this.turn(dt * 0.12);
     this.draw();
     if (this.alive) this.redraw();

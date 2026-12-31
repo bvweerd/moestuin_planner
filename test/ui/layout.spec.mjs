@@ -2,6 +2,8 @@
 import AxeBuilder from '@axe-core/playwright';
 import { test, expect, start, go, menu } from './helpers.mjs';
 
+test.setTimeout(60_000); // all screens in one test, with axe on each
+
 const VIEWS = ['garden', 'crops', 'calendar', 'tasks', 'diary', 'pantry', 'recipes', 'shop', 'self'];
 async function fits(page, where) {
   const over = await page.evaluate(() => { const v = document.querySelector('#view'); return [document.documentElement.scrollWidth - innerWidth, v.scrollWidth - v.clientWidth]; });

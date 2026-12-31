@@ -67,3 +67,12 @@ test('without WebGL the plan stays', async ({ page }) => {
   await page.click('[data-act=threeD]');
   await expect(page.locator('#toast')).toContainText('cannot show 3D'); await expect(page.locator('#canvas .plot')).toBeVisible();
 });
+test('3D on a very slow device: the movement stops by itself, but not after one long gap', async ({ page }) => {
+  await start(page, { template: 'greenhouse' }); await page.click('[data-act=threeD]');
+  await expect(page.locator('#canvas3d')).toBeVisible({ timeout: 30_000 });
+  const slow = await page.evaluate(() => { // the clock by hand, without drawing
+    const v = window.__view3d; v.draw = v.redraw = () => {}; cancelAnimationFrame(v.frame); v.revive(); v.fresh = v.long = false; v.last = 1000;
+    return [4000, 4040, 7000, 10000].map((now) => { v.step(now); return v.slow; });
+  });
+  expect(slow).toEqual([false, false, false, true]);
+});
