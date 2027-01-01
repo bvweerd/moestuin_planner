@@ -133,7 +133,8 @@ async function withJobs(device) {
   for (const c of ['moestuin', 'moestuin-2']) await cal('DELETE', c, { headers: { 'X-NC-CalDAV-No-Trashbin': '1' } });
   const a = await device('anna', { fresh: true }); await a.rename('My garden'); await a.state('saved');
   const now = new Date().toISOString(), day = (n) => [new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), `${now.slice(0, 4)}-12-31`].sort()[0]; // a garden shows the jobs of one year
-  await a.change("p.year = +a[0].slice(0, 4); p.jobs.push({ id: 'jA', title: 'Mend the fence, please', date: a[0], every: null, note: 'Two; boards', bed: null }, { id: 'jB', title: 'Turn the compost', date: a[1], every: null, note: '', bed: null })", [day(3), day(5)]); await a.state('saved');
+  // without plants: from 1 January the jobs of a whole year are still to come, some 270 objects that go to the calendar one by one
+  await a.change("p.year = +a[0].slice(0, 4); p.plantings = []; p.jobs.push({ id: 'jA', title: 'Mend the fence, please', date: a[0], every: null, note: 'Two; boards', bed: null }, { id: 'jB', title: 'Turn the compost', date: a[1], every: null, note: '', bed: null })", [day(3), day(5)]); await a.state('saved');
   await a.app.locator('#nav [data-to=tasks]').click();
   return { ...a, day, open: () => a.app.locator('[data-act=agenda]').click(), sync: () => a.frame().evaluate(() => window.__app.ctx.jobs.sync()), done: () => a.frame().evaluate(() => window.__app.store.project.done) };
 }
