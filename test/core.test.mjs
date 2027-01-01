@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dayOf, doyOf, fromIso, toIso, weekOf, yearOf, today } from '../app/js/core/dates.js';
 import { toWorld, toLocal, contains, overlaps, collide, corners } from '../app/js/core/geom.js';
-import { normalise, envOf, forLink, defaultYear } from '../app/js/core/model.js';
+import { normalise, envOf, moveTo, forLink, defaultYear } from '../app/js/core/model.js';
 import { sanitize, NotAProject } from '../app/js/core/sanitize.js';
 import { chooseLanguage } from '../app/js/ui/i18n.js';
 import { encodeShare, decodeShare } from '../app/js/ui/store.js';
@@ -39,6 +39,12 @@ test('a bed inside a greenhouse gets its climate', () => {
   assert.equal(envOf(p, p.objects[1]), 'heated');
 });
 
+test('moving a greenhouse takes the beds in it along, and nothing else', () => {
+  const p = garden({}, [[3, 3, 3, 4, 'greenhouse'], [3, 3, 1, 3], [8, 3, 1, 3]]);
+  moveTo(p, p.objects[0], 4.5, 3.1);
+  assert.deepEqual(p.objects.map((o) => [o.x, o.y]), [[4.5, 3.1], [4.5, 3.1], [8, 3]]); assert.equal(envOf(p, p.objects[1]), 'greenhouse');
+  moveTo(p, p.objects[1], 4, 3); assert.equal(p.objects[0].x, 4.5);
+});
 test('sanitize: only known fields of the right type come through', () => {
   const evil = { garden: { w: '12', h: 1e9, north: 'x' }, name: { toString: 1 }, extra: 1, objects: [
     { id: 'b1', type: 'bed', x: 1, y: 1, w: 1, h: 1, name: '<img src=x onerror=alert(1)>', onclick: 'x' }, { id: 'b1', type: 'bed', x: 1, y: 1, w: 1, h: 1 },

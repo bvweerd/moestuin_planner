@@ -26,6 +26,31 @@ test('draw a bed, fill it, move a crop, undo and redo', async ({ page }) => {
   await page.keyboard.press('Delete');
   await expect.poll(async () => (await project(page)).plantings).toHaveLength(0);
 });
+test('a crop that does not ripen in the open can still be put in a bed', async ({ page }) => {
+  await start(page, { template: 'empty' });
+  await page.click('[data-tool=bed]'); await drag(page, [2, 2], [3.2, 6]);
+  await page.click('.modes [data-mode=plant]');
+  await page.selectOption('[data-set=addCrop]', 'pepper');
+  await expect.poll(async () => (await project(page)).plantings.map((x) => x.crop)).toEqual(['pepper']);
+});
+test('a greenhouse moved with the keys or by its position takes its beds along', async ({ page }) => {
+  await start(page, { template: 'greenhouse' });
+  const before = await project(page), house = before.objects.find((o) => o.type === 'greenhouse'), inside = before.objects.find((o) => o.type === 'bed' && Math.abs(o.x - house.x) < 1.5 && Math.abs(o.y - house.y) < 2);
+  await page.click('.modes [data-mode=plan]'); await page.evaluate((id) => window.__app.store.select(id), house.id);
+  const gap = async () => { const p = await project(page), [h, b] = [house, inside].map((x) => p.objects.find((o) => o.id === x.id)); return [+(h.x - house.x).toFixed(2), +(h.y - house.y).toFixed(2), +(b.x - inside.x).toFixed(2), +(b.y - inside.y).toFixed(2)]; };
+  await page.locator('#canvas').focus(); await page.keyboard.press('Shift+ArrowDown');
+  await expect.poll(gap).toEqual([0, 1, 0, 1]);
+  const left = page.locator('[data-set="o.left"]'); await left.fill(String(+(house.x - house.w / 2 + 2).toFixed(2))); await left.press('Tab');
+  await expect.poll(gap).toEqual([2, 1, 2, 1]);
+});
+test('a harvest of 1.23 kg can be written down and put in store', async ({ page }) => {
+  await start(page); await go(page, 'diary'); await page.click('[data-type=harvest]');
+  await page.selectOption('.logform [name=crop]', 'carrot'); await page.fill('.logform [name=kg]', '1.23'); await page.click('.logform .primary');
+  await expect.poll(async () => (await project(page)).journal.map((j) => j.kg)).toEqual([1.23]);
+  await go(page, 'pantry'); await page.locator('[data-act=store]').first().click();
+  await page.selectOption('dialog [name=crop]', 'carrot'); await page.fill('dialog [name=kg]', '1.23'); await page.click('dialog [value=ok]');
+  await expect.poll(async () => (await project(page)).pantry.map((x) => x.kg)).toEqual([1.23]);
+});
 test('move, resize and turn a bed; the greenhouse takes its beds along', async ({ page }) => {
   await start(page, { template: 'greenhouse' });
   const before = await project(page), house = before.objects.find((o) => o.type === 'greenhouse'), inside = before.objects.find((o) => o.type === 'bed' && Math.abs(o.x - house.x) < 1.5 && Math.abs(o.y - house.y) < 2);

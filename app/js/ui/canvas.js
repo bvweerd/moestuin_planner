@@ -2,7 +2,7 @@
 // lines up with the other objects (Alt: free), and shows the space it leaves beside it.
 // Positions are metres; `view` maps them to the screen: screen = (metre − view.x) × view.k.
 import { planMarkup, northArrow } from '../output/plan.js';
-import { OBJECTS, newObject, beds } from '../core/model.js';
+import { OBJECTS, newObject, beds, moveTo } from '../core/model.js';
 import { toLocal, toWorld, clamp, snap, round, bounds, contains } from '../core/geom.js';
 import { dayOf } from '../core/dates.js';
 import { t, L, num } from './i18n.js';
@@ -269,7 +269,10 @@ export class Canvas {
     if (dir) {
       e.preventDefault();
       const by = e.shiftKey ? 1 : o.type ? this.step : 0.05, bed = o.type ? null : s.find(o.bed);
-      s.commit(() => { o.x = round(o.x + dir[0] * by); o.y = round(o.y + dir[1] * by); if (bed) { o.x = clamp(o.x, 0, bed.w - o.w); o.y = clamp(o.y, 0, bed.h - o.h); o.pinned = true; } });
+      s.commit((p) => {
+        const x = round(o.x + dir[0] * by), y = round(o.y + dir[1] * by);
+        if (bed) { o.x = clamp(x, 0, bed.w - o.w); o.y = clamp(y, 0, bed.h - o.h); o.pinned = true; } else moveTo(p, o, x, y);
+      });
     }
     return undefined;
   }

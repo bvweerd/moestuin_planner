@@ -10,6 +10,10 @@ import { COVERED } from '../core/model.js';
 import { PESTS } from '../data/families.js';
 import { modelOf } from '../data/crops.js';
 import { REFERENCE } from '../plan/timing.js';
+import { schedule, inYear } from '../plan/schedule.js';
+
+/** Days after which a job that was not done is no longer mentioned in the mail. */
+export const LATE = 45;
 
 export const KINDS = {
   sow: T('Sow indoors'), prick: T('Prick out into bigger pots'), harden: T('Harden off'), plant: T('Plant out'), direct: T('Sow outside'),
@@ -58,6 +62,20 @@ function pestTasks(climate, plan, year) {
   return out;
 }
 
+/**
+ * The jobs for a calendar or a mail: not those of the year on the screen, but of every year from now on that has something in
+ * it, so that looking ahead takes nothing away. From last year only while its late jobs still count.
+ */
+export function tasksAhead(project, climate, now) {
+  const first = yearOf(now - LATE), years = new Set([first, yearOf(now), project.year, ...project.plantings.map((p) => p.year)]), out = new Map();
+  for (const year of [...years].filter((y) => y >= first).sort((a, b) => a - b)) {
+    const plan = project.plantings.map((p) => ({ p, s: schedule(project, climate, p, year) })).filter(({ s }) => inYear(s, year));
+    if (year !== project.year && !plan.length && !project.jobs.some((j) => jobDays(j, year).length)) continue;
+    for (const t of tasksOf(project, climate, plan, year)) if (!out.has(t.key)) out.set(t.key, t);
+  }
+  return [...out.values()].sort((a, b) => a.day - b.day || a.key.localeCompare(b.key));
+}
+
 export function tasksOf(project, climate, plan, year = project.year) {
   const out = [];
   const add = (p, kind, day, key, text) => out.push({ key: `${p.id}.${key}`, day, kind, crop: CROP.get(p.crop), p, text: text ?? KINDS[kind] });
@@ -81,7 +99,7 @@ export function tasksOf(project, climate, plan, year = project.year) {
     if (c.feed >= 3 && !c.rate) for (const [i, d] of [35, 65].entries()) if (s.harvest == null || d < s.end - s.from - 20) add(p, 'feed', s.from + d, `feed${i}`);
     c.care.forEach(([d, text], i) => { if (d < s.to - s.from) add(p, 'care', s.from + d, `care${i}`, text); });
     // tender plants set out before the frost risk is really over
-    if (c.frost === 'tender' && s.env === 'open' && s.from - s.base < climate.last[0][1] + 5 && s.from - s.base > 60) add(p, 'protect', s.from, 'protect');
+    if (c.frost === 'tender' && ['open', 'raised'].includes(s.env) && s.from - s.base < climate.last[0][1] + 5 && s.from - s.base > 60) add(p, 'protect', s.from, 'protect');
     if (s.harvest != null && c.yield > 0) add(p, 'harvest', s.harvest, 'harvest');
     if (s.to < dayOf(2290, 1)) add(p, 'clear', s.to, 'clear');
   }

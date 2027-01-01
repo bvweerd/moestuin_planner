@@ -1,9 +1,9 @@
 // The garden screen: tools, plan, time slider and the panel with what is selected, the wish list and the checks.
-import { OBJECTS, SOILS, envOf, beds, area, newId, newObject, clone, COVERED, number as numberBeds, renumber } from '../core/model.js';
+import { OBJECTS, SOILS, envOf, beds, area, newId, newObject, clone, moveTo, COVERED, number as numberBeds, renumber } from '../core/model.js';
 import { CROP } from '../data/crops.js';
 import { FAMILIES } from '../data/families.js';
 import { ENVS } from '../plan/climate.js';
-import { windowOf, methodsOf, defaultMethod, daysOf, shiftOf } from '../plan/timing.js';
+import { windowOf, methodsOf, defaultMethod, daysOf, shiftOf, suitability } from '../plan/timing.js';
 import { schedule, plantCount, seedNeed, expectedKg } from '../plan/schedule.js';
 import { history } from '../plan/rotation.js';
 import { suggest, replaceable } from '../plan/suggest.js';
@@ -338,7 +338,7 @@ function sowTurns(ctx) {
 function setField(ctx, key, el) {
   const o = sel(ctx), v = el.type === 'checkbox' ? el.checked : el.value, n = Number(v);
   ctx.store.commit((p) => {
-    if (key === 'left') o.x = round(n + o.w / 2); else if (key === 'top') o.y = round(n + o.h / 2);
+    if (key === 'left') moveTo(p, o, n + o.w / 2, o.y); else if (key === 'top') moveTo(p, o, o.x, n + o.h / 2);
     else if (key === 'w' || key === 'h') {
       if (!(n >= 0.05 && n <= 2000)) return;
       if (o.type) { o[key] = n; canvas.shrink(o); } else { const bed = ctx.store.find(o.bed); o[key] = Math.min(n, bed[key]); const c = key === 'w' ? 'x' : 'y'; o[c] = round(clamp(o[c], 0, bed[key] - o[key])); }

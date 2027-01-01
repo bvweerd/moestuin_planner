@@ -5,7 +5,7 @@ import { evaporation, watering } from '../app/js/analysis/water.js';
 import { harvestPlan, pantryState } from '../app/js/analysis/harvest.js';
 import { analyse } from '../app/js/analysis/index.js';
 import { seedState } from '../app/js/analysis/shopping.js';
-import { grouped, groupOf, perBed, GROUPS } from '../app/js/analysis/tasks.js';
+import { grouped, groupOf, perBed, tasksAhead, GROUPS } from '../app/js/analysis/tasks.js';
 import { lookBack } from '../app/js/analysis/lookback.js';
 import { FAMILIES, PESTS, SOS } from '../app/js/data/families.js';
 import { CROP } from '../app/js/data/crops.js';
@@ -14,6 +14,7 @@ import { calendar, reminded } from '../app/js/output/ics.js';
 import { compare, nameOf, readJob } from '../app/js/output/agenda.js';
 import { planMarkup } from '../app/js/output/plan.js';
 import { newObject } from '../app/js/core/model.js';
+import { suggest, nextYear } from '../app/js/plan/suggest.js';
 import { sanitize } from '../app/js/core/sanitize.js';
 import { dayOf, fromIso } from '../app/js/core/dates.js';
 import { at, garden, planting, YEAR } from './helpers.mjs';
@@ -60,6 +61,19 @@ test('tasks: in order, with stable keys, and ticked off', () => {
   const g = grouped(analyse(p).tasks, fromIso(`${YEAR}-06-01`));
   assert.deepEqual(g.done.map((t) => t.key), ['p1.sow']);
   assert.ok(g.late.some((t) => t.key === 'p1.plant'));
+});
+test('a raised bed freezes like open ground: the same warning for a tender crop that goes out early', () => {
+  const warned = (extra) => { const p = garden({}, [[2, 3, 1.2, 4, 'bed', extra]]); p.plantings.push(planting('p1', 'courgette', { method: 'indoor', start: `${YEAR}-05-08` })); return analyse(p).tasks.some((t) => t.key === 'p1.protect'); };
+  assert.deepEqual([{}, { raised: true }].map(warned), [true, true]);
+});
+test('jobs ahead: looking at another year takes no open job out of the calendar', () => {
+  const now = fromIso(`${YEAR}-10-01`), p = garden(); p.wishes = [{ crop: 'leek', area: 1 }, { crop: 'kale', area: 1 }]; suggest(p, at('nl-de-bilt'));
+  const keys = () => tasksAhead(p, analyse(p).climate, now).map((t) => t.key), open = analyse(p).tasks.map((t) => t.key);
+  assert.deepEqual(keys().sort(), [...open].sort()); // only this year has something in it
+  nextYear(p); suggest(p, at('nl-de-bilt')); const ahead = keys();
+  assert.ok(open.every((k) => ahead.includes(k))); assert.ok(ahead.some((k) => k.endsWith(`.${YEAR + 1}`)));
+  assert.equal(new Set(ahead).size, ahead.length);
+  p.year = YEAR; assert.deepEqual(keys(), ahead); // and back again: the same list
 });
 test('pests: a reminder when their season starts, only for what grows, later in the north', () => {
   const pests = (station, ...list) => { const p = garden({ location: { station } }); p.plantings.push(...list); return new Map(analyse(p).tasks.filter((x) => x.kind === 'pest').map((x) => [x.chore.id, x])); };

@@ -96,6 +96,11 @@ export function renumber(project, bed, code) {
 }
 export const beds = (p) => p.objects.filter((o) => OBJECTS[o.type].plant);
 export const area = (o) => o.w * o.h;
+/** Move an object; a greenhouse or tunnel takes the beds in it along. */
+export function moveTo(project, o, x, y) {
+  const along = OBJECTS[o.type].container ? beds(project).filter((b) => b !== o && contains(o, b)) : [], dx = x - o.x, dy = y - o.y;
+  for (const b of [o, ...along]) { b.x = round(b.x + dx); b.y = round(b.y + dy); }
+}
 
 /** The growing conditions of a bed: open, raised, frame, tunnel, greenhouse or heated. */
 export function envOf(project, bed) {
