@@ -23,6 +23,7 @@ import { driveMenu } from './drivemenu.js';
 import { cloudMenu } from './cloudmenu.js';
 import { cloudJobs } from './cloudjobs.js';
 import { host, key } from './host.js';
+import './install.js';
 import garden, { loadPicture, firstMode } from './garden.js';
 import crops from './crops.js';
 import calendar from './calendar.js';
