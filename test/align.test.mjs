@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { still } from '../app/js/ui/ar3d.js';
-import { onPoints, inFront, onTable, moved, dragged, longSide, inRoom } from '../app/js/output/align.js';
+import { onPoints, inFront, onTable, moved, dragged, longSide, nearBed, inRoom } from '../app/js/output/align.js';
 
 const G = { w: 10, h: 6 }, near = (a, b) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-6, `${a} is not ${b}`));
 
@@ -16,7 +16,7 @@ test('augmented reality: two corners lay the plan down in true size, not mirrore
   assert.equal(onPoints([0, 6], [10, 6], [0, 0], [0.1, 0.1]), null);
 });
 test('augmented reality: it starts in front of you, and goes along with one finger or two', () => {
-  const p = inFront(G, [0, -2], [0, 0]); near(inRoom(p, [5, 6]), [0, -2]); near(inRoom(p, [5, 0]), [0, -8]); near(inRoom(p, [0, 6]), [-5, -2]);
+  const p = inFront([5, 6], [0, -2], [0, 0]); near(inRoom(p, [5, 6]), [0, -2]); near(inRoom(p, [5, 0]), [0, -8]); near(inRoom(p, [0, 6]), [-5, -2]);
   near(inRoom(dragged(p, [[1, 1]], [[3, 0]]), [5, 6]), [2, -3]);
   const from = [[-1, -4], [1, -4]], to = [[0, -5], [0, -3]], held = from.map((x) => { const v = new THREE.Object3D(); v.position.set(p.x, 0, p.z); v.rotation.y = p.turn; v.updateMatrixWorld(); const q = v.worldToLocal(new THREE.Vector3(x[0], 0, x[1])); return [q.x, q.z]; });
   const q = dragged(p, from, to); held.forEach((x, i) => near(inRoom(q, x), to[i])); assert.equal(q.scale, 1); // what is under a finger stays under it
@@ -43,4 +43,10 @@ test('the model for an iPhone: fewer plants of each planting, but a hedge stays 
   const out = still(view, 0.8), count = (z) => { let n = 0; out.traverse((o) => { if (!o.isMesh) return; const a = o.geometry.attributes.position; for (let i = 0; i < a.count; i++) if (Math.abs(a.getZ(i) - z) < 0.2) n++; }); return n; };
   assert.equal(count(1) / 36, 40); assert.ok(count(3) / 36 > 2000 && count(3) / 36 < 4000, `${count(3) / 36}`);
   const size = new THREE.Box3().setFromObject(out).getSize(new THREE.Vector3()); assert.ok(size.x > 0.75 && size.x < 0.82, `${size.x}`);
+});
+test('augmented reality: a bed comes where you aim, however far it is from the edge of the plot', () => {
+  const bed = (o) => o.type === 'bed', garden = { w: 30, h: 40 };
+  assert.deepEqual(nearBed({ garden, objects: [] }, bed), [15, 40]);
+  const objects = [{ type: 'building', x: 5, y: 38, w: 4, h: 3 }, { type: 'bed', x: 20, y: 5, w: 1, h: 4 }, { type: 'bed', x: 22, y: 5, w: 1, h: 4 }, { type: 'bed', x: 21, y: 9, w: 4, h: 1 }];
+  assert.deepEqual(nearBed({ garden, objects }, bed), [21, 9.5]); near(inRoom(inFront(nearBed({ garden, objects }, bed), [0, -3], [0, 0]), [21, 9.5]), [0, -3]);
 });

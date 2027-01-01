@@ -1,3 +1,5 @@
+import { corners } from '../core/geom.js';
+
 // Where the garden comes to lie in the room (augmented reality). The garden runs from (0, 0) to (w, h) on the plan, x to the right and
 // y down; the room has x and z level and y up, in metres. The answer { x, z, turn, scale } puts a point p of the plan at
 // (x, z) + scale · turned(p), with turn in radians round the vertical as three.js counts it.
@@ -10,8 +12,15 @@ export function onPoints(p, q, a, b, edge = false) {
   const turn = Math.atan2(q[1] - p[1], q[0] - p[0]) - Math.atan2(b[1] - a[1], b[0] - a[0]), mid = (u, v) => [(u[0] + v[0]) / 2, (u[1] + v[1]) / 2];
   return !edge && Math.abs(room - plan) < plan * 0.15 ? put(turn, 1, mid(a, b), mid(p, q)) : put(turn, 1, a, p);
 }
-/** True size, in front of who looks: the middle of the bottom edge of the plan where one aims. */
-export const inFront = (garden, at, eye) => put(Math.atan2(eye[0] - at[0], eye[1] - at[1]), 1, at, [garden.w / 2, garden.h]);
+/** The point of the plan that comes where one aims: the near side of the first bed. Not the edge of the plot: from there the beds may be out of sight. */
+export function nearBed({ garden, objects }, isBed) {
+  const near = objects.filter(isBed).map((o) => { const c = corners(o), y = Math.max(...c.map((p) => p.y)); return { x: o.x, y }; });
+  if (!near.length) return [garden.w / 2, garden.h];
+  const x = near.reduce((s, p) => s + p.x, 0) / near.length, y = Math.max(...near.map((p) => p.y)), way = (p) => Math.hypot(p.x - x, p.y - y), best = near.reduce((a, b) => (way(b) < way(a) - 1e-6 ? b : a));
+  return [best.x, best.y];
+}
+/** True size, with this point of the plan where one aims and the bottom of the plan towards who looks. */
+export const inFront = (point, at, eye) => put(Math.atan2(eye[0] - at[0], eye[1] - at[1]), 1, at, point);
 /** A model of at most `size` metres with its middle at a point, the bottom edge of the plan towards who looks at it. */
 export function onTable(garden, at, eye, size = 0.8) {
   return put(Math.atan2(eye[0] - at[0], eye[1] - at[1]), size / Math.max(garden.w, garden.h), at, [garden.w / 2, garden.h / 2]);

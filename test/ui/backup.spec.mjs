@@ -78,9 +78,9 @@ test('a full storage is told, and is no success', async ({ page }) => {
   await start(page, { template: 'empty' }); await second(page, 'Second'); const { file } = await backup(page);
   await page.evaluate(() => { let s = 'x'.repeat(1 << 20); for (let i = 0; s.length > 50; i++) try { localStorage.setItem(`fill${i}`, s); } catch { s = s.slice(0, s.length / 2); } });
   const before = await names(page);
-  await pick(page, { ...file, gardens: file.gardens.map((g) => ({ ...g, id: `${g.id}x` })) });
+  await pick(page, { ...file, gardens: file.gardens.map((g) => ({ ...g, id: `${g.id}-again` })) });
   await expect(toast(page)).toHaveText('The browser storage is full. Gardens that did not fit: 2.');
-  expect(await names(page)).toEqual(before); expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => /^mp\.garden\..*x$/.test(k)))).toEqual([]);
+  expect(await names(page)).toEqual(before); expect(await page.evaluate(() => Object.keys(localStorage).filter((k) => /^mp\.garden\..*-again$/.test(k)))).toEqual([]);
 });
 test('a reminder after 60 days, only with much to lose, and not again', async ({ page }) => {
   await start(page, { template: 'empty' });

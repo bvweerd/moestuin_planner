@@ -145,7 +145,7 @@ export class Garden3d {
     const other = this.project?.id !== project.id;
     this.project = project; this.R = Math.max(28, Math.hypot(project.garden.w, project.garden.h)); this.moving = o.moving; this.stale = this.fresh = true; this.shown = o;
     if (other && this.walk) { this.walk = null; this.flight = null; this.controls.enabled = true; this.camera.fov = 42; }
-    const s = sceneOf(project, o.climate, o.plan, o.day, this.ar || this.small ? AR_MOST : undefined), key = JSON.stringify([project.id, project.objects, project.garden, { ...s.season, green: Math.round(s.season.green * 12) }, project.location.station.slice(0, 2), project.background?.src?.length, project.background?.w, project.background?.x, project.background?.y]);
+    const s = sceneOf(project, o.climate, o.plan, o.day, this.ar || this.small || this.modest ? AR_MOST : undefined), key = JSON.stringify([project.id, project.objects, project.garden, { ...s.season, green: Math.round(s.season.green * 12) }, project.location.station.slice(0, 2), project.background?.src?.length, project.background?.w, project.background?.x, project.background?.y]);
     if (key !== this.key) { this.key = key; this.build(project, s.season); }
     const sun = sunOn(project, o.climate, o.day, o.hour); this.grow(s); this.light(sun, s.season);
     this.life.set({ season: s.season, alt: sun.alt, R: this.R, garden: project.garden, plants: s.plants, chimney: this.chimney, light: Math.max(0.22, Math.min(1, (sun.alt + 6) / 14)) }); this.mark(project, s, o.selected);
@@ -159,6 +159,7 @@ export class Garden3d {
     const ar = this.ar; this.heaven.dome.visible = this.life.group.visible = !ar; this.ground.visible = !!ar; if (ar) this.scene.fog = this.scene.background = null;
     for (const x of this.things.children) x.visible = !(ar && ((x.userData.scenery && !(x.userData.lawn && ar.mode === 'table')) || ar.hides(x.userData.type)));
     for (const x of this.plants.children) x.visible = !(ar && x.userData.tree && ar.hides('tree'));
+    const bare = !!ar?.bare; this.things.visible = this.plants.visible = this.marks.visible = !bare; this.labels.visible = !bare && this.shown.numbers; if (bare) this.ground.visible = false; if (ar?.edge) ar.edge.visible = bare || !this.project.objects.some((o) => !ar.hides(o.type)); // then there are only the lines of ar.fence()
     if (ar) { const { w, h } = this.project.garden; this.ground.scale.set(w + 2, 1, h + 2); this.ground.position.set(w / 2, 0.002, h / 2); this.shade(this.world.scale.x); this.renderer.shadowMap.needsUpdate = true; }
   }
   /** The light looks over a garden of this scale. */
@@ -172,16 +173,20 @@ export class Garden3d {
   async augment({ doy, onDay, refresh }) {
     const { camera, controls } = this;
     this.stroll(false); if (this.flight) { camera.position.copy(this.flight.to[0]); camera.quaternion.copy(this.flight.to[1]); this.flight = null; }
-    const was = [camera.position.clone(), camera.quaternion.clone(), camera.fov, camera.near, camera.far];
+    const was = [camera.position.clone(), camera.quaternion.clone(), camera.fov, camera.near, camera.far], sharp = this.renderer.getPixelRatio();
     if (this.frame) { cancelAnimationFrame(this.frame); this.frame = null; }
     const back = () => {
       this.ar = null; this.before_ = null; this.world.position.set(0, 0, 0); this.world.rotation.y = 0; this.world.scale.setScalar(1); this.world.visible = true; this.shade(1);
       camera.position.copy(was[0]); camera.quaternion.copy(was[1]); camera.scale.setScalar(1); [camera.fov, camera.near, camera.far] = was.slice(2); camera.matrixAutoUpdate = true; if (!this.walk) controls.update();
-      this.w = null; this.resize(); refresh();
+      setTimeout(() => { if (!this.ar) this.renderer.setPixelRatio(sharp); this.w = null; this.resize(); refresh(); }, 300); // first the camera has to be given back
     };
-    this.ar = new Ar(this, { doy, onDay: (d) => (d == null ? this.dress() : onDay(d)), onEnd: back });
+    const light = () => { // afterwards too: a phone that just gave back the camera cannot build thousands more plants
+      if (!this.ar || this.ar.stopping) return;
+      this.modest = true; const { shadow } = this.sun; shadow.mapSize.set(1024, 1024); shadow.map?.dispose(); shadow.map = null; refresh();
+    };
+    this.ar = new Ar(this, { doy, onDay: (d) => (d == null ? this.dress() : onDay(d)), onReady: light, onEnd: back });
     camera.near = 0.03; camera.far = 500; camera.updateProjectionMatrix(); // the phone comes close; three.js hands these on to the session
-    await this.ar.start(); refresh();
+    await this.ar.start();
   }
   /** A file with the garden of this day for the viewer of an iPhone. size: metres on the table, or null for true size. */
   model(size) {
@@ -260,7 +265,7 @@ export class Garden3d {
     for (const p of all) { const k = p.drawn ? 'drawn' : p.shape; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); } // a tree of the plan apart from the fruit trees
     for (const list of groups.values()) {
       const { shape } = list[0];
-      const parts = shapeOf(shape, list.length > MANY || !!this.ar || this.small);
+      const parts = shapeOf(shape, list.length > MANY || !!this.ar || this.small || this.modest);
       for (const part of ['wood', 'leaf', 'fruit']) {
         const some = parts[part] && list.filter((p) => (part === 'wood' ? shape !== 'sunflower' || p.fruit : p[part]));
         if (!some?.length) continue;
