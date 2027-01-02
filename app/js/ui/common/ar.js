@@ -68,7 +68,7 @@ export class Ar {
       <div class="row arfine" hidden>${fine('left', '⟲', t('Turn left'))}${fine('right', '⟳', t('Turn right'))}${fine('up', '↑', t('Higher'))}${fine('down', '↓', t('Lower'))}${fine('small', '−', t('Smaller'))}${fine('big', '+', t('Larger'))}${b('line', t('Line up exactly'))}</div>
       <div class="row arback" hidden>${b('again', t('Place again'))}${b('undo', t('Undo'))}</div>
       <div class="row arpick" hidden>${this.targets().map((o) => `<button type="button" class="btn" data-on="${esc(o.id)}">${esc(o.name)}</button>`).join('')}</div>
-      <div class="row">${b('real', t('True size'), true)}${b('table', t('On the table'), false)}${b('stop', t('Stop'))}</div>
+      <div class="row">${b('real', t('True size'), true)}${b('table', t('On the table'), false)}${b('stop', t('Exit'))}</div>
       <details><summary>${esc(t('More'))}</summary>${this.more()}</details></div>`;
     // a touch on the panel is not a touch on the ground
     el.querySelector('.arbar').addEventListener('beforexrselect', (e) => e.preventDefault());

@@ -37,5 +37,5 @@ test('augmented reality on Android: put down, moved, lined up by a bed, on the t
   await expect(panel).toContainText('Aim at corner 1'); await tap(); await expect(panel).toContainText('aim at corner 2');
   await fake(() => { window.fakeXr.aim = [3, -4]; }); await tap(); await expect(panel.getByRole('button', { name: 'Place again' })).toBeVisible();
   await panel.getByRole('button', { name: 'On the table' }).click(); await tap(); await expect(panel.getByRole('button', { name: 'Larger' })).toBeVisible();
-  await panel.getByRole('button', { name: 'Stop' }).click(); await expect(panel).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Exit' }).click(); await expect(panel).toHaveCount(0);
 });

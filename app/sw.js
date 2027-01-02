@@ -7,8 +7,8 @@
 const FILES = {
   // files: made by tools/offline.mjs
   'app/css/app.css': '665784170ba23dbba137',
-  'app/i18n/nl.json': '50370d23f0c7969b0cc0',
-  'app/i18n/sv.json': '90ca7cc71e2e32356d84',
+  'app/i18n/nl.json': '636a838077fa0b266cee',
+  'app/i18n/sv.json': 'a89adffb1bd22f3a8838',
   'app/icons/icon-192.png': '9691c12a5a7ace6ea912',
   'app/icons/icon-512.png': '714bdf389c6c64f2101c',
   'app/icons/icon.svg': '70875351d7c05363649f',
@@ -65,7 +65,7 @@ const FILES = {
   'app/js/ui/cloudgardens.js': 'ad3e4db90de12592dcaf',
   'app/js/ui/cloudjobs.js': '319092d29668041569a5',
   'app/js/ui/common/align.js': 'fc24ec10f6ed806b3526',
-  'app/js/ui/common/ar.js': 'b4821d172976fd6cf1b1',
+  'app/js/ui/common/ar.js': 'd093b5b96e5126136f90',
   'app/js/ui/common/cloud.js': '1a8bdd5f0aac23c37ca4',
   'app/js/ui/common/cloudmenu.js': 'dcc169dd0a1a9df7b7b5',
   'app/js/ui/common/cloudsync.js': 'cf3c35c5c963d16c1f4b',
