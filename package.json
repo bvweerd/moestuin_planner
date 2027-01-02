@@ -11,6 +11,7 @@
     "i18n": "node tools/i18n.mjs",
     "pages": "node tools/pages.mjs",
     "sw": "node tools/preload.mjs && node tools/sw.mjs",
+    "vendor": "node tools/vendor.mjs",
     "nextcloud": "node tools/nextcloud.mjs",
     "climate": "node tools/climate.mjs",
     "ui": "playwright test",
@@ -19,7 +20,8 @@
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.1",
-    "three": "0.185.1"
+    "terser": "5.51.4",
+    "three": "0.188.0"
   },
   "license": "UNLICENSED"
 }
