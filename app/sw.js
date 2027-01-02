@@ -102,11 +102,11 @@ const FILES = {
   'app/js/ui/walk3d.js': 'a4bd1cbe2a30c81a2e31',
   'app/js/ui/weather.js': '3d692e80e763f24f1329',
   'app/manifest.webmanifest': '19d718c048ffa4b46bf7',
-  'app/vendor/three/OrbitControls.js': 'faabb4e8dfd9235ee4a9',
-  'app/vendor/three/exporters/USDZExporter.js': 'd7c174be437f23a4732a',
-  'app/vendor/three/libs/fflate.module.js': '209a4412eb48ce609edb',
-  'app/vendor/three/three.core.min.js': '05b2609338c76cd65daf',
-  'app/vendor/three/three.module.min.js': '86bcee248b64f44bcfc2',
+  'app/vendor/three/OrbitControls.js': '8801a6fbfe0775849c8f',
+  'app/vendor/three/exporters/USDZExporter.js': '267542082acd14482768',
+  'app/vendor/three/libs/fflate.module.js': '51f7e38ab3b2c7b4bb55',
+  'app/vendor/three/three.core.min.js': '2c95dfa6c67c24b102dc',
+  'app/vendor/three/three.module.min.js': '3b0a1e04163df257091d',
 };
 /** Too much to fetch for everybody at once: kept when it is used. @type {Record<string, string>} */
 const LATER = {
