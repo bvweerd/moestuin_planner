@@ -10,7 +10,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   timeout: 30_000,
   expect: { timeout: 5_000 },
-  reporter: 'list',
+  reporter: process.env.CI ? [['list'], ['github']] : 'list',
   use: {
     baseURL: `http://127.0.0.1:${PORT}/app/`, locale: 'en-GB', timezoneId: 'Europe/Amsterdam', screenshot: 'only-on-failure', trace: 'retain-on-failure',
     // CHROMIUM: use a browser that is already on this computer
