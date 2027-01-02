@@ -7,6 +7,7 @@ namespace OCA\Moestuin\Controller;
 use OCA\Moestuin\AppInfo\Application;
 use OCA\Moestuin\Service\Frame;
 use OCP\AppFramework\Controller;
+use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\Attribute\FrontpageRoute;
 use OCP\AppFramework\Http\Attribute\NoAdminRequired;
 use OCP\AppFramework\Http\Attribute\NoCSRFRequired;
@@ -20,10 +21,13 @@ use OCP\IUserSession;
 use OCP\Util;
 
 /**
- * Shows the planner. It runs in a frame, so that its styles and those of Nextcloud do not get in each other's way.
- * The gardens go through WebDAV, straight from the browser: shares, versions and the trash bin are those of Files.
+ * Shows the app. It runs in a frame, so that its styles and those of Nextcloud do not get in each other's way.
+ * The plans go through WebDAV, straight from the browser: shares, versions and the trash bin are those of Files.
+ * This file is the same in every app (npm run common).
  */
 class PageController extends Controller {
+	private const TYPES = ['json' => 'application/json; charset=utf-8', 'yaml' => 'text/plain; charset=utf-8', 'html' => 'text/plain; charset=utf-8', 'gz' => 'application/octet-stream'];
+
 	public function __construct(
 		IRequest $request,
 		private Frame $frame,
@@ -38,7 +42,7 @@ class PageController extends Controller {
 	#[FrontpageRoute(verb: 'GET', url: '/')]
 	public function index(?int $file = null): TemplateResponse {
 		Util::addStyle(Application::APP_ID, 'frame');
-		$response = new TemplateResponse(Application::APP_ID, 'main', ['frame' => $this->urls->linkToRoute('moestuin.page.frame', $file === null ? [] : ['file' => $file])]);
+		$response = new TemplateResponse(Application::APP_ID, 'main', ['frame' => $this->urls->linkToRoute(Application::APP_ID . '.page.frame', $file === null ? [] : ['file' => $file])]);
 		$csp = new ContentSecurityPolicy();
 		$csp->addAllowedFrameDomain("'self'");
 		$response->setContentSecurityPolicy($csp);
@@ -53,12 +57,22 @@ class PageController extends Controller {
 		return $this->frame->page($this->session->getUser() ?? throw new \RuntimeException('no user'), $file === null ? [] : ['file' => (string)$file]);
 	}
 
-	/** The translations: not every web server hands out the .json files of an app. Nothing of a user, so also for the page in the app of a phone. */
+	/**
+	 * The data and the translations: not every web server hands out these kinds of files of an app. The version is in the address, so the
+	 * browser may keep them. Nothing of a user, so also for the page in the app of a phone.
+	 */
 	#[PublicPage]
 	#[NoCSRFRequired]
-	#[FrontpageRoute(verb: 'GET', url: '/texts/{code}', requirements: ['code' => '[a-z]{2}'])]
-	public function texts(string $code): DataDisplayResponse {
-		$file = $this->frame->folder() . '/i18n/' . (in_array($code, ['nl', 'sv'], true) ? $code : 'nl') . '.json';
-		return new DataDisplayResponse((string)file_get_contents($file), 200, ['Content-Type' => 'application/json; charset=utf-8']);
+	#[FrontpageRoute(verb: 'GET', url: '/data/{version}/{path}', requirements: ['path' => '[A-Za-z0-9/_-]+\.(json|yaml|html|traineddata\.gz)'])]
+	public function data(string $version, string $path): DataDisplayResponse {
+		$folder = realpath($this->frame->folder());
+		$file = realpath($folder . '/' . $path);
+		$type = self::TYPES[pathinfo($path, PATHINFO_EXTENSION)] ?? null;
+		if ($version !== $this->frame->version() || $folder === false || $file === false || $type === null || !str_starts_with($file, $folder . '/')) {
+			return new DataDisplayResponse('', Http::STATUS_NOT_FOUND);
+		}
+		$response = new DataDisplayResponse((string)file_get_contents($file), Http::STATUS_OK, ['Content-Type' => $type]);
+		$response->cacheFor(30 * 24 * 3600, false, true);
+		return $response;
 	}
 }

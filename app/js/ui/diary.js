@@ -3,7 +3,7 @@ import { CROP } from '../data/crops.js';
 import { newId, beds } from '../core/model.js';
 import { toIso, today, fromIso } from '../core/dates.js';
 import { t, L, num, dayLong, kgText } from './i18n.js';
-import { host } from './host.js';
+import { host } from './common/host.js';
 import { addPhoto, showPhotos, getPhoto } from './photos.js';
 import { esc, options, button, cropOptions, dot, dialog, toast, removed, bedName, bedLinks, DECIMAL, decimal, $ } from './dom.js';
 

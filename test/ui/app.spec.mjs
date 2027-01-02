@@ -282,7 +282,7 @@ test('a damaged store or link does not lock the app', async ({ page }) => {
 });
 test('works without a network after the first visit', async ({ page, context }) => {
   await start(page, { lang: 'nl' });
-  await page.evaluate(async () => { await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready; });
+  await page.goto('?lang=nl&offline=1'); // on localhost only when asked
   await page.waitForFunction(() => navigator.serviceWorker.controller);
   await context.setOffline(true);
   await page.reload();

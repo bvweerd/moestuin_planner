@@ -4,7 +4,7 @@ import { fromTemplate } from '../plan/start.js';
 import { TEMPLATES } from '../data/templates.js';
 import { sunCache } from '../analysis/index.js';
 import { PERIOD } from '../data/climate.js';
-import { host } from './host.js';
+import { host } from './common/host.js';
 import { beds } from '../core/model.js';
 import { clamp } from '../core/geom.js';
 import { dayOf, toIso, fromIso, doyOf, today } from '../core/dates.js';

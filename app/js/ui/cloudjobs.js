@@ -1,9 +1,10 @@
 // In Nextcloud: the jobs of a garden in a calendar of the user (through CalDAV) and once a week by mail. Both are off
 // until the user chooses them, per garden. The choice, and for the mail the list of jobs, is kept on the server
 // (nextcloud/lib/Controller/JobsController.php); the calendar itself is read and written straight from the browser.
-import { Cloud } from './cloud.js';
+import { Cloud } from './common/cloud.js';
+import { FILES } from './cloudgardens.js';
 import { Store } from './store.js';
-import { host } from './host.js';
+import { host } from './common/host.js';
 import { t, language, weekdayName } from './i18n.js';
 import { esc, options, dialog, toast } from './dom.js';
 import { jobItems, REMINDERS } from './tasks.js';
@@ -68,7 +69,7 @@ class Calendars {
 async function each(list, fn) { for (const x of list) await fn(x); }
 
 export function cloudJobs({ store }) {
-  const cloud = new Cloud(host), calendars = new Calendars(cloud), known = new Map(), seen = new Map();
+  const cloud = new Cloud(host, FILES), calendars = new Calendars(cloud), known = new Map(), seen = new Map();
   let chain = Promise.resolve(), timer = null, told = null;
   const link = () => store.project && Store.link(store.project.id), url = (file) => host.jobs.replace(/0$/, file);
   const send = async (method, path, data) => (await cloud.call(method, path, { body: data && JSON.stringify(data), headers: { 'Content-Type': 'application/json' } })).json();

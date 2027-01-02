@@ -6,7 +6,7 @@ import { newId } from '../core/model.js';
 import { today, toIso, weekOf, yearOf, dayOf, monthOf } from '../core/dates.js';
 import { jobForm } from './own.js';
 import { calendar, reminded } from '../output/ics.js';
-import { key } from './host.js';
+import { key } from './common/host.js';
 import { t, L, num, weekday, dayText, monthName } from './i18n.js';
 import { sosHtml } from './sos.js';
 import { T } from '../core/text.js';

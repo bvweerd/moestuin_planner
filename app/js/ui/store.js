@@ -2,11 +2,12 @@
 // Every change goes through commit(), so that it can be undone and is saved.
 import { normalise, clone, forLink, newId, number } from '../core/model.js';
 import { useOwnCrops } from '../data/crops.js';
-import { key } from './host.js';
+import { key } from './common/host.js';
+import { encodeLink, decodeLink } from './common/share.js';
 import { analyse } from '../analysis/index.js';
 
 const INDEX = key('mp.gardens'), CURRENT = key('mp.current'), DOC = key('mp.garden.'), LINK = key('mp.file.');
-const MAX_HISTORY = 80, MAX_SHARE = 5e6;
+const MAX_HISTORY = 80;
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 
 /** A short fingerprint of a garden, to see whether it was changed since the last save. */
@@ -110,27 +111,6 @@ export class Store {
   }
 }
 
-// --- share links: deflate + base64url in the address after # ----------------------------------------------------------
-async function pipe(bytes, stream, max = Infinity) {
-  const reader = new Blob([bytes]).stream().pipeThrough(stream).getReader(), parts = [];
-  for (let size = 0; ;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    size += value.length;
-    if (size > max) { await reader.cancel(); throw new Error('too large'); }
-    parts.push(value);
-  }
-  return new Uint8Array(await new Blob(parts).arrayBuffer());
-}
-export async function encodeShare(project) {
-  const z = await pipe(new TextEncoder().encode(JSON.stringify(forLink(project))), new CompressionStream('deflate-raw'));
-  let s = '';
-  for (let i = 0; i < z.length; i += 0x8000) s += String.fromCharCode(...z.subarray(i, i + 0x8000));
-  return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-export async function decodeShare(s) {
-  const z = Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
-  const p = JSON.parse(new TextDecoder().decode(await pipe(z, new DecompressionStream('deflate-raw'), MAX_SHARE)));
-  return { ...p, id: newId('g') };
-}
-export { clone };
+// --- share links: the plan in the address after # (common/share.js) --------------------------------------------------------
+export const encodeShare = (project) => encodeLink(forLink(project));
+export const decodeShare = async (s) => ({ ...await decodeLink(s), id: newId('g') });

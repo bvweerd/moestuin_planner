@@ -5,7 +5,7 @@ import { normalise } from '../core/model.js';
 import { toIso, fromIso, today } from '../core/dates.js';
 import { Store, mark } from './store.js';
 import { withPhotos, takePhotos } from './photos.js';
-import { host, key } from './host.js';
+import { host, key } from './common/host.js';
 import { t, dayLong } from './i18n.js';
 import { $, esc, toast, download } from './dom.js';
 

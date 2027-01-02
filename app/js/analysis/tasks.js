@@ -29,7 +29,7 @@ export const groupOf = (task) => IN[task.kind] ?? 'care';
 export function perBed(project, tasks) {
   const m = new Map(), code = (id) => project.objects.find((o) => o.id === id)?.code ?? '~';
   for (const x of tasks) { const at = x.p?.bed ?? x.own?.bed, id = project.objects.some((o) => o.id === at) ? at : null; m.set(id, [...(m.get(id) ?? []), x]); }
-  return [...m].sort(([a], [b]) => (a === null) - (b === null) || code(a).localeCompare(code(b), undefined, { numeric: true }));
+  return [...m].sort(([a], [b]) => Number(a === null) - Number(b === null) || code(a).localeCompare(code(b), undefined, { numeric: true }));
 }
 
 /** The days on which an own job falls in a year. The 31st becomes the last day of a shorter month. */

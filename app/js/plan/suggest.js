@@ -50,7 +50,7 @@ export function suggest(project, climate, options = {}) {
   project.plantings = big;
   return first;
 }
-function attempt(project, climate, { sunOf = () => null, from = 0 }, small) {
+function attempt(project, climate, { sunOf = /** @type {(bed: any) => any} */ (() => null), from = 0 }, small) {
   const year = project.year;
   const started = (p) => { const s = schedule(project, climate, p, year); return (s.sow ?? s.from) < from; };
   project.plantings = project.plantings.filter((p) => !replaceable(project, p) || started(p));

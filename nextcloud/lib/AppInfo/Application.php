@@ -25,6 +25,15 @@ class Application extends App implements IBootstrap {
 	/** Texts of l10n/. */
 	public const NAME = 'Kitchen garden', NEW = 'New garden', OPEN = 'Open in the garden planner';
 
+	/** The folder of index.html in the site, and the public site: a share link holds the whole plan after the #, so it opens there, without an account here. */
+	public const HOME = 'app', SHARE = 'https://bvweerd.github.io/moestuin_planner/app/';
+	/** Other hosts: those that scripts come from, and those that the app asks something (the forecast). */
+	public const LIBRARIES = [], CONNECT = ['https://api.open-meteo.com'];
+	/** "Use my place" asks the browser for the position. */
+	public const PLACE = true;
+	/** Addresses of this server that the app needs besides the usual ones: name => route. */
+	public const ROUTES = ['jobs' => ['moestuin.jobs.read', ['file' => 0]]];
+
 	public function __construct(array $urlParams = []) {
 		parent::__construct(self::APP_ID, $urlParams);
 	}

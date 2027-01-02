@@ -24,6 +24,7 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm test
       - run: npm run check
+      - run: npm run types
       - run: npm run i18n
   ui: # the page in a browser, beside the other checks; 3D is drawn on the processor and gets a machine of its own
     name: ui (${{ matrix.part }})

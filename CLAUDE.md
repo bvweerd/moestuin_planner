@@ -1,7 +1,8 @@
 # Working agreements
 
 A browser app that plans kitchen gardens and homesteads in the Netherlands and Sweden: floor plan → crops that suit the
-place → dates, rotation and jobs → diary, harvest and winter store. Structure and tools: `docs/architecture.md`.
+place → dates, rotation and jobs → diary, harvest and winter store. Structure and tools: `docs/architecture.md`;
+what holds for all four apps: `docs/shared.md`.
 
 ## Language
 
@@ -19,7 +20,7 @@ place → dates, rotation and jobs → diary, harvest and winter store. Structur
   goes into the lists of `core/sanitize.js`, or it is lost on loading.
 - The content security policy in `app/index.html` allows no inline scripts and only Open-Meteo as
   another host.
-- After every change in `app/`: `npm run sw` (offline file list and preload links; a test fails without it).
+- After every change in `app/`: `npm run offline` (offline file list and preload links; a test fails without it).
 - After a change to crops, climate, timing, pests, preserving or their texts: `npm run pages` (the pages for search engines; a test
   fails without it).
 
@@ -39,5 +40,5 @@ look for bugs, lost data, old files that no longer open, texts and safety rules,
 
 ## Before every commit
 
-`npm test && npm run check && npm run i18n`; after interface changes also `npm run ui`. A change to the timing model or the
+`npm test && npm run check && npm run types && npm run i18n`; after interface changes also `npm run ui`. A change to the timing model or the
 crop data must keep `test/plan.test.mjs` green: its ranges come from sowing calendars, not from the app.

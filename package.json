@@ -7,19 +7,22 @@
     "common": "node tools/common.mjs",
     "start": "node tools/serve.mjs 8000",
     "test": "node --test test/*.test.mjs",
-    "check": "node tools/layers.mjs && node tools/preload.mjs --check && node tools/sw.mjs --check && node tools/check.mjs",
+    "check": "node tools/layers.mjs && node tools/offline.mjs --check && node tools/check.mjs",
     "i18n": "node tools/i18n.mjs",
     "pages": "node tools/pages.mjs",
-    "sw": "node tools/preload.mjs && node tools/sw.mjs",
+    "layers": "node tools/layers.mjs",
+    "offline": "node tools/offline.mjs",
     "nextcloud": "node tools/nextcloud.mjs",
     "climate": "node tools/climate.mjs",
     "ui": "playwright test",
-    "ui:nextcloud": "playwright test -c playwright.nextcloud.config.mjs"
+    "ui:nextcloud": "playwright test -c playwright.nextcloud.config.mjs",
+    "types": "tsc -p tsconfig.types.json"
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
     "@playwright/test": "1.66.1",
-    "three": "0.185.1"
+    "three": "0.185.1",
+    "typescript": "7.1.2"
   },
   "license": "UNLICENSED"
 }

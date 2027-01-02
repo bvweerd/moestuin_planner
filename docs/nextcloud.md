@@ -1,7 +1,7 @@
 # Nextcloud
 
 The planner as an app in your own Nextcloud. Every garden is a file `<name>.moestuin.json` in the folder *Moestuin*, saved a few
-seconds after each change. Nothing goes through Google or another site; only the forecast, when switched on, asks Open-Meteo.
+seconds after each change. Nothing goes through another site; only the forecast, when switched on, asks Open-Meteo.
 
 ## Install
 
@@ -75,7 +75,7 @@ again; the **+** button makes a new one. In Files on the web a click does the sa
 ## Inside
 
 `tools/nextcloud.mjs` puts `nextcloud/` (a page, a frame, the translations, the choices for calendar and mail as settings of the user; no tables) and `app/` together. The planner runs in a
-frame, for its styles; it talks to WebDAV with the session of the page around it (`ui/cloud.js`, `ui/cloudmenu.js`) and to
+frame, for its styles; it talks to WebDAV with the session of the page around it (`ui/common/cloud.js`, `ui/common/cloudmenu.js`) and to
 CalDAV (`ui/cloudjobs.js`). `output/agenda.js` works out, without the DOM, what has to go to the calendar and what comes back: every object
 remembers in `X-MOESTUIN` what was written last. The folder `web/`
 has the version in its name, because browsers keep the files of apps for months.

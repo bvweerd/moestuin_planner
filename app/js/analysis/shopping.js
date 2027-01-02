@@ -47,7 +47,7 @@ function needed(project, plan, balanceOf) {
     r.amount = r.plants || r.grams || r.seeds;
     out.seeds.push(r);
   }
-  out.seeds.sort((a, b) => (a.stock === 'good') - (b.stock === 'good') || a.crop.id.localeCompare(b.crop.id));
+  out.seeds.sort((a, b) => Number(a.stock === 'good') - Number(b.stock === 'good') || a.crop.id.localeCompare(b.crop.id));
 
   const mat = (text, amount, unit, why, lasts = false) => { if (amount > 0) out.materials.push({ item: `material|${text}`, text, amount, unit, why, lasts }); };
   const small = beds(project).filter((b) => b.type !== 'field'), planted = plan.filter(({ p }) => p.year === year);

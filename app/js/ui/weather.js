@@ -1,6 +1,6 @@
 // Optional forecast (settings.weather, off by default): sends only the position of the chosen weather station,
 // rounded to 0.1°, to Open-Meteo. Nothing about the user or the garden goes along.
-import { key } from './host.js';
+import { key } from './common/host.js';
 import { fromIso, today } from '../core/dates.js';
 
 const KEY = key('mp.weather'), HOURS = 3;

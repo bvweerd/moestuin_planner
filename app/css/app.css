@@ -193,6 +193,12 @@ dialog { border: 1px solid var(--line); border-radius: 18px; background: var(--s
 .logform .choice { margin-bottom: 16px; } .logform .grow { min-width: 160px; } .logform .grow input { width: 100%; min-width: 0; } dialog h2:focus { outline: 0; }
 #cloud { white-space: nowrap; } @media (max-width: 640px) { #cloud:is([data-state=saved], [data-state=saving], [data-state=offline], [data-state=loose]) span { display: none; } } /* a phone: the cloud and its colour say it */
 #cloud[data-state=saved] { border-color: var(--accent); } #cloud[data-state=offline], #cloud[data-state=conflict], #cloud[data-state=gone], #cloud[data-state=readonly] { background: var(--warn-bg); color: var(--warn); }
+/* the dialog with all gardens and a message (common/cloudmenu.js) */
+.cloud-box { max-width: 620px; width: 92vw; }
+.cloud-box ul { list-style: none; margin: 10px 0; padding: 0; max-height: 44vh; overflow-y: auto; } .cloud-box li { padding: 6px 0; border-bottom: 1px solid var(--line); } .cloud-box li small { display: block; color: var(--muted); }
+.cloud-box .link { border: 0; background: none; padding: 2px 0; font-weight: 600; color: var(--accent); text-decoration: underline; cursor: pointer; text-align: left; overflow-wrap: anywhere; }
+.cloud-box .warn { background: var(--warn-bg); color: var(--warn); padding: 6px 10px; border-radius: 6px; } .cloud-box .buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.cloud-note { position: fixed; bottom: 46px; left: 50%; transform: translateX(-50%); z-index: 9; max-width: 90vw; background: var(--text); color: var(--bg); padding: 8px 14px; border-radius: 8px; visibility: hidden; } .cloud-note.on { visibility: visible; }
 /* a new garden on a phone: the name on a line of its own, the two numbers beside each other */
 @media (max-width: 640px) { .formgrid.people { grid-template-columns: 1fr 1fr; } .formgrid.people > label:has([name=name]) { grid-column: 1 / -1; } }
 /* a list or button with long words, or a wide font, gives way: it never makes a page wider than the phone */

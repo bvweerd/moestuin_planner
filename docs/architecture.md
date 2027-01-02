@@ -100,8 +100,8 @@ Console who owns the site.
 
 ## Where it runs
 
-`ui/host.js`: `host` is null on the public site. In Nextcloud (docs/nextcloud.md) it tells the user and the addresses, names in the
-browser's storage get the user in front (`key()`), `ui/cloudmenu.js` keeps every garden in step with its file, and
+`ui/common/host.js`: `host` is null on the public site. In Nextcloud (docs/nextcloud.md) it tells the user and the addresses, names in the
+browser's storage get the user in front (`key()`), `ui/common/cloudmenu.js` keeps every garden in step with its file (`ui/cloudgardens.js` says what a garden is), and
 `ui/cloudjobs.js` with `output/agenda.js` its jobs with a calendar and the weekly mail.
 
 ## The interface
@@ -118,7 +118,7 @@ browser's storage get the user in front (`key()`), `ui/cloudmenu.js` keeps every
   keeps it when the plan grew, `spent()` adds up. The app knows no prices, and the printed list leaves them out.
 - `watering()` takes off the `litres` of the diary entries of the last 7 days: from the bed of the entry, or without a bed from all beds after their need.
   An entry without litres counts for nothing; the bed only says that it was watered.
-- Icons are in `ui/icons.js`, one style; `data-icon` in `index.html`. Emoji only belong to content (jobs, recipes).
+- Icons are in `ui/common/icons.js`, one style; `data-icon` in `index.html`. Emoji only belong to content (jobs, recipes).
 - What removes something calls `removed(store)`: a message with “Undo”. No question beforehand.
 - One main button (`.primary`) per screen or panel; what is set once goes into a folded part (`details.fold`).
 
@@ -132,22 +132,16 @@ the sky and a landscape as a backdrop (windmill and poplars, or hills with spruc
 at eye height, without three.js. The wind is a line in the vertex shader; `wind` in `land3d.js` is the one clock. With “Movement” on, the picture is drawn at most 30 times a
 second; a slow device gets fewer pixels and then a still picture (`pace()`). It starts off when the device asks for less movement. A house is of brick in the Netherlands and red boards in Sweden. It is loaded at the first use; without WebGL the plan stays. A field is drawn with fewer plants than it
 has (at most about 13 000 in all). Seasons and sizes are a picture, not a calculation. Updating three.js: change the version in
-`package.json`, copy the files listed in `test/files.test.mjs`, run `npm run sw`.
+`package.json`, copy the files listed in `test/files.test.mjs`, run `npm run offline`.
 
 **Augmented reality** (`ui/ar3d.js`, placing without the DOM in `output/align.js`). The button appears only on a device that can do it. Android: WebXR `immersive-ar` with
 `hit-test` and `dom-overlay`; the garden stands where the phone aims, one tap puts it down, and then the fingers move it
 (where each points at the ground). Exact: two corners of a real bed or house; GPS and compass are metres and degrees off. The same scene is drawn, in `Garden3d.world`, with fewer plants and without sky and landscape; an invisible ground hides what is under it. iPhone: no WebXR,
 so `still()` bakes one day into plain meshes and three's `USDZExporter` makes a file for Quick Look. The page never sees the picture of the camera.
 
-## Shared with the other two apps
+## Shared with the other apps
 
-The kitchen garden planner, the electrical planner and the building app look and work the same. `app/js/ui/common/` is byte for byte the
-same in all three: `icons.js` (one set of line icons), `shell.js` (menus, the message with *Undo*, a file to download) and `onplan.js`
-(guides, free space, the bar at what is selected, a tool dragged onto the plan). They know nothing of one app. To change one: change it
-here, run `npm run common -- --give` with the three repositories beside each other, and test all three. `npm run common` compares the files
-with `tools/common.json`; a test does the same, so that a change in one app only does not go unseen.
-Of the Nextcloud apps `nextcloud/lib/Direct/`, `DirectController.php` (opening from the phone app) and `nextcloud/js/files.js` are shared too; there
-only the PHP namespace differs. What an app calls itself, its files and its folder stand in `nextcloud/lib/AppInfo/Application.php`.
+The four apps are made the same way, and share modules, tools and the Nextcloud parts: [shared.md](shared.md).
 
 ## Tools
 
@@ -155,7 +149,8 @@ only the PHP namespace differs. What an app calls itself, its files and its fold
 |---|---|
 | `npm test` | Node tests of the planning, analysis, format, translations and offline list |
 | `npm run check` | layers, `sw.js`, all crop data, and 688 plans: 43 places × 4 templates × 4 years |
+| `npm run types` | types in JSDoc, of everything but the screens (`ui/`) |
 | `npm run i18n` | missing, unused or damaged translations (`node tools/i18n.mjs --list` prints all texts) |
 | `npm run ui` | Playwright: every screen, three languages, light and dark, phone and desktop, axe. `CHROMIUM=/path` uses your own browser |
-| `npm run sw` | renews the `modulepreload` links in `app/index.html` (so the browser fetches every module at once) and the file list and version in `app/sw.js` |
+| `npm run offline` | renews the `modulepreload` links in `app/index.html` (so the browser fetches every module at once) and the file list and version in `app/sw.js` |
 | `npm run climate` | fetches the climate data anew from KNMI and SMHI (some minutes) |

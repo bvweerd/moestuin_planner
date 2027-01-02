@@ -13,7 +13,7 @@ import { seedState } from './shopping.js';
 
 export const NOT_CHECKED = T('Not checked: the exact variety, your soil life, wind, drainage, slopes, local rules for sheds and wells, and the weather of this year.');
 
-export function checks(project, climate, plan, sunOf = () => null) {
+export function checks(project, climate, plan, sunOf = /** @type {(bed: any) => any} */ (() => null)) {
   const out = [];
   const msg = (level, code, text, params, ref) => out.push({ level, code, text, params, ref });
   const names = new Map(project.objects.map((o) => [o.id, o]));

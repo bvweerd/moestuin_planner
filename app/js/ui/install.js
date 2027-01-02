@@ -1,6 +1,6 @@
 // “Install as an app” in the menu. Chrome, Edge and Samsung Internet hand over their own window (beforeinstallprompt); an iPhone
 // and the other browsers of a phone do not, so there the button tells where to find it. Hidden inside the installed app.
-import { host } from './host.js';
+import { host } from './common/host.js';
 import { t } from './i18n.js';
 import { $, esc, dialog } from './dom.js';
 

@@ -1,7 +1,7 @@
 // Photos of the diary. They live in IndexedDB of this browser, not in the project: that has to fit in localStorage. The
 // diary entry holds their ids; a saved file takes the photos along, a share link does not.
 // In Nextcloud they are files beside the garden (cloud.js).
-import { key } from './host.js';
+import { key } from './common/host.js';
 
 const DAY = 864e5, SIZE = 1280, IMAGE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/, ID = /^[\w-]{1,60}$/;
 let db = null;

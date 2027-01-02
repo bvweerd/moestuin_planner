@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { commonProblems } from '../tools/common.mjs';
 import { align, spaces } from '../app/js/ui/common/onplan.js';
 
-test('the files that belong to three apps are the ones in tools/common.json', () => assert.deepEqual(commonProblems(), []));
+test('the files that belong to every app are the ones in tools/common.json', () => assert.deepEqual(commonProblems(), []));
 
 const box = (x0, y0, x1, y1) => ({ x0, y0, x1, y1 });
 test('a dragged box lines up with edges and middles that are near, in each direction apart', () => {

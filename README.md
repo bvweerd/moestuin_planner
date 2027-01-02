@@ -45,9 +45,9 @@ No build step and no framework: plain ES modules on GitHub Pages.
 
 ```sh
 npm start        # http://127.0.0.1:8000/app/
-npm ci && npm test && npm run check && npm run i18n && npm run ui
+npm ci && npm test && npm run check && npm run types && npm run i18n && npm run ui
 npm run nextcloud    # packs the Nextcloud app; npm run ui:nextcloud tests it in a real Nextcloud (needs PHP 8.3)
-npm run sw       # after every change in app/: renews the offline file list
+npm run offline  # after every change in app/: renews the offline file list
 ```
 
 [Plan](docs/plan.md) · [Architecture](docs/architecture.md) · [Sources](docs/sources.md) · [Nextcloud](docs/nextcloud.md) · [Open work](docs/open-work.md) · [Working agreements](CLAUDE.md)

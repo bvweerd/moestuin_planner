@@ -16,7 +16,7 @@ import { T } from '../core/text.js';
 import { t, L, num, dayText, areaText, kgText } from './i18n.js';
 import { esc, field, input, number, check, select, button, cropOptions, options, dot, toast, removed, bedName, download, dialog, $ } from './dom.js';
 import { icon as uiIcon } from './common/icons.js';
-import { key } from './host.js';
+import { key } from './common/host.js';
 import { Canvas } from './canvas.js';
 import tasks, { bedJobs, item } from './tasks.js';
 import diary, { logDialog, LOG } from './diary.js';

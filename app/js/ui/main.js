@@ -7,6 +7,7 @@ import { chooseLanguage, setLanguage, language, translateDom, t, LANGUAGES, miss
 import { $, esc, toast, download, resetFields, scrollable } from './dom.js';
 import { icon, drawIcons } from './common/icons.js';
 import { menu } from './common/shell.js';
+import { offline } from './common/offline.js';
 import { newGarden, settings, gardenList, help, print } from './dialogs.js';
 import { withPhotos, takePhotos, tidy } from './photos.js';
 import { saved as savedAs, slug, persist, remind, restoreAll, say, absent, awayText } from './backup.js';
@@ -19,9 +20,9 @@ import { NotAProject } from '../core/sanitize.js';
 import { newId } from '../core/model.js';
 import { T } from '../core/text.js';
 import { forecast } from './weather.js';
-import { cloudMenu } from './cloudmenu.js';
+import { cloudGardens } from './cloudgardens.js';
 import { cloudJobs } from './cloudjobs.js';
-import { host, key } from './host.js';
+import { host, key, dataUrl } from './common/host.js';
 import './install.js';
 import garden, { loadPicture, firstMode } from './garden.js';
 import crops from './crops.js';
@@ -181,7 +182,7 @@ $('#filePicture').addEventListener('change', (e) => { const f = e.target.files[0
 // --- language --------------------------------------------------------------------------------------------------------
 async function useLanguage(code) {
   let dict = {};
-  if (code !== 'en') try { dict = await (await fetch(host ? host.texts.replace(/xx$/, code) : `i18n/${code}.json`)).json(); } catch { code = 'en'; }
+  if (code !== 'en') try { dict = await (await fetch(dataUrl(`app/i18n/${code}.json`))).json(); } catch { code = 'en'; }
   setLanguage(code, dict);
   document.documentElement.lang = code;
   try { localStorage.setItem(key('mp.lang'), code); } catch { /* private window */ }
@@ -208,16 +209,12 @@ await useLanguage(chooseLanguage(new URLSearchParams(location.search).get('lang'
 drawIcons();
 if (host) { $('#save span').dataset.key = T('Download'); translateDom(); } // the gardens are saved by themselves: this button makes a copy
 window.__app = { store, ctx, missing, language };
-if (host) { cloud = window.__app.cloud = await cloudMenu({ store, goto, newGarden: () => newGarden(ctx) }); if (!host.direct) ctx.jobs = cloudJobs({ store }); }
+if (host) { cloud = window.__app.cloud = cloudGardens({ store, goto, newGarden: () => newGarden(ctx) }); if (!host.direct) ctx.jobs = cloudJobs({ store }); }
 await boot();
 remind(store, saveFile);
 tidy(store.gardens().map((g) => Store.read(g.id) ?? {})).catch(() => {});
 if (cloud) { cloud.begin(); ctx.jobs?.begin(); }
 window.__app.ready = true;
-if (!host && 'serviceWorker' in navigator && location.protocol === 'https:') {
-  const had = Boolean(navigator.serviceWorker.controller);
-  navigator.serviceWorker.register('sw.js').catch(() => {});
-  navigator.serviceWorker.addEventListener('controllerchange', function fresh() { // a message with a button (the reminder of a backup) goes first
-    if (had) { if ($('#toast.on button:not([hidden])')) setTimeout(fresh, 5000); else toast(t('A new version is ready; it opens the next time.')); }
-  });
-}
+// a message with a button, such as the reminder to save, goes first
+const say = async (...x) => { while ($('#toast.on button:not([hidden])')) await new Promise((r) => { setTimeout(r, 1000); }); toast(...x); };
+offline({ say, keep: () => { store.saveNow(); if (store.failed) changed('save-failed'); return !store.failed; } }).catch((e) => console.warn('offline', e));
