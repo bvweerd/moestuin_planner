@@ -65,7 +65,7 @@ const FILES = {
   'app/js/ui/cloudgardens.js': 'ad3e4db90de12592dcaf',
   'app/js/ui/cloudjobs.js': '319092d29668041569a5',
   'app/js/ui/common/cloud.js': '1a8bdd5f0aac23c37ca4',
-  'app/js/ui/common/cloudmenu.js': '8abf9a4726784ffd0310',
+  'app/js/ui/common/cloudmenu.js': 'dcc169dd0a1a9df7b7b5',
   'app/js/ui/common/cloudsync.js': 'cf3c35c5c963d16c1f4b',
   'app/js/ui/common/direct.js': 'a6c7718cfd2ff62ff756',
   'app/js/ui/common/host.js': 'df95cf68a6eccd274e87',
