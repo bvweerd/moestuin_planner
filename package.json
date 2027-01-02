@@ -5,7 +5,7 @@
   "description": "Plan a kitchen garden or homestead in the Netherlands or Sweden, from floor plan to winter store",
   "scripts": {
     "lint": "eslint .",
-    "prepare": "git config core.hooksPath .githooks",
+    "prepare": "git config core.hooksPath .githooks || exit 0",
     "common": "node tools/common.mjs",
     "start": "node tools/serve.mjs 8000",
     "test": "node --test test/*.test.mjs",
