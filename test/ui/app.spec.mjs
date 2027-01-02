@@ -84,7 +84,7 @@ test('three modes: the floor plan, the crops, or only looking', async ({ page })
   await expect(page.locator('#sideBody [data-set="o.crop"]')).toBeDisabled(); await page.locator('#canvas').focus(); await page.keyboard.press('Delete'); await page.keyboard.press('ArrowDown');
   expect(await project(page)).toEqual(all);
   await page.reload(); await page.locator('#canvas .plot').waitFor(); expect(await mode()).toBe('look');
-  await page.locator('#canvas').focus(); await page.keyboard.press('1'); expect(await mode()).toBe('plan'); await click(); expect(await chosen()).toBe(bed.id);
+  await page.locator('#canvas').focus(); await page.keyboard.press('1'); expect(await mode()).toBe('plan'); await expect(async () => { await click(); expect(await chosen()).toBe(bed.id); }).toPass(); // the tools come in and move the plan
   await page.reload(); await page.locator('#canvas .plot').waitFor(); expect(await mode()).toBe('plant'); // never again on the floor plan by itself
 });
 test('fill the beds from the wish list; own changes stay', async ({ page }) => {
