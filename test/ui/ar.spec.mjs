@@ -23,3 +23,19 @@ test('augmented reality on an iPhone: a model of the garden, on the table or in 
     await page.evaluate(() => document.querySelector('dialog .armodel').replaceChildren());
   }
 });
+
+test('augmented reality on Android: put down, moved, lined up by a bed, on the table, and away again', async ({ page }) => {
+  await page.addInitScript({ path: 'tools/fakexr.js' });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await start(page); await open3d(page);
+  const panel = page.locator('#ar'), fake = (f) => page.evaluate(f), tap = async () => { await page.waitForTimeout(300); await fake(() => window.fakeXr.tap()); };
+  await page.click('[data-act=ar]');
+  await expect(panel.locator('p[role=status]')).toContainText(/Tap|tap/, { timeout: 15_000 });
+  await tap(); await expect(panel.getByRole('button', { name: 'Line up exactly' })).toBeVisible();
+  await fake(() => window.fakeXr.drag([[0, -4]], [[1, -5]])); await panel.getByRole('button', { name: 'Undo' }).click();
+  await panel.getByRole('button', { name: 'Line up exactly' }).click(); await panel.locator('.arpick button').first().click();
+  await expect(panel).toContainText('Aim at corner 1'); await tap(); await expect(panel).toContainText('aim at corner 2');
+  await fake(() => { window.fakeXr.aim = [3, -4]; }); await tap(); await expect(panel.getByRole('button', { name: 'Place again' })).toBeVisible();
+  await panel.getByRole('button', { name: 'On the table' }).click(); await tap(); await expect(panel.getByRole('button', { name: 'Larger' })).toBeVisible();
+  await panel.getByRole('button', { name: 'Stop' }).click(); await expect(panel).toHaveCount(0);
+});

@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { still } from '../app/js/ui/ar3d.js';
-import { onPoints, inFront, onTable, moved, dragged, longSide, nearBed, inRoom } from '../app/js/output/align.js';
+import { onPoints, inFront, onTable, moved, dragged, inRoom } from '../app/js/ui/common/align.js';
+import { longSide, nearBed } from '../app/js/output/align.js';
 
 const G = { w: 10, h: 6 }, near = (a, b) => a.forEach((v, i) => assert.ok(Math.abs(v - b[i]) < 1e-6, `${a} is not ${b}`));
 

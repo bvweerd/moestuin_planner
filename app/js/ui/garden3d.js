@@ -13,7 +13,7 @@ import { BUILD, LONG, chimneyOf } from './things3d.js';
 import { Sky, landscape, groundMat, moonOf, wind } from './land3d.js';
 import { Life } from './life3d.js';
 import { Walk } from './walk3d.js';
-import { Ar, still, usdz } from './ar3d.js';
+import { GardenAr, still, usdz } from './ar3d.js';
 
 const MANY = 700, AR_MOST = 2500; // so many plants of one shape get the light version; plants at most over the camera
 const FRAME = 1000 / 31, SLOW = 95; // ms: the time between two pictures, and when a device is too slow
@@ -184,7 +184,7 @@ export class Garden3d {
       if (!this.ar || this.ar.stopping) return;
       this.modest = true; const { shadow } = this.sun; shadow.mapSize.set(1024, 1024); shadow.map?.dispose(); shadow.map = null; refresh();
     };
-    this.ar = new Ar(this, { doy, onDay: (d) => (d == null ? this.dress() : onDay(d)), onReady: light, onEnd: back });
+    this.ar = new GardenAr(this, { doy, onDay: (d) => (d == null ? this.dress() : onDay(d)), onReady: light, onEnd: back });
     camera.near = 0.03; camera.far = 500; camera.updateProjectionMatrix(); // the phone comes close; three.js hands these on to the session
     await this.ar.start();
   }
@@ -192,7 +192,7 @@ export class Garden3d {
   model(size) {
     const again = (small) => { this.small = small; this.show(this.project, this.shown); };
     let scene; try { again(true); scene = still(this, size); } finally { again(false); }
-    return usdz(scene);
+    return import('../../vendor/three/exporters/USDZExporter.js').then((m) => usdz(scene, m.USDZExporter));
   }
   clear(group) { group.traverse((x) => { if (x.isSprite) { x.material.map.dispose(); x.material.dispose(); } else if (x.geometry && !x.userData.shared) x.geometry.dispose(); x.dispose?.(); }); group.clear(); }
 
