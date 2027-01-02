@@ -34,7 +34,7 @@ Begin je midden in het seizoen, dan plant de app vanaf vandaag: koop plantjes wa
 - **Wat het kostte**: vink af wat je kocht en vul in wat je betaalde; onder de lijst staat het totaal van het jaar.
 - **Eigen gewassen, klussen en recepten**: de knoppen staan bij *Gewassen*, *Te doen* en *Recepten*.
 - **Leren van je oogst**: weeg een jaar lang de hele oogst van een gewas in het logboek, dan past de verwachting voor het volgende jaar zich aan.
-- **Foto's**: voeg ze toe in het logboek. Ze blijven in deze browser; *Opslaan* zet ze in het bestand, een deellink niet.
+- **Foto's**: voeg ze toe in het logboek. Ze blijven in deze browser; *Opslaan als bestand* neemt ze mee, een deellink niet.
 - **Dieren en compost**: staan bij *Zelfvoorzienend*, met wat dieren geven en eten, en wat je zelf aan compost en mest maakt.
 - **Fruitbomen**: teken een akker en voeg een fruitboom toe, of kies bij een getekende boom welke vrucht het is. Staat hij er al, vul
   dan het jaar in waarin hij geplant is: dan klopt de oogst.

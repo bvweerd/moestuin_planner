@@ -134,7 +134,7 @@ second; a slow device gets fewer pixels and then a still picture (`pace()`). It 
 has (at most about 13 000 in all). Seasons and sizes are a picture, not a calculation. Updating three.js: change the version in
 `package.json`, run `npm run vendor` (it copies the files and minifies the two big ones) and `npm run offline`.
 
-**Augmented reality** (`ui/common/ar.js` and `align.js`, shared with Buildplans and timber_frame_construction; what only a garden needs is in `ui/ar3d.js` and `output/align.js`). The button appears only on a device that can do it. Android: WebXR `immersive-ar` with
+**Augmented reality** (`ui/common/ar.js` and `align.js`, shared with Buildplans and timber_frame_construction; what only a garden needs is in `ui/ar3d.js` and `output/align.js`). On a device that cannot do it, the button says which can. Android: WebXR `immersive-ar` with
 `hit-test` and `dom-overlay`; the garden stands where the phone aims, one tap puts it down, and then the fingers move it
 (where each points at the ground). Exact: two corners of a real bed or house; GPS and compass are metres and degrees off. The same scene is drawn, in `Garden3d.world`, with fewer plants and without sky and landscape; an invisible ground hides what is under it. iPhone: no WebXR,
 so `still()` bakes one day into plain meshes and three's `USDZExporter` makes a file for Quick Look. The page never sees the picture of the camera.

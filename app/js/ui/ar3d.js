@@ -6,7 +6,7 @@ import { nearBed, longSide } from '../output/align.js';
 import { t } from './i18n.js';
 import { esc, bedName, toast } from './dom.js';
 import { OBJECTS } from '../core/model.js';
-export { arKind, usdz } from './common/ar.js';
+export { arKind, noAr, usdz } from './common/ar.js';
 
 const HINT = {
   real: () => t('The lines show where the garden comes. Tap to put it down; you can still move it after that.'), table: () => t('Aim at a table or the floor and tap to put the garden there.'),

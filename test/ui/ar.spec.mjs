@@ -5,9 +5,9 @@ import { start } from './helpers.mjs';
 test.setTimeout(90_000); // the model is made on the processor, as in garden3d.spec
 
 const open3d = async (page) => { await page.click('[data-act=threeD]'); await expect(page.locator('#canvas3d')).toBeVisible({ timeout: 30_000 }); };
-test('augmented reality: no button on a device that cannot do it', async ({ page }) => {
+test('augmented reality: a device that cannot do it says which can', async ({ page }) => {
   await start(page); await open3d(page); await page.waitForTimeout(300);
-  await expect(page.locator('[data-act=ar]')).toBeHidden();
+  await page.click('[data-act=ar]'); await expect(page.locator('.tell')).toContainText('Android: Chrome'); await page.click('.tell .primary'); await expect(page.locator('.tell')).toHaveCount(0);
 });
 test('augmented reality on an iPhone: a model of the garden, on the table or in true size', async ({ page }) => {
   await page.addInitScript(() => { const old = DOMTokenList.prototype.supports; DOMTokenList.prototype.supports = function (x) { return x === 'ar' || old.call(this, x); }; });

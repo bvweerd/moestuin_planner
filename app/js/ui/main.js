@@ -23,7 +23,7 @@ import { forecast } from './weather.js';
 import { cloudGardens } from './cloudgardens.js';
 import { cloudJobs } from './cloudjobs.js';
 import { host, key, dataUrl } from './common/host.js';
-import './install.js';
+import { offerInstall } from './common/install.js';
 import garden, { loadPicture, firstMode } from './garden.js';
 import crops from './crops.js';
 import calendar from './calendar.js';
@@ -141,7 +141,7 @@ window.addEventListener('storage', (e) => store.elsewhere(e.key, e.newValue));
 document.addEventListener('visibilitychange', () => { if (document.hidden) store.flush(); });
 
 $('#nav').addEventListener('click', (e) => { const a = e.target.closest('a'); if (a) { e.preventDefault(); goto(a.dataset.to); } });
-menu($('#menu'));
+menu($('#menu')); offerInstall($('#install'));
 $('#name').addEventListener('change', (e) => store.commit((p) => { p.name = e.target.value.trim(); }));
 const saveFile = async () => { document.activeElement?.blur(); // a field that is being typed in counts too
   const p = store.project;

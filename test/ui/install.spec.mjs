@@ -11,11 +11,11 @@ test('install: on a computer only when the browser offers it, and its own window
   await page.click('#install'); expect(await page.evaluate(() => window.prompted)).toBe(1);
   await page.click('#menuBtn'); await expect(page.locator('#install')).toBeHidden(); // used, until the browser offers it again
 });
-for (const [name, userAgent, text] of [['Android', ANDROID, 'Install app'], ['iPhone', IPHONE, 'Save your garden as a file first']]) test.describe(name, () => {
+for (const [name, userAgent, text] of [['Android', ANDROID, 'Install app'], ['iPhone', IPHONE, 'Save your plan as a file first']]) test.describe(name, () => {
   test.use({ userAgent, viewport: { width: 375, height: 812 } });
   test('install: always in the menu, with the way to do it', async ({ page }) => {
     await start(page); await menu(page, '#install');
-    await expect(page.locator('#dlg')).toContainText(text); await page.click('#dlg .primary');
+    await expect(page.locator('.tell')).toContainText(text); await page.click('.tell .primary');
     await page.evaluate(() => window.dispatchEvent(new Event('appinstalled'))); await page.click('#menuBtn'); await expect(page.locator('#install')).toBeHidden();
   });
   test('install: not inside the installed app', async ({ page }) => {
