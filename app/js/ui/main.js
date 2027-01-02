@@ -217,4 +217,4 @@ if (cloud) { cloud.begin(); ctx.jobs?.begin(); }
 window.__app.ready = true;
 // a message with a button, such as the reminder to save, goes first
 const say = async (...x) => { while ($('#toast.on button:not([hidden])')) await new Promise((r) => { setTimeout(r, 1000); }); toast(...x); };
-offline({ say, keep: () => { store.saveNow(); if (store.failed) changed('save-failed'); return !store.failed; } }).catch((e) => console.warn('offline', e));
+offline({ say, keep: () => { store.saveNow(); if (store.failed) store.emit('save-failed'); return !store.failed; } }).catch((e) => console.warn('offline', e));
