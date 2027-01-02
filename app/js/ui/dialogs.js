@@ -16,6 +16,7 @@ import { esc, dialog, options, toast, confirmBox, $ } from './dom.js';
 import { taskTitle } from './tasks.js';
 import { calendarHtml, table } from './calendar.js';
 import { shopTables } from './shop.js';
+import { lastBackup, promise, saveAll, openButton, wireOpen } from './backup.js';
 
 const COUNTRY = { NL: 'Netherlands', SE: 'Sweden' };
 export function stationSelect(value) {
@@ -38,15 +39,17 @@ export async function newGarden(ctx, first = false) {
   const guess = ctx.project?.location.station ?? (language() === 'sv' ? 'se-stockholm' : 'nl-de-bilt'), old = ctx.project?.settings;
   const r = await dialog(`<h2>${esc(t(first ? 'Welcome to your kitchen garden' : 'New garden'))}</h2>
     <p class="muted">${esc(t('The plan, the crops and all dates follow from the place. You can change everything later.'))}</p>
+    ${first ? `<div class="row"><span>${esc(t('Do you have a file with your garden or a backup?'))}</span>${openButton('small')}</div><p class="msg warn" data-says role="alert" hidden></p>` : ''}
     <div class="formgrid people"><label class="full">${esc(t('Where is the garden?'))} <span class="with">${stationSelect(guess)}${near}</span><small>${esc(t('Choose the nearest place with a similar height. The dates are the average last and first frost.'))}</small></label>
       <label>${esc(t('Name'))} <input name="name" maxlength="120" placeholder="${esc(t('My kitchen garden'))}"></label><label>${esc(t('Adults'))} <input type="number" name="adults" min="0" max="50" value="${old?.adults ?? 2}"></label><label>${esc(t('Children'))} <input type="number" name="children" min="0" max="50" value="${old?.children ?? 0}"></label></div>
     <fieldset class="cards"><legend>${esc(t('Start with'))}</legend>${Object.entries(TEMPLATES).map(([k, x], i) => `<label class="card"><input type="radio" name="template" value="${k}"${i === 0 ? ' checked' : ''}><b>${esc(t(x.label))}</b><span class="muted">${esc(t(x.text))}</span>${miniature(x)}</label>`).join('')}</fieldset>
-    <div class="buttons">${first ? '' : `<button class="btn" value="" formnovalidate>${esc(t('Cancel'))}</button>`}<button class="btn primary" value="ok">${esc(t('Start'))}</button></div>`, { cls: 'wide', onReady: wireNear });
+    <div class="buttons">${first ? '' : `<button class="btn" value="" formnovalidate>${esc(t('Cancel'))}</button>`}<button class="btn primary" value="ok">${esc(t('Start'))}</button></div>`, { cls: 'wide', onReady: (f) => { wireNear(f); wireOpen(f); if (first) f.elements.station.focus(); } });
   if (!r) return false;
   const { station, name, adults, children, template } = r.data;
-  const { project } = fromTemplate(template, { name: name.trim() || t(TEMPLATES[template].label), location: { station }, settings: { adults: Number(adults) || 0, children: Number(children) || 0 } }, sunCache, today());
+  const { project, less } = fromTemplate(template, { name: name.trim() || t(TEMPLATES[template].label), location: { station }, settings: { adults: Number(adults) || 0, children: Number(children) || 0 } }, sunCache, today());
   ctx.ui.wholeYear = true; ctx.ui.missing = null;
   ctx.store.open(project); ctx.goto('garden');
+  if (less) toast(t('This plot is too small for what you asked. Planned now: {n} % of your food, with {m} % reserve for a bad year.', { n: less.share, m: less.reserve }));
   return true;
 }
 
@@ -79,19 +82,21 @@ export async function settings(ctx) {
 }
 
 export async function gardenList(ctx) {
-  const list = ctx.store.gardens();
-  const r = await dialog(`<h2>${esc(t('My gardens'))}</h2><ul class="log">${list.map((g) => `<li><button class="link" value="open:${esc(g.id)}"><b>${esc(g.name || t('Garden'))}</b></button>${g.id === ctx.project.id ? `<span class="pill l-good">${esc(t('open'))}</span>` : `<button class="btn small danger" value="del:${esc(g.id)}">${esc(t('Delete'))}</button>`}</li>`).join('')}</ul><p class="hint">${esc(t('Gardens are kept in this browser. Save a file now and then as a backup or to take them to another device.'))}</p><div class="buttons"><button class="btn" value="">${esc(t('Close'))}</button><button class="btn primary" value="new">${esc(t('New garden'))}</button></div>`);
+  const list = ctx.store.all(), kept = await promise();
+  const r = await dialog(`<h2>${esc(t('My gardens'))}</h2><ul class="log">${list.map((g) => `<li><div><button class="link" value="open:${esc(g.id)}"><b>${esc(g.name || t('Garden'))}</b></button><small class="muted">${esc(lastBackup(g.id))}</small></div>${g.id === ctx.project.id ? `<span class="pill l-good">${esc(t('open'))}</span>` : `<button class="btn small danger" value="del:${esc(g.id)}">${esc(t('Delete'))}</button>`}</li>`).join('')}</ul><p class="hint">${esc(t('Gardens are kept in this browser. Save a file now and then as a backup or to take them to another device.'))} ${esc(kept)}</p>
+    <div class="row"><button class="btn" value="backup">${esc(t('Save all gardens in one file'))}</button>${openButton()}</div><p class="msg warn" data-says role="alert" hidden></p><div class="buttons"><button class="btn" value="">${esc(t('Close'))}</button><button class="btn primary" value="new">${esc(t('New garden'))}</button></div>`, { onReady: wireOpen });
   if (!r) return;
   const [act, id] = r.action.split(':');
   if (act === 'new') await newGarden(ctx);
+  if (act === 'backup') await saveAll(ctx.store);
   if (act === 'open') { ctx.store.openId(id); ctx.goto('garden'); }
   if (act === 'del' && await confirmBox(t('Delete “{name}” for good?', { name: list.find((g) => g.id === id)?.name }), t('Delete'))) { ctx.store.remove(id); await gardenList(ctx); }
 }
 
 export function help() {
-  const keys = [['V / Esc', t('Select')], [t('Drag'), t('Move; on an empty spot: shift the plan')], [t('Wheel or two fingers'), t('Zoom')], [t('Arrows'), t('Move the selection a little (Shift: 1 m)')], ['Del', t('Delete')], ['Ctrl+D', t('Duplicate')], ['Ctrl+Z / Ctrl+Y', t('Undo / redo')], ['+ − 0', t('Zoom in, out, fit')]];
+  const keys = [['1 · 2 · 3', t('Floor plan · Planting · Look')], ['V / Esc', t('Select')], [t('Drag'), t('Move; on an empty spot: shift the plan')], [t('Wheel or two fingers'), t('Zoom')], [t('Arrows'), t('Move the selection a little (Shift: 1 m)')], ['Del', t('Delete')], ['Ctrl+D', t('Duplicate')], ['Ctrl+Z / Ctrl+Y', t('Undo / redo')], ['+ − 0', t('Zoom in, out, fit')]];
   return dialog(`<h2>${esc(t('How it works'))}</h2><ol class="steps">
-    <li>${esc(t('Garden: draw your plot with beds, greenhouse, trees and buildings; a map can go underneath.'))}</li><li>${esc(t('Wish list: say what you want to eat, or let Self-sufficiency work out the areas.'))}</li><li>${esc(t('Fill the beds: the app chooses place and date. Move, resize or change anything; what you changed stays.'))}</li>
+    <li>${esc(t('Garden: draw your plot with beds, greenhouse, trees and buildings; a map can go underneath.'))}</li><li>${esc(t('Above the plan you choose what can be changed: the floor plan, the planting, or nothing. So a finished plan does not move by accident.'))}</li><li>${esc(t('Wish list: say what you want to eat, or let Self-sufficiency work out the areas.'))}</li><li>${esc(t('Fill the beds: the app chooses place and date. Move, resize or change anything; what you changed stays.'))}</li>
     <li>${esc(t('To do: tick off what you did. The dates that follow move along.'))}</li><li>${esc(t('Diary and Winter store: weigh the harvest and see what to preserve, how, and until when it keeps.'))}</li><li>${esc(t('In autumn go to the next year with ›: the rotation remembers what grew where.'))}</li></ol>
     <h3>${esc(t('Keys on the plan'))}</h3><table><tbody>${keys.map(([k, x]) => `<tr><th>${esc(k)}</th><td>${esc(x)}</td></tr>`).join('')}</tbody></table>
     <h3>${esc(t('About the dates'))}</h3><p>${esc(t('They follow from 30 years of measurements near you: when the soil is warm enough, when the frost is over and how much warmth and light a crop needs. Two weeks earlier or later is normal. Your own experience and the seed packet come first.'))}</p>

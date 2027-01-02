@@ -6,8 +6,10 @@ import { Store } from './store.js';
 import { host } from './host.js';
 import { t, language, weekdayName } from './i18n.js';
 import { esc, options, dialog, toast } from './dom.js';
-import { jobItems } from './tasks.js';
+import { jobItems, REMINDERS } from './tasks.js';
+import { reminded } from '../output/ics.js';
 import { compare, prefix } from '../output/agenda.js';
+import { tasksAhead, LATE } from '../analysis/tasks.js';
 import { today } from '../core/dates.js';
 
 const NS = 'xmlns:d="DAV:" xmlns:c="urn:ietf:params:xml:ns:caldav" xmlns:cs="http://calendarserver.org/ns/"', SOON = 4000, LOOK = 60000, OWN = 'moestuin';
@@ -74,6 +76,7 @@ export function cloudJobs({ store }) {
   async function choice(file) { if (!known.has(file)) known.set(file, await patient(() => send('GET', url(file)))); return known.get(file); }
   const save = async (file, set) => known.set(file, { ...known.get(file), ...await patient(() => send('PUT', url(file), set)) }).get(file);
 
+  const jobs = () => jobItems(store.project, tasksAhead(store.project, store.a.climate, today()));
   /** Calendar and garden together: ticks come in, new and changed jobs go out. */
   async function agenda(file, set, l) {
     if (!set.calendar) return;
@@ -85,7 +88,7 @@ export function cloudJobs({ store }) {
     }
     const there = old?.version === version && old.id === id ? old.there : await calendars.objects(id, file);
     if (link()?.id !== file || store.gesture != null || document.querySelector('#dlg').open) return; // another garden, or busy: next time
-    const c = compare(file, there, jobItems(store.project, store.a.tasks), kinds, { fixed: Boolean(l.readonly) }), n = Object.keys(c.ticks).length;
+    const c = compare(file, there, reminded(jobs(), set.remind ?? 0), kinds, { fixed: Boolean(l.readonly) }), n = Object.keys(c.ticks).length;
     if (n) {
       store.commit((p) => { for (const [k, date] of Object.entries(c.ticks)) if (date) p.done[k] = date; else delete p.done[k]; });
       toast(t('{n} jobs changed in the calendar, taken over here.', { n }));
@@ -95,7 +98,7 @@ export function cloudJobs({ store }) {
     seen.delete(file); // what is written now is read again the next time
     await each(c.put, (x) => calendars.put(id, x)); await each(c.remove, (x) => calendars.remove(id, x));
   }
-  const mailList = () => ({ items: jobItems(store.project, store.a.tasks).filter((x) => x.done == null && x.day >= today() - 45).slice(0, 500).map((x) => [x.day, x.title]), name: store.project.name, lang: language() });
+  const mailList = () => ({ items: jobs().filter((x) => x.done == null && x.day >= today() - LATE).slice(0, 500).map((x) => [x.day, x.title]), name: store.project.name, lang: language() });
   /** The list for the weekly mail: the server cannot work out a garden, so it gets what still has to be done. */
   async function mail(file, set) {
     if (set.mail < 0) return;
@@ -124,13 +127,15 @@ export function cloudJobs({ store }) {
       <div class="field"><label for="jc">${esc(t('Calendar'))}</label><select id="jc" name="calendar">${options([['', t('Not in a calendar')], ...(own ? [] : [['+', t('A new calendar for the garden')]]), ...list.map((c) => [c.id, c.name])], set.calendar)}</select></div>
       <label class="inline full"><input type="checkbox" name="task"${set.task ? ' checked' : ''}> ${esc(t('As tasks to tick off'))}</label>
       <label class="inline full"><input type="checkbox" name="event"${set.event ? ' checked' : ''}> ${esc(t('As all-day appointments'))}</label>
+      <div class="field"><label for="jr">${esc(t('Remind me'))}</label><select id="jr" name="remind">${options(Object.entries(REMINDERS).map(([k, x]) => [k, t(x)]), set.remind ?? 0)}</select></div>
+      <p class="hint">${esc(t('At most one reminder a day, at the first job of that day. Nextcloud itself rings only for appointments; for tasks the app on your phone does.'))}</p>
       <p class="hint">${esc(t('A task that you tick off in Tasks or on your phone is ticked off here too, the next time the planner is open. When the plan changes, the dates in the calendar follow.'))}</p>
       <h3>${esc(t('Week list by mail'))}</h3>
       <div class="field"><label for="jm">${esc(t('Send it on'))}</label><select id="jm" name="mail"${set.email ? '' : ' disabled'}>${options([[-1, t('No mail')], ...Array.from({ length: 7 }, (_, i) => [(i + 1) % 7, weekdayName(day + i)])], set.mail)}</select></div>
       <p class="hint">${esc(set.email ? t('To {address}: the jobs of the coming week and what is late. After a change in the plan, open the planner once, so that the list is right.', { address: set.email }) : t('Your Nextcloud account has no e-mail address yet. Fill it in under your personal settings.'))}</p>
       <div class="buttons"><button class="btn" value="">${esc(t('Cancel'))}</button>${set.email ? `<button class="btn" value="now">${esc(t('Mail it now'))}</button>` : ''}<button class="btn primary" value="ok">${esc(t('OK'))}</button></div>`);
     if (!r?.action || link()?.id !== file) return;
-    const d = r.data, want = { calendar: d.calendar, task: d.task != null, event: d.event != null, mail: Number(d.mail ?? -1) };
+    const d = r.data, want = { calendar: d.calendar, task: d.task != null, event: d.event != null, remind: Number(d.remind ?? 0), mail: Number(d.mail ?? -1) };
     if (!want.task && !want.event) want.calendar = '';
     try {
       if (r.action === 'now') {

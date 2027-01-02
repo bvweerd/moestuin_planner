@@ -25,10 +25,13 @@ Begin je midden in het seizoen, dan plant de app vanaf vandaag: koop plantjes wa
 
 - **Bednummers**: elk bed heeft een nummer dat overal terugkomt. Zelf nummeren? Vul bij *Deze tuin* een letter in, bijvoorbeeld F,
   en druk op *Opnieuw nummeren*: F1, F2, F3 …
-- **3D**: druk bij de tuin op *Bekijk in 3D*. Sleep om te draaien, scrol om te zoomen, klik op een bed om het te kiezen. Met de schuiven
+- **3D**: druk bij de tuin op *Bekijk in 3D*. Sleep om te draaien, scrol om te zoomen, klik op een bed om het te kiezen. Met *Rondwandelen* loop je op ooghoogte door de tuin; *Beweging* zet wind en dieren aan of uit. Op een telefoon die het kan, zet *AR* de tuin in ware grootte op je eigen grond of als maquette op tafel (iPhone: een stilstaand model van één dag). Met de schuiven
   kies je de dag en het uur (echte zonnestand en schaduw); ▶ speelt het hele jaar af.
 - **Rassen**: open een gewas en vul bij *Rassen* de naam en het aantal dagen tot de oogst in, zoals op het zakje. Kies het ras daarna bij de
   planting of in de wensenlijst; alle datums schuiven mee.
+- **In etappes zaaien**: kies een planting, bijvoorbeeld sla, en open *In etappes zaaien*. De latere keren komen waar het bed dan vrij is.
+- **Water geven**: bij *Te doen* staat per bed hoeveel water het deze week nodig heeft. *Gegeven* schrijft het in het logboek en haalt het eraf.
+- **Wat het kostte**: vink af wat je kocht en vul in wat je betaalde; onder de lijst staat het totaal van het jaar.
 - **Eigen gewassen, klussen en recepten**: de knoppen staan bij *Gewassen*, *Te doen* en *Recepten*.
 - **Leren van je oogst**: weeg een jaar lang de hele oogst van een gewas in het logboek, dan past de verwachting voor het volgende jaar zich aan.
 - **Foto's**: voeg ze toe in het logboek. Ze blijven in deze browser; *Opslaan* zet ze in het bestand, een deellink en Google Drive niet.
@@ -44,7 +47,9 @@ Begin je midden in het seizoen, dan plant de app vanaf vandaag: koop plantjes wa
 
 ## Goed om te weten
 
-- Alles blijft in je browser, tenzij je zelf opslaat in Google Drive. Sla af en toe een bestand op als reservekopie.
+- Alles blijft in je browser, tenzij je zelf opslaat in Google Drive. Sla af en toe een bestand op als reservekopie. Bij *Mijn tuinen*
+  zet je alle tuinen met foto's in één bestand; met *Bestand openen* zet je ze terug, ook op een nieuw apparaat. Wat er al staat, wordt nooit overschreven.
+- *Exporteren naar spreadsheet* in het menu geeft beplanting, klussen, oogst, inkopen of logboek als CSV-bestand.
 - De datums zijn een schatting: twee weken eerder of later is normaal. Het zaadzakje en je eigen ervaring gaan voor.
 - Weck groente die niet zuur is (bonen, wortels, bieten) alleen in een drukketel, vanwege botulisme. Anders: invriezen,
   fermenteren of inleggen.

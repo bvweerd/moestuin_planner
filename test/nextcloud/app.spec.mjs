@@ -133,16 +133,18 @@ async function withJobs(device) {
   for (const c of ['moestuin', 'moestuin-2']) await cal('DELETE', c, { headers: { 'X-NC-CalDAV-No-Trashbin': '1' } });
   const a = await device('anna', { fresh: true }); await a.rename('My garden'); await a.state('saved');
   const now = new Date().toISOString(), day = (n) => [new Date(Date.now() + n * 864e5).toISOString().slice(0, 10), `${now.slice(0, 4)}-12-31`].sort()[0]; // a garden shows the jobs of one year
-  await a.change("p.year = +a[0].slice(0, 4); p.jobs.push({ id: 'jA', title: 'Mend the fence, please', date: a[0], every: null, note: 'Two; boards', bed: null }, { id: 'jB', title: 'Turn the compost', date: a[1], every: null, note: '', bed: null })", [day(3), day(5)]); await a.state('saved');
+  // without plants: from 1 January the jobs of a whole year are still to come, some 270 objects that go to the calendar one by one
+  await a.change("p.year = +a[0].slice(0, 4); p.plantings = []; p.jobs.push({ id: 'jA', title: 'Mend the fence, please', date: a[0], every: null, note: 'Two; boards', bed: null }, { id: 'jB', title: 'Turn the compost', date: a[1], every: null, note: '', bed: null })", [day(3), day(5)]); await a.state('saved');
   await a.app.locator('#nav [data-to=tasks]').click();
   return { ...a, day, open: () => a.app.locator('[data-act=agenda]').click(), sync: () => a.frame().evaluate(() => window.__app.ctx.jobs.sync()), done: () => a.frame().evaluate(() => window.__app.store.project.done) };
 }
 test('jobs as tasks in a calendar: ticks go both ways, own additions stay, and off means gone', async ({ device }) => {
   const a = await withJobs(device), fence = async () => (await objects('moestuin')).find((n) => n.includes('-jA.') && n.endsWith('-task.ics'));
-  await a.open(); await a.app.locator('dialog [name=calendar]').selectOption('+'); await a.app.locator('dialog [name=event]').check(); await a.app.locator('dialog [value=ok]').click();
+  await a.open(); await a.app.locator('dialog [name=calendar]').selectOption('+'); await a.app.locator('dialog [name=event]').check(); await a.app.locator('dialog [name=remind]').selectOption('8'); await a.app.locator('dialog [value=ok]').click();
   await expect.poll(fence).toBeTruthy(); const name = await fence(), get = async () => (await cal('GET', `moestuin/${name}`)).text();
   expect(await get()).toContain('SUMMARY:Mend the fence\\, please'); expect(await get()).toContain('STATUS:NEEDS-ACTION');
   expect((await objects('moestuin')).filter((n) => n.includes('-jB.')).length).toBe(2); // the task and the appointment
+  await expect.poll(async () => (await (await cal('GET', `moestuin/${name.replace('-task', '-event')}`)).text())).toContain('TRIGGER:PT8H'); expect(await get()).not.toContain('VALARM'); // Nextcloud rings for the appointment
   // ticked off on a phone, with a reminder of one's own
   const text = (await get()).replace('STATUS:NEEDS-ACTION', `STATUS:COMPLETED\r\nCOMPLETED:${a.day(0).replaceAll('-', '')}T090000Z\r\nCATEGORIES:outside`).replace('END:VTODO', 'BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:x\r\nTRIGGER:-PT1H\r\nEND:VALARM\r\nEND:VTODO');
   expect((await cal('PUT', `moestuin/${name}`, { body: text, headers: { 'Content-Type': 'text/calendar' } })).status).toBe(204);
@@ -157,7 +159,7 @@ test('jobs as tasks in a calendar: ticks go both ways, own additions stay, and o
   await expect.poll(async () => (await objects('moestuin')).some((n) => n.includes('-jB.'))).toBe(false);
   // off, while the server is busy for a moment: asked again, so nothing stays behind
   let refused = 0; await a.context.route('**/remote.php/dav/calendars/**', (r) => (r.request().method() === 'DELETE' && !refused++ ? r.fulfill({ status: 500, body: '' }) : r.fallback()));
-  await a.open(); await expect(a.app.locator('dialog [name=calendar]')).toHaveValue('moestuin'); await a.app.locator('dialog [name=calendar]').selectOption(''); await a.app.locator('dialog [value=ok]').click();
+  await a.open(); await expect(a.app.locator('dialog [name=calendar]')).toHaveValue('moestuin'); await expect(a.app.locator('dialog [name=remind]')).toHaveValue('8'); await a.app.locator('dialog [name=calendar]').selectOption(''); await a.app.locator('dialog [value=ok]').click();
   await expect.poll(() => objects('moestuin')).toEqual(['dentist.ics']); expect(refused).toBeGreaterThan(1);
 });
 test('the week list comes by mail, on request and on the chosen day', async ({ device }) => {

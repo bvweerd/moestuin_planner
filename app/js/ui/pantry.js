@@ -5,7 +5,7 @@ import { newId } from '../core/model.js';
 import { pantryState, winterMenu, bestBefore } from '../analysis/harvest.js';
 import { toIso, today, monthOf, fromIso } from '../core/dates.js';
 import { t, L, num, dayText, dayLong, kgText, monthName } from './i18n.js';
-import { esc, dot, options, cropOptions, dialog, removed, bedCodes, bedLinks } from './dom.js';
+import { esc, dot, options, cropOptions, dialog, removed, bedCodes, bedLinks, DECIMAL, decimal } from './dom.js';
 import { methodText } from './crops.js';
 
 const name = (k) => L(METHODS[k].name);
@@ -33,9 +33,9 @@ export default {
 /** Ask what goes into the store; crop and method may be filled in already. */
 export async function storeDialog(ctx, id, method) {
   const r = await dialog(`<h2>${esc(t('Put in store'))}</h2><div class="formgrid"><label>${esc(t('Crop'))} <select name="crop" required>${cropOptions(id ?? '', (c) => c.keep.length > 0, id ? null : 'Choose…')}</select></label>
-    <label>${esc(t('How'))} <select name="method">${options(Object.keys(METHODS).map((k) => [k, name(k)]), method)}</select></label><label>kg <input type="number" name="kg" min="0.05" step="0.05" required></label><label>${esc(t('Date'))} <input type="date" name="date" value="${toIso(today())}" required></label><label>${esc(t('Where or what'))} <input name="text" maxlength="200" placeholder="${esc(t('e.g. 6 jars, freezer drawer 2'))}"></label></div>
+    <label>${esc(t('How'))} <select name="method">${options(Object.keys(METHODS).map((k) => [k, name(k)]), method)}</select></label><label>kg <input name="kg" ${DECIMAL} required></label><label>${esc(t('Date'))} <input type="date" name="date" value="${toIso(today())}" required></label><label>${esc(t('Where or what'))} <input name="text" maxlength="200" placeholder="${esc(t('e.g. 6 jars, freezer drawer 2'))}"></label></div>
     <div class="buttons"><button class="btn" value="" formnovalidate>${esc(t('Cancel'))}</button><button class="btn primary" value="ok">${esc(t('Save'))}</button></div>`, { onReady: (f) => f.querySelector(id ? '[name=kg]' : '[name=crop]').focus() });
-  if (r?.action !== 'ok' || !r.data.crop || !(Number(r.data.kg) > 0)) return;
+  if (r?.action !== 'ok' || !r.data.crop || !(decimal(r.data.kg) > 0)) return;
   const { crop, method: m, date, text } = r.data;
-  ctx.store.commit((p) => p.pantry.push({ id: newId('k'), crop, method: m, date, kg: Number(r.data.kg), until: bestBefore(m, fromIso(date)), ...(text.trim() ? { text: text.trim() } : {}) }));
+  ctx.store.commit((p) => p.pantry.push({ id: newId('k'), crop, method: m, date, kg: decimal(r.data.kg), until: bestBefore(m, fromIso(date)), ...(text.trim() ? { text: text.trim() } : {}) }));
 }

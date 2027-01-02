@@ -1,11 +1,13 @@
 // The planning against what gardeners do: the ranges come from Dutch and Swedish sowing calendars, not from the app.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { CROP } from '../app/js/data/crops.js';
+import { CROP, CROPS } from '../app/js/data/crops.js';
+import { PRESSURE } from '../app/js/data/preserve.js';
 import { dayLength, monthly, nearest, lastFrost, firstFrost } from '../app/js/plan/climate.js';
 import { windowOf, suitability } from '../app/js/plan/timing.js';
 import { schedule, seedNeed } from '../app/js/plan/schedule.js';
 import { suggest, nextYear, replaceable } from '../app/js/plan/suggest.js';
+import { supply } from '../app/js/analysis/harvest.js';
 import { conflict } from '../app/js/plan/rotation.js';
 import { selfSufficiency } from '../app/js/plan/needs.js';
 import { fromTemplate } from '../app/js/plan/start.js';
@@ -192,7 +194,7 @@ test('what is not eaten is replaced in its food group; without the whole group t
   const all = s([]);
   for (const place of [NL, 'se-karlstad', KIR]) for (const { crops } of Object.values(TOGETHER)) assert.ok(!s(crops, place).wishes.some((w) => crops.includes(w.crop)), place);
   const peas = s(TOGETHER.beans.crops);
-  assert.equal(of(peas, 'dry-pea').kg, of(all, 'dry-pea').kg + of(all, 'dry-bean').kg);
+  assert.ok(Math.abs(of(peas, 'dry-pea').kg / (of(all, 'dry-pea').kg + of(all, 'dry-bean').kg) - 1) < 0.03);
   assert.ok(peas.swaps.some((x) => x.from === 'dry-bean' && x.to === 'dry-pea')); assert.deepEqual(peas.gone, []);
   const none = s(TOGETHER.pulses.crops);
   assert.deepEqual(none.gone, ['pulses']); assert.ok(Math.abs(kcal(none) / kcal(all) - 1) < 0.02, `${kcal(none) / kcal(all)}`);
@@ -205,4 +207,66 @@ test('what is not eaten is replaced in its food group; without the whole group t
   assert.ok(!h.plantings.some((q) => TOGETHER.beans.crops.includes(q.crop)));
   h.plantings.push(planting('zz', 'dry-bean', { bed: h.plantings[0].bed, pinned: true }));
   assert.ok(analyse(h).checks.some((c) => c.code === 'avoid'));
+});
+test('the homestead leaves no field or tunnel bare, brings the energy asked, and has a reserve for a bad year', () => {
+  const pct = (x) => (100 * x.got.kcal) / x.need.kcal, make = (settings, station = NL) => fromTemplate('homestead', { year: YEAR, location: { station }, settings }, sunCache);
+  for (const station of [NL, 'se-karlstad']) {
+    const { project: p, missing, less } = make({}, station), a = analyse(p);
+    assert.deepEqual(missing, []); assert.ok(!less || (station === NL ? less.share === 90 && less.reserve >= 15 : less.share >= 80), JSON.stringify(less)); // Karlstad has no room for the reserve
+    assert.ok(pct(a.bad) >= (station === NL ? 78 : 70) && pct(a.supply) > pct(a.bad), `${station}: ${pct(a.bad)} %`);
+    for (const b of beds(p).filter((x) => x.type === 'field' || COVERED.has(envOf(p, x)))) {
+      const mine = p.plantings.filter((q) => q.bed === b.id); let bare = 0, all = 0;
+      for (let x = 0.1; x < b.w; x += 0.2) for (let y = 0.1; y < b.h; y += 0.2) { all++; if (!mine.some((q) => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h)) bare++; }
+      assert.ok(bare / all < 0.05, `${station} ${b.code}: ${bare} of ${all}`);
+    }
+    assert.deepEqual(a.checks.filter((c) => c.level === 'error'), []);
+    for (let i = 0; i < 2; i++) { nextYear(p); suggest(p, a.climate); assert.ok(pct(analyse(p).supply) >= 0.94 * (less?.share ?? 90), `${station}: what is promised also comes in ${p.year}`); }
+  }
+  // a plot that is too small: every food group gets its part, and it is said
+  const big = make({ adults: 6 }), got = analyse(big.project).supply;
+  assert.ok((make({}, KIR).less?.share ?? 90) > 50, 'garlic that finds no room does not make the whole plan smaller');
+  assert.ok(big.less.share < 90 && big.less.reserve === 0); assert.equal(big.project.settings.share, 90);
+  for (const k of ['starch', 'grain', 'pulses', 'vegetables']) assert.ok(got.got.groups[k] / got.need.groups[k] > big.less.share / 100, k);
+});
+test('the homestead also feeds the household in the years after, with potatoes and cabbages', () => {
+  for (const adults of [2, 3]) {
+    const { project: p, less } = fromTemplate('homestead', { year: YEAR, location: { station: NL }, settings: { adults } }, sunCache);
+    for (let i = 0; i < 2; i++) {
+      nextYear(p); suggest(p, at(NL)); const { got, need } = analyse(p).supply;
+      assert.ok(got.kcal / need.kcal > 0.93 * ((less?.share ?? 90) / 100), `${adults} adults in ${p.year}`);
+      for (const c of ['potato', 'cabbage']) assert.ok(p.plantings.some((q) => q.crop === c && q.year === p.year), `${c} in ${p.year}`);
+    }
+  }
+});
+test('clover: one field a year, with peas and beans no more than a quarter of the fields, and not after them', () => {
+  const p = garden({ wishes: [{ crop: 'dry-pea', area: 30 }] }, [[10, 10, 10, 20, 'field'], [30, 10, 10, 20, 'field']]); p.settings.fill = true;
+  suggest(p, at(NL)); const mine = p.plantings.filter((q) => q.crop === 'clover'), size = mine.reduce((s, q) => s + q.w * q.h, 0);
+  assert.equal(new Set(mine.map((q) => q.bed)).size, 1); assert.ok(size >= 20 && size <= 75, `${size} m²`);
+  p.wishes.push({ crop: 'winter-wheat', area: 60 }); nextYear(p); suggest(p, at(NL));
+  assert.ok(analyse(p).balance.clover > 50, 'the grain goes where the clover was');
+  for (const q of p.plantings.filter((x) => x.year === p.year)) assert.equal(conflict(p, q), null, q.crop);
+});
+test('carrots and onions in turns: strips that touch, not more than asked, and only when wanted', () => {
+  const make = (strips, fields = [[10, 10, 1.2, 10]]) => { const p = garden({ wishes: [{ crop: 'carrot', area: 4 }, { crop: 'onion', area: 4 }] }, fields); p.settings.strips = strips; suggest(p, at(NL)); return p.plantings; };
+  const on = make(true), carrots = on.filter((q) => q.crop === 'carrot'), size = (l, c) => l.filter((q) => q.crop === c).reduce((s, q) => s + q.w * q.h, 0);
+  assert.ok(carrots.length >= 3);
+  for (const c of carrots) assert.ok(on.some((q) => q.crop === 'onion' && (Math.abs(q.y + q.h - c.y) < 0.02 || Math.abs(c.y + c.h - q.y) < 0.02)), 'an onion strip next to every carrot strip');
+  for (const c of ['carrot', 'onion']) assert.ok(size(on, c) >= 3.9 && size(on, c) < 5, `${c} ${size(on, c)}`);
+  assert.equal(make(false).filter((q) => q.crop === 'carrot').length, 1);
+  const wide = make(true, [[20, 20, 20, 10, 'field']]); assert.ok(size(wide, 'carrot') < 11, 'no strip per part across a wide field');
+});
+test('chaff is no food: a household grows more oats for the same energy, and the hens still get all of the grain', () => {
+  const p = garden(), of = (id) => supply(p, [{ crop: CROP.get(id), expected: 120, weighed: 0 }]).got;
+  assert.ok(Math.abs(of('oats').groups.grain - 70) < 1e-6); assert.ok(Math.abs(of('oats').kcal - 700 * CROP.get('oats').kcal) < 1); assert.ok(Math.abs(of('winter-wheat').groups.grain - 100) < 1e-6);
+});
+test('vegetables in jars: every one that is not sour has a tested time under pressure and a recipe', () => {
+  const sour = ['tomato', 'tomato-cherry', 'rhubarb', 'pear', 'plum', 'cherry'];
+  for (const c of CROPS.filter((x) => !x.own && x.keep.includes('can') && !sour.includes(x.id))) assert.ok(PRESSURE.times[c.id]?.[0] >= 25, c.id);
+  for (const [id, [, url]] of Object.entries(PRESSURE.times)) assert.ok(CROP.has(id) && url.startsWith('https://nchfp.uga.edu/how/can/'), id);
+});
+test('filling up is a choice: without it nothing is added to the wishes', () => {
+  const p = garden({ wishes: [{ crop: 'potato', area: 10 }] }, [[10, 10, 10, 10, 'field']]), c = at(NL);
+  suggest(p, c); assert.deepEqual([...new Set(p.plantings.map((q) => q.crop))], ['potato']);
+  p.settings.fill = true; suggest(p, c); assert.ok(p.plantings.some((q) => q.crop === 'phacelia'));
+  p.wishes = []; nextYear(p); assert.deepEqual(p.wishes.map((w) => w.crop), ['potato']);
 });

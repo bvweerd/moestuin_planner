@@ -31,7 +31,7 @@ const pos = num(-1e4, 1e4), size = num(0.05, 1e4);
 const SPEC = {
   location: { station: id, offset: num(-5, 5), lastFrost: nullable(num(1, 200)), firstFrost: nullable(num(200, 365)), zone: nullable(num(1, 8)) },
   garden: { w: num(1, 2000), h: num(1, 2000), north: num(-360, 360) },
-  settings: { careful: bool, adults: num(0, 50), children: num(0, 50), share: num(1, 200), weather: bool, rest: bool, diet: oneOf('all', 'vegetarian', 'vegan'), avoid: cropList, learn: bool, feedOwn: bool },
+  settings: { careful: bool, adults: num(0, 50), children: num(0, 50), share: num(1, 200), weather: bool, rest: bool, diet: oneOf('all', 'vegetarian', 'vegan'), avoid: cropList, learn: bool, feedOwn: bool, reserve: num(0, 60), fill: bool, strips: bool },
   background: { src: image, x: pos, y: pos, w: size, h: size, opacity: num(0.05, 1) },
 };
 const MAX = { crops: 200, varieties: 1000, jobs: 200, recipes: 500, animals: 20 };
@@ -47,7 +47,8 @@ const LISTS = {
     { variety: text(80), method: oneOf('indoor', 'direct', 'bought'), cover: oneOf('fleece'), start: date, until: num(1990, 2200), pinned: bool, note: text(2000) }],
   wishes: [{ crop, area: num(0, 1e6) }, { kg: num(0, 1e6), variety: text(80) }],
   seeds: [{ id, crop }, { variety: text(80), year: num(1990, 2200), amount: text(60), shop: text(80) }],
-  journal: [{ id, date, type: (v) => (LOG.has(v) ? v : undefined) }, { planting: id, bed: id, crop, kg: num(0, 1e5), n: num(0, 1e5), text: text(4000), photos: list(id, 12) }],
+  bought: [{ item: name(200), year: num(1990, 2200), amount: num(0, 1e9) }, { paid: num(0, 1e9), gone: num(1990, 2200) }],
+  journal: [{ id, date, type: (v) => (LOG.has(v) ? v : undefined) }, { planting: id, bed: id, crop, kg: num(0, 1e5), n: num(0, 1e5), litres: num(0, 1e8), text: text(4000), photos: list(id, 12) }],
   pantry: [{ id, crop, method: (v) => (typeof v === 'string' && Object.hasOwn(METHODS, v) ? v : undefined), date, kg: num(0, 1e5) }, { used: num(0, 1e5), until: date, text: text(200) }],
 };
 

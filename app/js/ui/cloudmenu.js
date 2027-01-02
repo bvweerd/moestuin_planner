@@ -73,12 +73,19 @@ export async function cloudMenu({ store, goto, newGarden }) {
     }
     return 'saved';
   }
+  /** The same, when the server may refuse it: that is about this garden, and not about the one that is open. */
+  async function save(gid) {
+    try { return await sync(gid); } catch (e) {
+      if (e.status !== 403) throw e;
+      if (link(gid)) { Store.setLink(gid, { ...link(gid), readonly: true }); return 'readonly'; }
+      if (gid === current()) throw e;
+      return 'offline'; // no file yet, and none may be made: said when that garden is open
+    }
+  }
   async function guard(fn) {
     try { return await fn(); } catch (e) {
-      if (e.status === 403 && link(current())) { Store.setLink(current(), { ...link(current()), readonly: true }); show('readonly'); } else {
-        show('offline');
-        if (!(e.status < 500) || e.status === 423) { wait = Math.min(wait * 2, LOOK); soon(wait); } // busy or away for a moment: again after 4, 8, 16 … seconds
-      }
+      show('offline');
+      if (!(e.status < 500) || e.status === 423) { wait = Math.min(wait * 2, LOOK); soon(wait); } // busy or away for a moment: again after 4, 8, 16 … seconds
       const text = e.status === 401 || e.status === 412 ? t('Nextcloud wants you to log in again. Your garden is safe in this browser; load the page again.') : e.status === 507 ? t('Your Nextcloud is full. Your garden is safe in this browser.') : e.status ? t('Nextcloud does not work now ({error}). Your garden is safe in this browser.', { error: e.message }) : null;
       if (text && told !== text) { told = text; toast(text); }
       return null;
@@ -89,11 +96,11 @@ export async function cloudMenu({ store, goto, newGarden }) {
     clearTimeout(timer); timer = null;
     const now = current();
     if (now) {
-      const s = await sync(now);
+      const s = await save(now);
       if (now === current()) show(s === 'saved' && dirty(store.project, link(now)) ? 'saving' : s);
       if (s === 'conflict' && asked !== link(now)?.rev) await choose();
     }
-    for (const g of store.gardens()) if (g.id !== current()) await sync(g.id); // a conflict there waits until it is opened
+    for (const g of store.gardens()) if (g.id !== current()) await save(g.id); // a conflict there waits until it is opened
     told = null; wait = WAIT;
   }));
   const soon = (ms = WAIT) => { clearTimeout(timer); timer = setTimeout(saveAll, ms); };

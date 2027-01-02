@@ -33,8 +33,10 @@ test('save in Drive; somebody else saves: take over without changes here, else c
   await expect.poll(() => D.files.size).toBe(1);
   await expect(page.locator('#drive')).toHaveClass(/linked/);
   const f = D.files.get('file1'), other = (name) => Object.assign(f, { text: JSON.stringify({ ...JSON.parse(f.text), name }), rev: f.rev + 1, by: 'Bo' });
+  const link = () => page.evaluate(() => localStorage.getItem(`mp.drive.${window.__app.store.project.id}`)), before = await link();
   await rename(page, 'Two'); await act(page, 'save');
   await expect.poll(() => JSON.parse(f.text).name).toBe('Two');
+  await expect.poll(link).not.toBe(before); // the app has the answer too: loading the page before that would count as a change here
 
   other('Of Bo'); // nothing changed here, also not after loading the page again
   await page.reload(); await page.locator('#canvas .plot').waitFor(); await expect(page.locator('#drive')).toBeVisible();

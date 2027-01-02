@@ -6,6 +6,9 @@ import { yieldFactor } from './schedule.js';
 
 export const LOSS = 1.2; // sorted out, eaten by mice, dried in: grow a fifth more
 
+/** settings.reserve: how many percent less a bad year may bring. So much more land gives enough also then. */
+export const badYear = (settings) => 1 - (settings.reserve ?? 0) / 100;
+
 export const eaters = (settings) => settings.adults + settings.children * CHILD;
 export const needOf = (settings) => { const e = eaters(settings); return { kcal: e * KCAL_YEAR, protein: e * PROTEIN_YEAR, groups: Object.fromEntries(Object.entries(GROUPS).map(([k, g]) => [k, e * g.kg])) }; };
 
@@ -33,18 +36,20 @@ function instead(id, group, climate, covered, avoid) {
   return CROPS.filter((x) => groupOf(x) === group && !avoid.includes(x.id) && x.yield > 0 && fits(x, climate, covered))
     .sort((a, b) => LEVEL[suitability(a, climate).level] - LEVEL[suitability(b, climate).level] || b.yield - a.yield)[0] ?? null;
 }
-const energy = (crop) => (crop.kind === 'oil' ? OIL_KCAL : crop.kcal) * 10; // kcal per kg
+export const edible = (crop) => 1 - (crop.hull ?? 0); // kg of food per kg that is threshed
+export const energy = (crop) => (crop.kind === 'oil' ? OIL_KCAL : crop.kcal * edible(crop)) * 10; // kcal per kg of harvest
 
 /**
  * Square metres per crop to feed the household for `share` percent, for the chosen groups. What is not eaten
  * (settings.avoid) is replaced within its food group; when nothing of a group is left, more potatoes, grain and pulses
- * bring the same energy. swaps: [{ from, to }]; without: not possible here; gone: groups of which nothing is eaten.
+ * bring the same energy. With all groups chosen they also bring what the list lacks for `share` percent of the energy;
+ * what animals give is not counted on. All areas have the reserve for a bad year. swaps: [{ from, to }]; without: not possible here; gone: groups of which nothing is eaten.
  * learned: crop id → factor on the usual yield, from the diary.
  */
 export function selfSufficiency(settings, climate, { share = settings.share, covered = false, groups = Object.keys(GROUPS), learned = new Map() } = {}) {
   const need = needOf(settings), avoid = settings.avoid ?? [], wishes = new Map(), without = [], swaps = [], gone = [];
   let lost = 0;
-  const add = (crop, kg, g) => { const w = wishes.get(crop.id) ?? { crop: crop.id, kg: 0, group: g }; w.kg += kg; wishes.set(crop.id, w); };
+  const add = (crop, kg, g) => { const w = wishes.get(crop.id) ?? { crop: crop.id, kg: 0, group: g }; w.kg += kg / edible(crop); wishes.set(crop.id, w); };
   for (const g of groups) {
     let left = 0, out = 0;
     for (const [id, part] of Object.entries(GROUPS[g].crops)) {
@@ -57,9 +62,12 @@ export function selfSufficiency(settings, climate, { share = settings.share, cov
   }
   // the energy of a group that is not eaten comes from the staples
   const staples = [...wishes.values()].filter((w) => ['starch', 'grain', 'pulses'].includes(w.group)), sum = staples.reduce((s, w) => s + w.kg * energy(CROP.get(w.crop)), 0);
-  if (lost && sum) for (const w of staples) w.kg *= 1 + lost / sum;
+  const all = [...wishes.values()].reduce((s, w) => s + w.kg * energy(CROP.get(w.crop)), 0);
+  const gap = Object.keys(GROUPS).every((g) => groups.includes(g)) ? (need.kcal * share) / 100 - all - lost : 0;
+  const more = lost + Math.min(Math.max(0, gap), sum); // at most twice the usual: where no grain grows, potatoes alone are no diet
+  if (sum) for (const w of staples) w.kg *= 1 + more / sum;
   const list = [...wishes.values()].map((w) => {
-    const crop = CROP.get(w.crop), m2 = (w.kg * LOSS) / (crop.yield * yieldFactor(crop, covered && crop.gh >= 2 ? 'greenhouse' : 'open') * (learned.get(crop.id) ?? 1));
+    const crop = CROP.get(w.crop), m2 = (w.kg * LOSS) / (crop.yield * yieldFactor(crop, covered && crop.gh >= 2 ? 'greenhouse' : 'open') * (learned.get(crop.id) ?? 1) * badYear(settings));
     return { ...w, area: Math.max(0.5, Math.round(m2 * 2) / 2), kg: Math.round(w.kg) };
   });
   return { wishes: list, area: list.reduce((s, w) => s + w.area, 0), without, swaps, gone, short: Boolean(lost && !sum) };

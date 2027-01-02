@@ -3,9 +3,9 @@
 const G = '#4f8f3a', DARK = '#3b7335', BLUE = '#6d9a86', PALE = '#8dbb52';
 export const LOOKS = {
   tomato: ['vine', 1.8, G, '#d8372b'], 'tomato-cherry': ['vine', 1.9, G, '#e2452f'], pepper: ['bush', 0.7, DARK, '#d9402c'], chilli: ['bush', 0.6, DARK, '#d42a20'], aubergine: ['bush', 0.8, '#6b9463', '#4b2a5e'],
-  cucumber: ['vine', 1.9, G, '#3f7a2c'], gherkin: ['sprawl', 0.4, G, '#5a8f35'], courgette: ['sprawl', 0.6, '#5d9448', '#3c6b2b'], pumpkin: ['sprawl', 0.45, '#5a9143', '#e8862a'], melon: ['sprawl', 0.35, G, '#cdbb63'],
+  cucumber: ['hanging', 1.9, G, '#3f7a2c'], gherkin: ['sprawl', 0.4, G, '#5a8f35'], courgette: ['sprawl', 0.6, '#5d9448', '#3c6b2b'], pumpkin: ['gourd', 0.45, '#5a9143', '#e8862a'], melon: ['gourd', 0.35, G, '#cdbb63'],
   sweetcorn: ['corn', 2, '#5f9b3c', '#e6c54a'],
-  pea: ['vine', 1, '#79ad58', '#9ccc5a'], 'sugar-pea': ['vine', 1.3, '#79ad58', '#a5d162'], 'broad-bean': ['bush', 0.9, '#76a272', '#8fbf5c'], bean: ['bush', 0.45, G, '#86b84a'], 'runner-bean': ['vine', 2.2, G, '#dd4a35'], 'dry-bean': ['bush', 0.45, G, '#d8c48a'], 'dry-pea': ['bush', 0.7, '#84b062', '#c9bd72'],
+  pea: ['hanging', 1, '#79ad58', '#9ccc5a'], 'sugar-pea': ['hanging', 1.3, '#79ad58', '#a5d162'], 'broad-bean': ['bush', 0.9, '#76a272', '#8fbf5c'], bean: ['bush', 0.45, G, '#86b84a'], 'runner-bean': ['vine', 2.2, G, '#dd4a35'], 'dry-bean': ['bush', 0.45, G, '#d8c48a'], 'dry-pea': ['bush', 0.7, '#84b062', '#c9bd72'],
   cabbage: ['head', 0.4, BLUE, '#b7d3a4'], 'pointed-cabbage': ['head', 0.42, '#7aa67c', '#bfdba0'], kale: ['rosette', 0.7, '#4c7a5a', null], broccoli: ['head', 0.6, BLUE, '#3f6f45'], cauliflower: ['head', 0.55, BLUE, '#f3efdc'], sprouts: ['corn', 0.8, BLUE, '#8fbb6a'], kohlrabi: ['head', 0.35, BLUE, '#b9d99a'], 'chinese-cabbage': ['head', 0.4, PALE, '#dfe9ae'], 'pak-choi': ['rosette', 0.3, DARK, null],
   radish: ['rosette', 0.15, G, '#d43a5e'], turnip: ['rosette', 0.35, G, '#e9dfe6'], swede: ['rosette', 0.4, BLUE, '#c9a56b'], rocket: ['rosette', 0.2, G, null],
   onion: ['blades', 0.45, '#6c9a5a', '#c98a3c'], shallot: ['blades', 0.35, '#6c9a5a', '#b5693c'], garlic: ['blades', 0.55, '#7fa468', '#efe9da'], leek: ['blades', 0.6, '#5f8f7a', '#eef0dc'], 'spring-onion': ['blades', 0.35, '#5f9a4c', null],

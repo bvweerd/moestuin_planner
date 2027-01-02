@@ -5,11 +5,17 @@ import { evaporation, watering } from '../app/js/analysis/water.js';
 import { harvestPlan, pantryState } from '../app/js/analysis/harvest.js';
 import { analyse } from '../app/js/analysis/index.js';
 import { seedState } from '../app/js/analysis/shopping.js';
-import { grouped } from '../app/js/analysis/tasks.js';
-import { calendar } from '../app/js/output/ics.js';
+import { grouped, groupOf, perBed, tasksAhead, GROUPS } from '../app/js/analysis/tasks.js';
+import { lookBack } from '../app/js/analysis/lookback.js';
+import { FAMILIES, PESTS, SOS } from '../app/js/data/families.js';
+import { CROP } from '../app/js/data/crops.js';
+import { AILMENTS, PARTS, ailmentsOf, causesOf } from '../app/js/data/ailments.js';
+import { calendar, reminded } from '../app/js/output/ics.js';
 import { compare, nameOf, readJob } from '../app/js/output/agenda.js';
 import { planMarkup } from '../app/js/output/plan.js';
 import { newObject } from '../app/js/core/model.js';
+import { suggest, nextYear } from '../app/js/plan/suggest.js';
+import { sanitize } from '../app/js/core/sanitize.js';
 import { dayOf, fromIso } from '../app/js/core/dates.js';
 import { at, garden, planting, YEAR } from './helpers.mjs';
 
@@ -55,6 +61,54 @@ test('tasks: in order, with stable keys, and ticked off', () => {
   const g = grouped(analyse(p).tasks, fromIso(`${YEAR}-06-01`));
   assert.deepEqual(g.done.map((t) => t.key), ['p1.sow']);
   assert.ok(g.late.some((t) => t.key === 'p1.plant'));
+});
+test('a raised bed freezes like open ground: the same warning for a tender crop that goes out early', () => {
+  const warned = (extra) => { const p = garden({}, [[2, 3, 1.2, 4, 'bed', extra]]); p.plantings.push(planting('p1', 'courgette', { method: 'indoor', start: `${YEAR}-05-08` })); return analyse(p).tasks.some((t) => t.key === 'p1.protect'); };
+  assert.deepEqual([{}, { raised: true }].map(warned), [true, true]);
+});
+test('jobs ahead: looking at another year takes no open job out of the calendar', () => {
+  const now = fromIso(`${YEAR}-10-01`), p = garden(); p.wishes = [{ crop: 'leek', area: 1 }, { crop: 'kale', area: 1 }]; suggest(p, at('nl-de-bilt'));
+  const keys = () => tasksAhead(p, analyse(p).climate, now).map((t) => t.key), open = analyse(p).tasks.map((t) => t.key);
+  assert.deepEqual(keys().sort(), [...open].sort()); // only this year has something in it
+  nextYear(p); suggest(p, at('nl-de-bilt')); const ahead = keys();
+  assert.ok(open.every((k) => ahead.includes(k))); assert.ok(ahead.some((k) => k.endsWith(`.${YEAR + 1}`)));
+  assert.equal(new Set(ahead).size, ahead.length);
+  p.year = YEAR; assert.deepEqual(keys(), ahead); // and back again: the same list
+});
+test('pests: a reminder when their season starts, only for what grows, later in the north', () => {
+  const pests = (station, ...list) => { const p = garden({ location: { station } }); p.plantings.push(...list); return new Map(analyse(p).tasks.filter((x) => x.kind === 'pest').map((x) => [x.chore.id, x])); };
+  const nl = pests('nl-de-bilt', planting('p1', 'carrot', { h: 1 })), north = pests('se-umea', planting('p1', 'carrot', { h: 1 }));
+  assert.deepEqual([...nl.keys()], ['carrot-fly']); assert.deepEqual(nl.get('carrot-fly').crops.map((c) => c.id), ['carrot']);
+  assert.ok(nl.get('carrot-fly').day < fromIso(`${YEAR}-05-10`)); assert.ok(north.get('carrot-fly').day > nl.get('carrot-fly').day + 20);
+  assert.equal(pests('nl-de-bilt').size, 0); assert.ok(!pests('nl-de-bilt', planting('p1', 'tomato', { h: 1 })).has('greenhouse'), 'whitefly only under cover');
+});
+test('the last resort: every entry belongs to a pest, in both countries and three languages, and nothing banned in Sweden', () => {
+  for (const [id, x] of Object.entries(SOS)) {
+    assert.ok(PESTS.some((p) => p.id === id), id);
+    for (const land of ['NL', 'SE']) { assert.equal(x[land].length, 3); assert.ok(x[land].every((s) => s.length > 20)); }
+    assert.ok(!/rapeseed|mandipropamid|kurstaki/.test(x.SE[0]), `${id}: not allowed in a Swedish garden`);
+  }
+});
+test('shopping: a tick stays, and comes back for the difference when the plan grows', () => {
+  const p = garden(); p.plantings.push(planting('p1', 'carrot')); const first = () => analyse(p).shopping.seeds[0], need = first().amount;
+  assert.equal(first().bought, false); p.bought.push({ item: first().item, year: YEAR, amount: need }); assert.equal(first().bought, true);
+  assert.deepEqual(sanitize(p).bought, p.bought);
+  p.plantings[0].h *= 2; assert.equal(first().bought, false); assert.ok(Math.abs(first().more - (first().amount - need)) < 1e-6 && first().more > 0);
+  p.bought[0].year = YEAR - 1; assert.equal(first().more, 0); // every year its own list
+  // a net is still there next year, compost is not
+  const thing = (s) => analyse(p).shopping.materials.find((m) => m.text.startsWith(s));
+  p.bought = ['Insect net', 'Ripe compost'].map((s) => ({ item: thing(s).item, year: YEAR - 1, amount: thing(s).amount }));
+  assert.deepEqual([thing('Insect net').bought, thing('Insect net').since, thing('Ripe compost').bought], [true, YEAR - 1, false]);
+});
+test('jobs: every kind has a filter, and a round goes bed by bed with the garden last', () => {
+  const p = garden(); p.plantings.push(planting('p1', 'carrot'), planting('p2', 'tomato')); const { tasks } = analyse(p), round = perBed(p, tasks);
+  for (const x of tasks) assert.ok(GROUPS[groupOf(x)], x.kind);
+  assert.equal(round.at(-1)[0], null); assert.equal(round.reduce((n, [, l]) => n + l.length, 0), tasks.length);
+});
+test('shopping: nets with the right mesh, and hoops', () => {
+  const p = garden({}, [[5, 5, 5, 5]]); p.plantings.push(planting('p1', 'carrot', { w: 5, h: 1 }), planting('p2', 'kale', { w: 5, h: 1, y: 1 }));
+  const m = new Map(analyse(p).shopping.materials.map((x) => [x.text, x.amount]));
+  assert.equal(m.get('Insect net, mesh about 1.3 mm'), 8); assert.equal(m.get('Fine insect net, mesh 0.8 mm or less'), 8); assert.equal(m.get('Hoops for the nets'), 9); assert.ok(!m.has('Yellow sticky cards'));
 });
 test('harvest: what is weighed counts, and what is left over gets a way to keep it', () => {
   const p = garden({}, [[5, 5, 5, 5]]); p.plantings.push(planting('p1', 'potato', { w: 5, h: 5 }));
@@ -112,8 +166,46 @@ test('agenda: what goes to the calendar and what comes back', () => {
   there.set('dentist.ics', { text: 'BEGIN:VCALENDAR', etag: 'e' }); there.set(nameOf(70, 'p1.sow', 'task'), { text: '', etag: 'e' });
   assert.deepEqual(go([], []), [{}, 0, 0]); // of others and of another garden
 });
+test('reminders: one a day, at the first open job, and your own reminder stays', () => {
+  const now = fromIso('2027-05-01'), job = (key, day, o = {}) => ({ key, day: now + day, title: key, text: '', done: null, ...o });
+  const list = [job('pest', 1, { watch: true }), job('a', 1), job('b', 1), job('done', 2, { done: now }), job('c', 2), job('old', -3)], rings = (h, from) => reminded(list, h, from).filter((x) => x.alarm).map((x) => x.key);
+  assert.deepEqual(rings(8, now), ['a', 'c']); assert.deepEqual(rings(0), []); assert.deepEqual(rings(-5), ['a', 'c', 'old']);
+  const file = calendar(reminded(list, -5, now), 'x'); assert.equal(file.match(/BEGIN:VALARM/g).length, 2); assert.match(file, /TRIGGER:-PT5H\r\n/);
+  const there = new Map(), go = (h, kinds, jobs = [job('a', 1)]) => { const c = compare(7, there, reminded(jobs, h), kinds, { now }); for (const x of c.put) there.set(x.name, { text: x.text, etag: 'e' }); for (const x of c.remove) there.delete(x.name); return c.put.length; };
+  const task = nameOf(7, 'a', 'task'), event = nameOf(7, 'a', 'event'), alarms = (n) => there.get(n).text.match(/BEGIN:VALARM/g)?.length ?? 0;
+  go(0, ['task']); assert.equal(alarms(task), 0); assert.equal(go(8, ['task']), 1); assert.match(there.get(task).text, /TRIGGER;RELATED=END:PT8H/); assert.equal(go(8, ['task']), 0);
+  there.set(task, { etag: 'e', text: there.get(task).text.replace('END:VTODO', 'BEGIN:VALARM\r\nACTION:DISPLAY\r\nTRIGGER:-PT1H\r\nEND:VALARM\r\nEND:VTODO') });
+  assert.equal(go(-5, ['task']), 1); assert.equal(alarms(task), 2); assert.match(there.get(task).text, /RELATED=END:-PT5H/);
+  go(8, ['task', 'event']); assert.deepEqual([alarms(task), alarms(event)], [1, 1]); assert.match(there.get(task).text, /-PT1H/); // both: only the appointment rings
+  assert.equal(readJob(there.get(task).text, 'task').done, null);
+});
+test('looking back at a bed: crops, what was weighed and notes per year, only of that bed', () => {
+  const p = garden(); p.plantings.push(planting('p1', 'carrot', { year: YEAR - 1 }), planting('p2', 'beetroot'), planting('p3', 'strawberry', { year: YEAR - 2, y: 2 }));
+  const j = (id, date, o) => ({ id, date, type: 'harvest', bed: 'b1', ...o });
+  p.journal.push(j('a', `${YEAR - 1}-08-01`, { crop: 'carrot', kg: 2 }), j('b', `${YEAR - 1}-09-01`, { crop: 'carrot', kg: 1.5, text: 'nice' }), j('c', `${YEAR - 1}-09-01`, { crop: 'carrot', kg: 9, bed: 'other' }), j('d', `${YEAR}-05-01`, { type: 'pest', text: 'slugs' }));
+  const [now, last, first] = lookBack(p, 'b1');
+  assert.deepEqual([now.year, now.crops.length, now.notes.map((x) => x.id)], [YEAR, 0, ['d']]);
+  assert.deepEqual([last.year, last.crops.map((x) => [x.crop.id, x.kg]).sort(), last.notes.map((x) => x.id)], [YEAR - 1, [['carrot', 3.5], ['strawberry', 0]], ['b']]);
+  assert.equal(first.year, YEAR - 2); assert.deepEqual(lookBack(p, 'nowhere'), []);
+});
 test('drawing: names are escaped', () => {
   const p = garden(); p.objects[0].name = '<script>"&'; p.plantings.push(planting('a', 'carrot', { variety: '<b>' }));
   const s = planMarkup(p, analyse(p).plan, null, { nameOf: (c) => c.id, labelOf: (x) => x });
   assert.ok(!s.includes('<script>') && !s.includes('<b>') && s.includes('&lt;script&gt;'));
+});
+test('complaints: three languages, real crops and pests, sources, and only what fits the crop', () => {
+  const three = (x, why) => { assert.equal(x?.length, 3, why); assert.ok(x.every((s) => s.length > 2), why); };
+  assert.equal(new Set(AILMENTS.map((x) => x.id)).size, AILMENTS.length);
+  for (const x of AILMENTS) {
+    three(x.name, x.id); assert.ok(PARTS[x.part], x.id); assert.ok(x.causes.length > 1, x.id); if (x.eat) three(x.eat, x.id);
+    assert.ok(x.links.length && x.links.every(([name, url]) => name && /^https:/.test(url)), x.id);
+    for (const c of [x, ...x.causes]) { assert.ok((c.fam ?? []).every((f) => FAMILIES[f]), x.id); assert.ok((c.crops ?? []).every((id) => CROP.has(id)), `${x.id}: ${c.crops}`); }
+    for (const c of x.causes) { if (c.pest) assert.ok(PESTS.some((p) => p.id === c.pest), c.pest); for (const k of c.pest ? ['see'] : ['name', 'see', 'do']) three(c[k], `${x.id}.${k}`); }
+  }
+  const ids = (crop) => ailmentsOf(CROP.get(crop)).map((x) => x.id);
+  assert.ok(ids('tomato').includes('black-end') && !ids('potato').includes('black-end') && !ids('tomato').includes('bitter') && ids('courgette').includes('bitter'));
+  assert.ok(ids('carrot').includes('forked') && !ids('lettuce').includes('forked')); assert.equal(ailmentsOf().length, AILMENTS.length);
+  const wilting = AILMENTS.find((x) => x.id === 'wilting'), pests = (crop) => causesOf(wilting, crop && CROP.get(crop)).filter((c) => c.pest).map((c) => c.pest.id);
+  assert.deepEqual(pests('cabbage'), ['clubroot', 'cabbage-fly']); assert.deepEqual(pests('tomato'), []);
+  assert.match(AILMENTS.find((x) => x.id === 'bitter').eat[0], /not even cooked/); // safety: never softer
 });

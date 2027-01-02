@@ -45,6 +45,7 @@ export const M = {
   soil: mat('#8a6445', {}, 'soil'), wood: mat('#b58c60', {}, 'wood'), dark: mat('#6b4c2f', {}, 'wood'), roof: mat('#9a5745', {}, 'tiles'), snow: mat('#f6f9fc'), path: mat('#cfc4b0', {}, 'gravel'), plinth: mat('#a9a59c', {}, 'gravel'),
   falu: mat('#9c3b2a', {}, 'boards'), brick: mat('#b8705a', {}, 'brick'), trim: mat('#f4f1e8'), door: mat('#3f5a4c', {}, 'boards'), glass: mat('#cfe8f1', { transparent: true, opacity: 0.2, depthWrite: false }),
   foil: mat('#eef5f4', { transparent: true, opacity: 0.34, depthWrite: false }), frame: mat('#e9eef0'), window: new THREE.MeshPhongMaterial({ color: '#54707f', specular: '#dfeefb', shininess: 60 }), water: new THREE.MeshPhongMaterial({ color: '#4c8cab', specular: '#ffffff', shininess: 90, map: picture('ripple') }),
+  thatch: mat('#6f6250', {}, 'boards'), sail: mat('#efe6d2', { transparent: true, opacity: 0.75 }),
   hedge: mat('#4a8240', { vertexColors: true }), compost: mat('#4e3a26', { flatShading: true }), fleece: mat('#ffffff', { transparent: true, opacity: 0.55, depthWrite: false }), hen: mat('#f4efe4'), henBrown: mat('#a5673b'), comb: mat('#d5402f'), stone: mat('#a5a39b', { flatShading: true }), wire: mat('#8d948f', { transparent: true, opacity: 0.35, depthWrite: false }),
 };
 
@@ -67,6 +68,25 @@ export function face(points, m) {
   for (let i = 1; i < points.length - 1; i++) idx.push(0, i, i + 1);
   g.setAttribute('position', new THREE.Float32BufferAttribute(points.flat(), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(P.flatMap((p) => { const q = p.clone().sub(P[0]); return [q.dot(u) / a, q.dot(v) / b]; }), 2)); g.setIndex(idx); g.computeVertexNormals();
   return new THREE.Mesh(g, m);
+}
+/** Put the meshes of a group that are of one material together in one: far fewer calls to the graphics card. What moves (`keep`) stays apart. */
+export function fuse(group) {
+  const by = new Map(), add = (o) => { if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); };
+  for (const o of [...group.children]) if (o.isMesh && !o.isInstancedMesh && !o.userData.keep) add(o); else if (o.isGroup && !o.userData.keep) { // a group of its own (a house in a run) joins in
+    o.updateMatrix(); for (const c of [...o.children]) if (c.isMesh) { c.applyMatrix4(o.matrix); add(c); }
+    group.remove(o);
+  }
+  for (const [m, list] of by) {
+    const pos = [], nor = [], uv = [], v = new THREE.Vector3(), N = new THREE.Matrix3();
+    for (const o of list) {
+      o.updateMatrix(); N.getNormalMatrix(o.matrix); const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, a = g.attributes;
+      for (let i = 0; i < a.position.count; i++) { v.fromBufferAttribute(a.position, i).applyMatrix4(o.matrix); pos.push(v.x, v.y, v.z); v.fromBufferAttribute(a.normal, i).applyMatrix3(N).normalize(); nor.push(v.x, v.y, v.z); uv.push(a.uv?.getX(i) ?? 0, a.uv?.getY(i) ?? 0); }
+      if (g !== o.geometry) g.dispose(); o.geometry.dispose(); o.removeFromParent();
+    }
+    const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n));
+    group.add(new THREE.Mesh(g, m));
+  }
+  return group;
 }
 export function bar(a, b, r, m) {
   const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, A.distanceTo(B), 6), m);

@@ -15,6 +15,8 @@ garden in Utrecht and for one in Umeå. For a few raised beds and for a homestea
 | Self-sufficiency? | From what the household eats back to square metres, with replacements for what does not ripen | Tomatoes are easy; bread, oil and winter are the hard part |
 | Winter? | Expected harvest minus what is eaten fresh → way to keep it → what to eat first | That is when a garden pays |
 | Technology | Plain ES modules, no build, no server, everything in the browser; Google Drive only on request | Like the other projects of the owner; works without a network in the garden |
+| Land left over? | On request (`settings.fill`, on in the homestead): more greenhouse crops under cover, clover on one field a year, phacelia on the others | Clover saves manure, but with peas and beans it gets at most a quarter of the fields: one family, four years of rest. Phacelia is related to no food crop |
+| A bad year? | One reserve on all areas, 30 % unless changed; on a small plot first the reserve gives way, then the share, until the plan also brings its energy in the two years after | Dry 2018 cost Sweden 43 % of its grain; a plan that only just suffices fails then |
 
 ## Phases, all built
 

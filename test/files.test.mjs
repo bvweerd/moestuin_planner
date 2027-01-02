@@ -24,7 +24,7 @@ test('no inline scripts or handlers (content security policy)', () => {
   for (const f of walk(path.join(ROOT, 'app/js'), '.js')) assert.doesNotMatch(fs.readFileSync(f, 'utf8'), / on(click|change|input|load|error)="/, f);
 });
 test('three.js in app/vendor is the version of package.json (copy it again after an update)', () => {
-  for (const [ours, theirs] of [['three.module.min.js', 'build/three.module.min.js'], ['three.core.min.js', 'build/three.core.min.js'], ['OrbitControls.js', 'examples/jsm/controls/OrbitControls.js'], ['LICENSE', 'LICENSE']]) {
+  for (const [ours, theirs] of [['three.module.min.js', 'build/three.module.min.js'], ['three.core.min.js', 'build/three.core.min.js'], ['OrbitControls.js', 'examples/jsm/controls/OrbitControls.js'], ['exporters/USDZExporter.js', 'examples/jsm/exporters/USDZExporter.js'], ['libs/fflate.module.js', 'examples/jsm/libs/fflate.module.js'], ['LICENSE', 'LICENSE']]) {
     const [a, b] = [`app/vendor/three/${ours}`, `node_modules/three/${theirs}`].map((f) => fs.readFileSync(path.join(ROOT, f), 'utf8').replace(/\r\n/g, '\n'));
     assert.ok(a === b, ours);
   }

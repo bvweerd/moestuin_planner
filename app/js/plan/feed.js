@@ -1,7 +1,7 @@
 // Feed from the own land: which crops the animals need for a year, and how many square metres that takes at this place.
 import { ANIMALS, POULTRY_MIX, GRAIN_FOR } from '../data/animals.js';
 import { CROP } from '../data/crops.js';
-import { fitting, LOSS } from './needs.js';
+import { fitting, badYear, LOSS } from './needs.js';
 import { yieldFactor } from './schedule.js';
 
 /** kg a year of { grain, peas, seed }. Poultry gets a mixture; for the others only the grain is counted. */
@@ -19,7 +19,7 @@ const first = (ids, climate, avoid) => ids.map((id) => CROP.get(id)).find((c) =>
 
 /**
  * crops: [{ crop, kg, area }] to grow; without: parts of the poultry mixture that do not grow here (peas) and must be bought.
- * Seed that does not ripen is replaced by grain. protein: % of the poultry mixture, null without poultry.
+ * The areas have the reserve for a bad year. Seed that does not ripen is replaced by grain. protein: % of the poultry mixture, null without poultry.
  */
 export function feedPlan(project, climate, learned = new Map()) {
   const { avoid } = project.settings, kg = new Map(), without = [], birds = project.animals.filter((x) => ANIMALS[x.kind].poultry), others = project.animals.filter((x) => !ANIMALS[x.kind].poultry);
@@ -32,7 +32,7 @@ export function feedPlan(project, climate, learned = new Map()) {
   const total = [...kg.values()].reduce((s, x) => s + x, 0), protein = need.peas && !without.length ? [...kg].reduce((s, [id, n]) => s + n * CROP.get(id).prot, 0) / total : null;
   const mix = [...kg].map(([crop, n]) => ({ crop, part: n / total })).sort((a, b) => b.part - a.part);
   grain(GRAIN_FOR.others, feedNeed(others).grain);
-  const crops = [...kg].map(([id, n]) => { const c = CROP.get(id); return { crop: id, kg: n, area: Math.max(0.5, Math.round(((n * LOSS) / (c.yield * yieldFactor(c, 'open') * (learned.get(id) ?? 1))) * 2) / 2) }; }).sort((a, b) => b.kg - a.kg);
+  const crops = [...kg].map(([id, n]) => { const c = CROP.get(id); return { crop: id, kg: n, area: Math.max(0.5, Math.round(((n * LOSS) / (c.yield * yieldFactor(c, 'open') * (learned.get(id) ?? 1) * badYear(project.settings))) * 2) / 2) }; }).sort((a, b) => b.kg - a.kg);
   return { crops, area: crops.reduce((s, x) => s + x.area, 0), mix, without, protein };
 }
 

@@ -11,7 +11,7 @@ import { earliness } from '../data/varieties.js';
 export const LIMIT = { tender: 0, half: -3, hardy: -8, very: -99 };
 const SPAN = 730;
 const EARLY = 0.72; // heat an early variety of a fruit needs, compared with the usual one
-const REFERENCE = climateOf({ station: 'nl-de-bilt' }, true);
+export const REFERENCE = climateOf({ station: 'nl-de-bilt' }, true);
 const memo = new WeakMap();
 
 /** Cumulative growth per day of the year (index = day, two years) for a crop under a cover. */

@@ -35,9 +35,9 @@ export const DEFAULTS = {
   version: VERSION, id: '', name: '', year: 0,
   location: { station: 'nl-de-bilt', offset: 0, lastFrost: null, firstFrost: null, zone: null },
   garden: { w: 12, h: 10, north: 0 },
-  settings: { careful: true, adults: 2, children: 0, share: 25, weather: false, rest: true, diet: 'all', avoid: [], learn: true, feedOwn: false },
+  settings: { careful: true, adults: 2, children: 0, share: 25, weather: false, rest: true, diet: 'all', avoid: [], learn: true, feedOwn: false, reserve: 30, fill: false, strips: true },
   crops: [], varieties: [], jobs: [], recipes: [], animals: [],
-  objects: [], plantings: [], wishes: [], seeds: [], journal: [], pantry: [], done: {}, background: null,
+  objects: [], plantings: [], wishes: [], seeds: [], journal: [], pantry: [], bought: [], done: {}, background: null,
 };
 
 export function newProject(over = {}) {
@@ -96,6 +96,11 @@ export function renumber(project, bed, code) {
 }
 export const beds = (p) => p.objects.filter((o) => OBJECTS[o.type].plant);
 export const area = (o) => o.w * o.h;
+/** Move an object; a greenhouse or tunnel takes the beds in it along. */
+export function moveTo(project, o, x, y) {
+  const along = OBJECTS[o.type].container ? beds(project).filter((b) => b !== o && contains(o, b)) : [], dx = x - o.x, dy = y - o.y;
+  for (const b of [o, ...along]) { b.x = round(b.x + dx); b.y = round(b.y + dy); }
+}
 
 /** The growing conditions of a bed: open, raised, frame, tunnel, greenhouse or heated. */
 export function envOf(project, bed) {
@@ -109,7 +114,7 @@ export const COVERED = new Set(['tunnel', 'greenhouse', 'heated']);
 /** What a share link holds: the plan, without the diary, the pantry and the picture. */
 export function forLink(p) {
   const c = clone(p);
-  c.journal = []; c.pantry = []; c.seeds = []; c.jobs = []; c.done = {}; c.background = null;
+  c.journal = []; c.pantry = []; c.seeds = []; c.bought = []; c.jobs = []; c.done = {}; c.background = null;
   for (const o of [...c.objects, ...c.plantings]) delete o.note;
   return c;
 }

@@ -35,8 +35,30 @@ test('3D: plants through the year, sun, select, back to the plan', async ({ page
   expect(turned).not.toBe(stood); expect(await eye()).not.toBe(turned);
   await page.click('[data-act=threeD]');
   await expect(page.locator('#canvas .plot')).toBeVisible(); await expect(page.locator('#doyText')).toHaveText('2027');
-  await page.click('[data-act=threeD]'); await page.click('[data-tool=bed]'); // drawing is done on the plan
+  await page.click('[data-act=threeD]'); await page.click('.modes [data-mode=plan]'); await page.click('[data-tool=bed]'); // drawing is done on the plan
   await expect(page.locator('#canvas .plot')).toBeVisible(); await expect(page.locator('#canvas3d')).toHaveCount(0);
+});
+test('3D: walk, movement on and off, a picture, a house in the way', async ({ page }) => {
+  await start(page, { template: 'greenhouse' }); await page.click('[data-act=threeD]');
+  await expect(page.locator('#canvas3d')).toBeVisible({ timeout: 30_000 });
+  await page.locator('[data-set=moving]').uncheck(); expect(await page.evaluate(() => window.__view3d.alive)).toBe(false);
+  await page.click('[data-act=walk]'); await expect(page.locator('.drawhint')).toContainText('walk there');
+  const eye = () => page.evaluate(() => window.__view3d.camera.position.toArray());
+  await expect.poll(async () => (await eye())[1]).toBeLessThan(1.8);
+  const [, , z] = await eye(); await page.keyboard.down('ArrowUp'); await expect.poll(async () => (await eye())[2], { timeout: 15_000 }).toBeLessThan(z - 0.2); await page.keyboard.up('ArrowUp');
+  const file = page.waitForEvent('download'); await page.click('[data-act=photo3d]'); expect((await file).suggestedFilename()).toMatch(/2027-07-19\.png$/);
+  await page.locator('#canvas3d').focus(); await page.keyboard.press('Escape'); await expect(page.locator('[data-act=walk]')).toHaveAttribute('aria-pressed', 'false');
+  await expect.poll(async () => (await eye())[1]).toBeGreaterThan(4);
+});
+test('3D on a phone: tap the grass to walk there, and the button brings you back', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 780 }); await start(page, { template: 'greenhouse' }); await page.click('[data-act=threeD]');
+  await expect(page.locator('#canvas3d')).toBeVisible({ timeout: 30_000 }); await page.locator('[data-set=moving]').uncheck(); await page.click('[data-act=walk]');
+  const to = await page.evaluate(async () => { // a spot on the grass before the feet
+    const v = window.__view3d, w = v.walk; w.pitch = -0.5; v.draw(); w.place(v.camera); v.camera.updateMatrixWorld(); const r = v.dom.getBoundingClientRect();
+    const q = v.controls.target.clone().set(w.x + 0.5, 0, w.y - 1.1).project(v.camera); return [r.left + ((q.x + 1) / 2) * r.width, r.top + ((1 - q.y) / 2) * r.height, w.x, w.y];
+  });
+  await page.mouse.click(to[0], to[1]); await expect.poll(() => page.evaluate(([x, y]) => Math.hypot(window.__view3d.walk.x - x, window.__view3d.walk.y - y), to.slice(2)), { timeout: 15_000 }).toBeGreaterThan(0.8);
+  await page.click('[data-act=walk]'); expect(await page.evaluate(() => window.__view3d.walk)).toBeNull(); // nothing lies over the button
 });
 test('without WebGL the plan stays', async ({ page }) => {
   await page.addInitScript(() => { const get = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (k, ...a) { return /webgl/.test(k) ? null : get.call(this, k, ...a); }; });
@@ -44,4 +66,13 @@ test('without WebGL the plan stays', async ({ page }) => {
   page.removeAllListeners('console'); // three.js reports it as an error, rightly
   await page.click('[data-act=threeD]');
   await expect(page.locator('#toast')).toContainText('cannot show 3D'); await expect(page.locator('#canvas .plot')).toBeVisible();
+});
+test('3D on a very slow device: the movement stops by itself, but not after one long gap', async ({ page }) => {
+  await start(page, { template: 'greenhouse' }); await page.click('[data-act=threeD]');
+  await expect(page.locator('#canvas3d')).toBeVisible({ timeout: 30_000 });
+  const slow = await page.evaluate(() => { // the clock by hand, without drawing
+    const v = window.__view3d; v.draw = v.redraw = () => {}; cancelAnimationFrame(v.frame); v.revive(); v.fresh = v.long = false; v.last = 1000;
+    return [4000, 4040, 7000, 10000].map((now) => { v.step(now); return v.slow; });
+  });
+  expect(slow).toEqual([false, false, false, true]);
 });
