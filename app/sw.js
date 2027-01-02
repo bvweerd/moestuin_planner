@@ -86,7 +86,7 @@ const FILES = {
   'app/js/ui/install.js': '076586583d9302bc739e',
   'app/js/ui/land3d.js': '8de09580c65bd9ddd851',
   'app/js/ui/life3d.js': 'ea1b15bfdd492a5c1941',
-  'app/js/ui/main.js': '541a12bcf689341b252a',
+  'app/js/ui/main.js': '6ff7463646e4417e12c4',
   'app/js/ui/own.js': '07b7376b5c841c17195a',
   'app/js/ui/pantry.js': 'a4660de11188c0f3ed65',
   'app/js/ui/photos.js': 'b2a8fd0f8fbf95dbea64',
