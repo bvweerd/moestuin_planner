@@ -83,7 +83,7 @@ keeping counts only where it fits (`usable()`): nothing frozen in a salad, only 
 
 - `ui/backup.js`, only on the public site: `persist()` asks the browser to keep the storage, after the first change and at most once a month;
   `mp.backup` holds the first use, the last reminder and, per garden, when it was last saved as a file. `remind()` speaks up 60 days after
-  that, when the diary and ticks together have ten entries and the garden is not in Google Drive.
+  that, when the diary and ticks together have ten entries.
 - **All gardens in one file**: `{ "format": "moestuin-gardens", "version": 1, "saved": "2027-05-12", "gardens": [ … ] }`, each garden as in a file of
   its own, with `photos`. `sortOut()` in `core/backup.js` decides what comes in: never over a garden that is here; a different version becomes a copy
   with the date of the file in its name; at most 200. `Store.add()` puts it in the browser, or nothing of it when the storage is full.

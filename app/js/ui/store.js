@@ -5,7 +5,7 @@ import { useOwnCrops } from '../data/crops.js';
 import { key } from './host.js';
 import { analyse } from '../analysis/index.js';
 
-const INDEX = key('mp.gardens'), CURRENT = key('mp.current'), DOC = key('mp.garden.'), LINK = key('mp.drive.');
+const INDEX = key('mp.gardens'), CURRENT = key('mp.current'), DOC = key('mp.garden.'), LINK = key('mp.file.');
 const MAX_HISTORY = 80, MAX_SHARE = 5e6;
 const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 
@@ -83,14 +83,14 @@ export class Store {
     if (!this.project || key !== DOC + this.project.id || !value || this.gesture != null) return;
     try { this.take(JSON.parse(value)); } catch { /* damaged: keep ours */ }
   }
-  /** Another version of the open garden (another tab, Google Drive, Nextcloud) comes in its place. */
+  /** Another version of the open garden (another tab, Nextcloud) comes in its place. */
   take(project) {
     this.project = normalise({ ...project, id: this.project.id });
     clearTimeout(this.timer); this.timer = null; this.undoStack = []; this.redoStack = []; this.result = null;
     if (this.selected && !this.find(this.selected)) this.selected = null;
     this.emit('load');
   }
-  /** Which file in Google Drive or Nextcloud belongs to a garden: { id, rev, name, saved … }. Not in the project itself. */
+  /** Which file in Nextcloud belongs to a garden: { id, rev, name, saved … }. Not in the project itself. */
   static link(id) { return read(LINK + id); }
   static setLink(id, link) { if (link) localStorage.setItem(LINK + id, JSON.stringify(link)); else localStorage.removeItem(LINK + id); }
   static read(id) { return read(DOC + id); }

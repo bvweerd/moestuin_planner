@@ -24,8 +24,7 @@ crops, dates, diary and winter store. Runs in the browser, without an account; i
 One button fills the beds from a wish list, with rotation, season, sun, neighbours and greenhouse taken into account. What
 you change yourself stays. Lettuce every three weeks: *Sow in turns* at a planting adds the later sowings where the bed is free. In autumn the next year starts with the same wishes in new places.
 
-A garden lives in the browser, in a file, in a share link, or – once the site has its keys – in your own Google Drive, also to
-work on it together. With a Nextcloud of your own it can [run there as an app](docs/nextcloud.md): every garden is then a file in
+A garden lives in the browser, in a file or in a share link. With a Nextcloud of your own it can [run there as an app](docs/nextcloud.md): every garden is then a file in
 Nextcloud, saved by itself, on all your devices.
 
 *My gardens* saves all gardens, photos included, in one file; *Open a file* brings them back beside what is there, also on a new
@@ -51,6 +50,6 @@ npm run nextcloud    # packs the Nextcloud app; npm run ui:nextcloud tests it in
 npm run sw       # after every change in app/: renews the offline file list
 ```
 
-[Plan](docs/plan.md) · [Architecture](docs/architecture.md) · [Sources](docs/sources.md) · [Google Drive](docs/drive.md) · [Nextcloud](docs/nextcloud.md) · [Open work](docs/open-work.md) · [Working agreements](CLAUDE.md)
+[Plan](docs/plan.md) · [Architecture](docs/architecture.md) · [Sources](docs/sources.md) · [Nextcloud](docs/nextcloud.md) · [Open work](docs/open-work.md) · [Working agreements](CLAUDE.md)
 
 All rights reserved, see [LICENSE](LICENSE). Climate data: KNMI and SMHI, CC BY 4.0.

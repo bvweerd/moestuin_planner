@@ -34,20 +34,18 @@ Begin je midden in het seizoen, dan plant de app vanaf vandaag: koop plantjes wa
 - **Wat het kostte**: vink af wat je kocht en vul in wat je betaalde; onder de lijst staat het totaal van het jaar.
 - **Eigen gewassen, klussen en recepten**: de knoppen staan bij *Gewassen*, *Te doen* en *Recepten*.
 - **Leren van je oogst**: weeg een jaar lang de hele oogst van een gewas in het logboek, dan past de verwachting voor het volgende jaar zich aan.
-- **Foto's**: voeg ze toe in het logboek. Ze blijven in deze browser; *Opslaan* zet ze in het bestand, een deellink en Google Drive niet.
+- **Foto's**: voeg ze toe in het logboek. Ze blijven in deze browser; *Opslaan* zet ze in het bestand, een deellink niet.
 - **Dieren en compost**: staan bij *Zelfvoorzienend*, met wat dieren geven en eten, en wat je zelf aan compost en mest maakt.
 - **Fruitbomen**: teken een akker en voeg een fruitboom toe, of kies bij een getekende boom welke vrucht het is. Staat hij er al, vul
   dan het jaar in waarin hij geplant is: dan klopt de oogst.
 - **Dit eten we niet**: laat bij *Zelfvoorzienend* gewassen weg, bijvoorbeeld alle bonen. De planner kiest vervangers en berekent de
   oppervlakte opnieuw. Druk daarna op *Als mijn wensenlijst gebruiken* en vul de bedden.
-- **Google Drive**: bewaar de tuin in je eigen Drive en werk er samen aan. De knop verschijnt als de site is ingesteld
-  ([docs/drive.md](docs/drive.md)).
 - **Nextcloud**: heb je een eigen Nextcloud-server, dan kan de planner daar als app draaien. Elke tuin is dan een bestand dat vanzelf
   wordt opgeslagen, op al je apparaten ([docs/nextcloud.md](docs/nextcloud.md)).
 
 ## Goed om te weten
 
-- Alles blijft in je browser, tenzij je zelf opslaat in Google Drive. Sla af en toe een bestand op als reservekopie. Bij *Mijn tuinen*
+- Alles blijft in je browser, tenzij je zelf een bestand opslaat of een link deelt. Sla af en toe een bestand op als reservekopie. Bij *Mijn tuinen*
   zet je alle tuinen met foto's in één bestand; met *Bestand openen* zet je ze terug, ook op een nieuw apparaat. Wat er al staat, wordt nooit overschreven.
 - *Exporteren naar spreadsheet* in het menu geeft beplanting, klussen, oogst, inkopen of logboek als CSV-bestand.
 - De datums zijn een schatting: twee weken eerder of later is normaal. Het zaadzakje en je eigen ervaring gaan voor.

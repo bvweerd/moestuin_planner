@@ -6,7 +6,7 @@ import { ROOT } from './lib.mjs';
 import { newProject } from '../app/js/core/model.js';
 
 const DIST = path.join(ROOT, 'dist'), OUT = path.join(DIST, 'moestuin'), APP = path.join(ROOT, 'app');
-const SKIP = ['sw.js', 'drive.json', 'manifest.webmanifest']; // no offline copy, Google Drive or install button inside Nextcloud
+const SKIP = ['sw.js', 'manifest.webmanifest']; // no offline copy or install button inside Nextcloud
 const version = fs.readFileSync(path.join(APP, 'sw.js'), 'utf8').match(/^const VERSION = '(\w+)'/m)[1];
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.cpSync(path.join(ROOT, 'nextcloud'), OUT, { recursive: true });

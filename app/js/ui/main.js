@@ -19,7 +19,6 @@ import { NotAProject } from '../core/sanitize.js';
 import { newId } from '../core/model.js';
 import { T } from '../core/text.js';
 import { forecast } from './weather.js';
-import { driveMenu } from './drivemenu.js';
 import { cloudMenu } from './cloudmenu.js';
 import { cloudJobs } from './cloudjobs.js';
 import { host, key } from './host.js';
@@ -211,10 +210,10 @@ if (host) { $('#save span').dataset.key = T('Download'); translateDom(); } // th
 window.__app = { store, ctx, missing, language };
 if (host) { cloud = window.__app.cloud = await cloudMenu({ store, goto, newGarden: () => newGarden(ctx) }); if (!host.direct) ctx.jobs = cloudJobs({ store }); }
 await boot();
-if (!new URLSearchParams(location.search).has('drive')) remind(store, saveFile);
+remind(store, saveFile);
 tidy(store.gardens().map((g) => Store.read(g.id) ?? {})).catch(() => {});
 if (cloud) { cloud.begin(); ctx.jobs?.begin(); }
-else window.__app.drive = driveMenu({ store, goto }); // hidden when this site has no keys (app/drive.json)
+window.__app.ready = true;
 if (!host && 'serviceWorker' in navigator && location.protocol === 'https:') {
   const had = Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.register('sw.js').catch(() => {});

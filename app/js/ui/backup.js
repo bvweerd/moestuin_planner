@@ -1,5 +1,5 @@
 // Keeping the data: ask the browser not to clear it, remember when a garden was last saved as a file, and all gardens in one file.
-// Only this browser holds the gardens (without Google Drive or Nextcloud), so a file is the only thing that survives it.
+// Only this browser holds the gardens (without Nextcloud), so a file is the only thing that survives it.
 import { wrap, sortOut, reminderDue, MAX_GARDENS } from '../core/backup.js';
 import { normalise } from '../core/model.js';
 import { toIso, fromIso, today } from '../core/dates.js';
@@ -40,17 +40,15 @@ export async function promise() {
     : t('This browser has not promised to keep your gardens: it may clear them by itself when space is short, or after a long time without a visit. Then only a file helps.');
 }
 
-/** Is all of it in Google Drive? The photos never are. */
-const inDrive = (p) => { const l = Store.link(p.id); return Boolean(l) && l.saved === mark(p) && !p.journal.some((j) => j.photos?.length); };
 /** At the start: a word about the backup when there is much to lose and it was long ago. */
 export function remind(store, save) {
   if (host) return;
   const n = notes(), p = store.project;
   if (!n.first) note({ first: toIso(today()) });
-  if (!p || inDrive(p) || $('#dlg').open || !reminderDue(p, { first: fromIso(n.first), last: fromIso(n.gardens[p.id]), asked: fromIso(n.asked) }, today())) return;
+  if (!p || $('#dlg').open || !reminderDue(p, { first: fromIso(n.first), last: fromIso(n.gardens[p.id]), asked: fromIso(n.asked) }, today())) return;
   if (!note({ asked: toIso(today()) })) return; // it would come back at every start
   const last = fromIso(n.gardens[p.id]);
-  toast(Store.link(p.id) ? t('Photos, and what you changed after saving to Google Drive, are only in this browser. Save to Google Drive again, or as a file.') : last == null ? t('This garden is only in this browser, and there is no backup yet.') : t('This garden is only in this browser. The last backup is of {date}.', { date: dayLong(last) }), [t('Save as a file'), save], 20000);
+  toast(last == null ? t('This garden is only in this browser, and there is no backup yet.') : t('This garden is only in this browser. The last backup is of {date}.', { date: dayLong(last) }), [t('Save as a file'), save], 20000);
 }
 
 /** How many photos of a garden are missing in what is saved. */

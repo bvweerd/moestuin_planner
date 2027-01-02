@@ -84,7 +84,7 @@ test('a full storage is told, and is no success', async ({ page }) => {
 });
 test('a reminder after 60 days, only with much to lose, and not again', async ({ page }) => {
   await start(page, { template: 'empty' });
-  const later = async (day) => { await page.clock.setFixedTime(new Date(`${day}T10:00:00+02:00`)); await page.reload(); await page.waitForFunction(() => window.__app?.drive); /* the reminder comes just before */ };
+  const later = async (day) => { await page.clock.setFixedTime(new Date(`${day}T10:00:00+02:00`)); await page.reload(); await page.waitForFunction(() => window.__app?.ready); /* the reminder comes just before */ };
   await later('2027-08-01'); await expect(toast(page)).not.toHaveClass(/on/); // little in it
   await page.evaluate(() => { const { store } = window.__app; store.commit((p) => { for (let i = 0; i < 10; i++) p.journal.push({ id: `j${i}`, date: '2027-06-01', type: 'note', text: 'x' }); }); store.saveNow(); });
   await later('2027-08-02'); await expect(toast(page)).toContainText('there is no backup yet');
@@ -92,11 +92,6 @@ test('a reminder after 60 days, only with much to lose, and not again', async ({
   await later('2027-10-02'); await expect(toast(page)).toContainText('there is no backup yet');
   const dl = page.waitForEvent('download'); await toast(page).getByRole('button', { name: 'Save as a file' }).click(); expect(JSON.parse(await read(dl)).journal).toHaveLength(10);
   await later('2027-11-30'); await expect(toast(page)).not.toHaveClass(/on/);
-  await page.evaluate(() => localStorage.setItem(`mp.drive.${window.__app.store.project.id}`, '{"id":"d","saved":"older"}'));
-  await later('2028-02-01'); await expect(toast(page)).toContainText('after saving to Google Drive'); // not all of it is in Google Drive
-  await page.evaluate(async () => { const p = window.__app.store.project, { mark } = await import('./js/ui/store.js'); localStorage.setItem(`mp.drive.${p.id}`, JSON.stringify({ id: 'd', saved: mark(p) })); });
-  await later('2028-05-01'); await expect(toast(page)).not.toHaveClass(/on/); // in Google Drive
-  await page.evaluate(() => localStorage.removeItem(`mp.drive.${window.__app.store.project.id}`));
   await later('2028-05-01'); await expect(toast(page)).toContainText('The last backup is of 2 October 2027');
 });
 for (const [lang, head] of [['nl', 'Datum;Soort;Gewas;Bed;kg;Aantal;Liter;Notitie'], ['en', 'Date,Kind,Crop,Bed,kg,Count,Litres,Note']]) test(`tables for a spreadsheet, ${lang}`, async ({ page }) => {

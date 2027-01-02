@@ -1,5 +1,5 @@
 // Photos of the diary. They live in IndexedDB of this browser, not in the project: that has to fit in localStorage. The
-// diary entry holds their ids; a saved file takes the photos along, a share link and Google Drive do not.
+// diary entry holds their ids; a saved file takes the photos along, a share link does not.
 // In Nextcloud they are files beside the garden (cloud.js).
 import { key } from './host.js';
 
