@@ -57,7 +57,7 @@ export class Canvas {
   draw() {
     const r = this.svg.getBoundingClientRect(), { x, y, k } = this.view, p = this.store.project, g = p.garden, a = this.store.a, ui = this.ui;
     if (!r.width) return;
-    const W = r.width / k, H = r.height / k, day = ui.wholeYear ? null : dayOf(p.year, ui.doy), px = 1 / k;
+    const day = ui.wholeYear ? null : dayOf(p.year, ui.doy), px = 1 / k;
     const nameOf = (c) => L(c.name), labelOf = (type) => t(OBJECTS[type].label);
     const steps = [0.1, 0.5, 1, 5, 10, 50, 100], minor = steps.find((s) => s * k >= 9) ?? 500, major = steps.find((s) => s * k >= 45) ?? 500;
     const lines = (s) => { let d = ''; for (let i = 0; i <= g.w + 1e-6; i += s) d += `M${round(i)} 0V${g.h}`; for (let i = 0; i <= g.h + 1e-6; i += s) d += `M0 ${round(i)}H${g.w}`; return d; };

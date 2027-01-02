@@ -1,6 +1,6 @@
 // Editor state: the gardens in this browser, the open one, undo and redo, autosave and share links.
 // Every change goes through commit(), so that it can be undone and is saved.
-import { normalise, clone, forLink, newId, number } from '../core/model.js';
+import { normalise, forLink, newId, number } from '../core/model.js';
 import { useOwnCrops } from '../data/crops.js';
 import { key } from './common/host.js';
 import { encodeLink, decodeLink } from './common/share.js';

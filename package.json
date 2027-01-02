@@ -4,6 +4,8 @@
   "type": "module",
   "description": "Plan a kitchen garden or homestead in the Netherlands or Sweden, from floor plan to winter store",
   "scripts": {
+    "lint": "eslint .",
+    "prepare": "git config core.hooksPath .githooks",
     "common": "node tools/common.mjs",
     "start": "node tools/serve.mjs 8000",
     "test": "node --test test/*.test.mjs",
@@ -21,7 +23,10 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "4.14.1",
+    "@eslint/js": "10.0.1",
     "@playwright/test": "1.66.1",
+    "eslint": "10.17.0",
+    "globals": "17.15.1",
     "terser": "5.51.4",
     "three": "0.188.0",
     "typescript": "7.1.2"

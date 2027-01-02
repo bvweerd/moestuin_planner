@@ -10,7 +10,7 @@ import { key } from './common/host.js';
 import { t, L, num, weekday, dayText, monthName } from './i18n.js';
 import { sosHtml } from './sos.js';
 import { T } from '../core/text.js';
-import { esc, dot, download, button, toast, removed, bedName, bedCodes, bedLinks, dialog, options, $ } from './dom.js';
+import { esc, download, button, toast, removed, bedName, bedCodes, bedLinks, dialog, options, $ } from './dom.js';
 
 const ICON = { sow: '🌱', prick: '🪴', harden: '🌤️', plant: '🌿', direct: '🌾', thin: '✂️', feed: '💩', care: '🔧', protect: '🧣', chit: '🥔', harvest: '🧺', clear: '🍂', chore: '🧹', renew: '♻️', own: '📌', pest: '🐛' };
 export const taskTitle = (x) => (x.kind === 'pest' ? `${t(x.text)}: ${L(x.chore.title)}` : x.chore ? L(x.chore.title) : `${t(x.text)}: ${L(x.crop.name)}${x.p.variety ? ` (${x.p.variety})` : ''}`);

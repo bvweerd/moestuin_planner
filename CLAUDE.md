@@ -40,5 +40,5 @@ look for bugs, lost data, old files that no longer open, texts and safety rules,
 
 ## Before every commit
 
-`npm test && npm run check && npm run types && npm run i18n`; after interface changes also `npm run ui`. A change to the timing model or the
+`npm test && npm run check && npm run types && npm run lint && npm run i18n`; after interface changes also `npm run ui`. A change to the timing model or the
 crop data must keep `test/plan.test.mjs` green: its ranges come from sowing calendars, not from the app.
