@@ -165,7 +165,7 @@ test('jobs as tasks in a calendar: ticks go both ways, own additions stay, and o
 test('the week list comes by mail, on request and on the chosen day', async ({ device }) => {
   await mailbox(async (mails) => {
     const a = await withJobs(device), n = process.env.TEST_PARALLEL_INDEX;
-    await a.open(); await expect(a.app.locator('dialog')).toContainText('anna@example.test'); await a.app.locator('dialog [value=now]').click();
+    await a.open(); await expect(a.app.locator('#dlg')).toContainText('anna@example.test'); await a.app.locator('dialog [value=now]').click();
     await expect.poll(() => mails.length).toBe(1); expect(mails[0]).toMatch(/^To: .*anna@example\.test/m); expect(plain(mails[0])).toContain('Mend the fence, please'); expect(plain(mails[0])).toContain('My garden');
     // a time zone in which it is about noon now, so that the test does not depend on the hour
     const shift = 12 - new Date().getUTCHours(), zone = shift === 0 ? 'UTC' : `Etc/GMT${shift > 0 ? '-' : '+'}${Math.abs(shift)}`, there = new Date(Date.now() + shift * 36e5).getUTCDay();
@@ -195,7 +195,7 @@ test('the Nextcloud app of a phone opens a plan by tapping it, makes a new one, 
   await name.fill('Other name'); await name.press('Tab'); await expect.poll(async () => (await dav('anna', 'GET', 'Moestuin/Other%20name.moestuin.json')).status).toBe(200);
   const fresh = await phone((await ocs('POST', '/create', { path: '/Moestuin/From the phone.moestuin.json', editorId: 'moestuin', creatorId: 'moestuin' })).url);
   await expect(fresh.locator('#name')).toHaveValue('From the phone');
-  const key = page.url(); expect(bad).toEqual([]);
+  const key = page.url().replace(/#.*/, ''); expect(bad).toEqual([]);
   // another key gives nothing, and the page has no session
   expect((await fetch(`${key.slice(0, -4)}zzzz/files`)).status).toBe(401); expect((await fetch(`${key}/files/1/x`)).status).toBe(404);
   await page.goto(`${SITE}/index.php/apps/moestuin/`); await expect(page.locator('#user')).toBeVisible(); await context.close();
